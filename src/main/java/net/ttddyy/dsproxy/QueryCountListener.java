@@ -34,9 +34,9 @@ public final class QueryCountListener implements ProxyDataSourceListener {
         }
         List<QueryType> types = new ArrayList<>(context.getQueries().size());
         for (QueryInfo queryInfo : context.getQueries()) {
-            String query = queryInfo.getQuery();
-            types.add(Objects.requireNonNull(this.queryTypeDetector.detect(query),
-                    () -> "QueryTypeDetector returned null for: " + query));
+            // no SQL in the message: it may carry sensitive literals
+            types.add(Objects.requireNonNull(this.queryTypeDetector.detect(queryInfo.getQuery()),
+                    () -> "QueryTypeDetector " + this.queryTypeDetector.getClass().getName() + " returned null"));
         }
         String name = context.getDataSourceName();
         for (QueryCounter.Scope s = scope; s != null; s = s.parent()) {

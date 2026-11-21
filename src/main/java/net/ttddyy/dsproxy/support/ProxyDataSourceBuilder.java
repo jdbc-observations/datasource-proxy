@@ -644,6 +644,7 @@ public class ProxyDataSourceBuilder {
 
     /**
      * Set how query counting classifies queries. Default is {@link QueryUtils#getQueryType(String)}.
+     * Has no effect unless {@link #countQuery()} or {@link #countQuery(DataSourceQueryCounter)} is also called.
      *
      * @param queryTypeDetector detector
      * @return builder

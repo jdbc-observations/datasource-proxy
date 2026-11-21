@@ -173,7 +173,10 @@ class DataSourceQueryCounterTest {
                 .countQuery(this.counter).queryTypeDetector(q -> null).build();
 
         assertThatThrownBy(() -> execute(ds, "SELECT * FROM emp"))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("QueryTypeDetector");
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageStartingWith("QueryTypeDetector " + DataSourceQueryCounterTest.class.getName() + "$$Lambda")
+                .hasMessageEndingWith(" returned null")
+                .message().doesNotContain("emp");
     }
 
 }

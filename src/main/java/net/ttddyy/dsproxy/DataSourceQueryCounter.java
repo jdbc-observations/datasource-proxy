@@ -40,7 +40,7 @@ public final class DataSourceQueryCounter {
     }
 
     /**
-     * Clear all counts.
+     * Clear all counts. Counts from queries running during the reset may be lost.
      */
     public void reset() {
         this.table.reset();

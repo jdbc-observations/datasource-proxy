@@ -243,7 +243,9 @@ Query counting records, per DataSource name, the number of queries by type (`SEL
 other), by statement type (`Statement`, `PreparedStatement`, `CallableStatement`), executions in total, successes,
 failures and total execution time. Results are immutable `QueryCount` records: `select()`, `insert()`, `update()`,
 `delete()`, `other()`, `statement()`, `prepared()`, `callable()`, `total()`, `success()`, `failure()`, `time()`
-(a `Duration`). A batch counts once in `total()` and once per statement in the type counts.
+(a `Duration`). A batch counts once in `total()`. In the type counts, a `Statement` batch counts each SQL string
+it ran, while a `PreparedStatement` batch counts its query once, however many parameter sets it ran: 100
+`addBatch()` calls on one `INSERT` count as one insert.
 
 Counting must be enabled on the builder. A DataSource built without `countQuery()` reports nothing, so a scope
 around it counts 0.
@@ -302,13 +304,14 @@ counter.snapshot("myDs").select();    // one DataSource
 counter.reset();
 ```
 
-A snapshot taken while queries are running is not atomic. Scoped counting works on the same DataSource at the same
-time.
+A snapshot taken while queries are running is not atomic, and `reset()` while queries are running may drop counts
+from queries in flight. Scoped counting works on the same DataSource at the same time.
 
 ==== Query type detection
 
 Query types come from the first keyword of the SQL, so `WITH ... SELECT ...` counts as other. Plug in your own
-classifier with `queryTypeDetector`. It must be thread-safe and never return `null`.
+classifier with `queryTypeDetector`. It must be thread-safe and never return `null`. It only takes effect together
+with `countQuery()`.
 
 ```java
 builder
