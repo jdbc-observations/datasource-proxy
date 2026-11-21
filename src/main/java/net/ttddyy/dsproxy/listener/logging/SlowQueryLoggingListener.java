@@ -5,6 +5,7 @@ import net.ttddyy.dsproxy.listener.SlowQueryListener;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -77,7 +78,7 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
         }
 
         public Builder logger(System.Logger logger, System.Logger.Level level) {
-            this.target = LogTarget.logger(logger, level);
+            this.target = LogTarget.logger(Objects.requireNonNull(logger, "logger"), Objects.requireNonNull(level, "level"));
             return this;
         }
 
@@ -88,7 +89,7 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
          * @param enabled checked before filtering and formatting; give a real check so disabled logging formats nothing
          */
         public Builder sink(Consumer<String> sink, BooleanSupplier enabled) {
-            this.target = LogTarget.sink(sink, enabled);
+            this.target = LogTarget.sink(Objects.requireNonNull(sink, "sink"), Objects.requireNonNull(enabled, "enabled"));
             return this;
         }
 
@@ -98,12 +99,12 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
         }
 
         public Builder formatter(Function<QueryExecutionContext, String> formatter) {
-            this.formatter = formatter;
+            this.formatter = Objects.requireNonNull(formatter, "formatter");
             return this;
         }
 
         public Builder filter(Predicate<QueryExecutionContext> filter) {
-            this.filter = filter;
+            this.filter = Objects.requireNonNull(filter, "filter");
             return this;
         }
 

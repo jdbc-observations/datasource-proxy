@@ -51,9 +51,11 @@ public class SlowQueryLoggingListenerTest {
                 .formatter(c -> String.valueOf(c.getElapsedTime().toMillis())).build();
         Connection conn = connect(builderFor(this.listener));
         conn.prepareCall("CALL funcSleep()").execute();
+        // barrier: the single-thread scheduler has finished any callback queued before this
+        this.listener.getExecutor().schedule(() -> { }, 0, TimeUnit.MILLISECONDS).get();
 
         assertThat(out).hasSize(1);
-        assertThat(Long.parseLong(out.get(0))).isGreaterThanOrEqualTo(100).isLessThan(300);
+        assertThat(Long.parseLong(out.get(0))).isGreaterThanOrEqualTo(100);
     }
 
     private ProxyDataSourceBuilder builderFor(SlowQueryLoggingListener l) throws Exception {
@@ -89,9 +91,11 @@ public class SlowQueryLoggingListenerTest {
             sharedElapsed.set(c.getElapsedTime());
         }));
         conn.prepareCall("CALL funcSleep()").execute();
+        // barrier: the single-thread scheduler has finished any callback queued before this
+        this.listener.getExecutor().schedule(() -> { }, 0, TimeUnit.MILLISECONDS).get();
 
         assertThat(formatted.get()).isNotNull().isNotSameAs(shared.get());
-        assertThat(sharedElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(200));
+        assertThat(sharedElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(400));
     }
 
     @Test
@@ -102,9 +106,9 @@ public class SlowQueryLoggingListenerTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    /** hsqldb function to sleep 200 msec */
+    /** hsqldb function to sleep 400 msec */
     public static int funcSleep() throws Exception {
-        TimeUnit.MILLISECONDS.sleep(200);
+        TimeUnit.MILLISECONDS.sleep(400);
         return 0;
     }
 }

@@ -4,24 +4,18 @@ import static net.ttddyy.dsproxy.QueryExecutionContextBuilder.withQueries;
 import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.TestUtils;
-import net.ttddyy.dsproxy.listener.logging.DefaultQueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.QueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener;
 import net.ttddyy.dsproxy.support.ProxyDataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
-import java.sql.CallableStatement;
 import java.sql.Connection;
-import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,9 +28,13 @@ import static org.assertj.core.api.Assertions.fail;
 public class SlowQueryListenerTest {
 
     private DataSource jdbcDataSource;
+    private SlowQueryListener slowListener;
 
     @AfterEach
     void teardown() throws Exception {
+        if (this.slowListener != null) {
+            this.slowListener.getExecutor().shutdownNow();
+        }
         if (this.jdbcDataSource != null) {
             TestUtils.shutdown(this.jdbcDataSource);
         }
@@ -123,6 +121,7 @@ public class SlowQueryListenerTest {
             }
         };
         listener.setThreshold(Duration.ofMillis(100));
+        this.slowListener = listener;
 
         this.jdbcDataSource = TestUtils.getDataSourceWithData();
         ProxyDataSource pds = ProxyDataSourceBuilder.create(jdbcDataSource).listener(listener).build();
@@ -135,18 +134,19 @@ public class SlowQueryListenerTest {
         Connection conn = pds.getConnection();
         conn.createStatement().execute(funcSleep);
         conn.prepareCall("CALL funcSleep()").execute();
+        // barrier: the single-thread scheduler has finished any callback queued before this
+        listener.getExecutor().schedule(() -> { }, 0, TimeUnit.MILLISECONDS).get();
 
         assertThat(contextElapsed.get()).isZero();
         assertThat(argElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(100));
-        listener.getExecutor().shutdownNow();
     }
 
 
     /**
-     * hsqldb function to sleep 200 msec
+     * hsqldb function to sleep 400 msec
      */
     public static int funcSleep() throws Exception {
-        TimeUnit.MILLISECONDS.sleep(200);
+        TimeUnit.MILLISECONDS.sleep(400);
         return 0;
     }
 
