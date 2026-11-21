@@ -174,16 +174,6 @@ class QueryLogFormatterTest {
         assertThatThrownBy(() -> b.add("Tenant", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test
-    void unsupportedUntilTask2() {
-        assertThatThrownBy(() -> QueryLogFormatter.builder().encoding(Encoding.JSON).build())
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> QueryLogFormatter.builder().encoding(Encoding.MULTILINE).build())
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> QueryLogFormatter.builder().fields(OUT_PARAMETERS).build())
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
     private static ParameterSetOperation op(Method method, Object... args) {
         return new ParameterSetOperation(method, args);
     }

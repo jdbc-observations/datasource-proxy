@@ -3,12 +3,18 @@ package net.ttddyy.dsproxy.listener.logging;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.StatementType;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
+import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Kind;
 import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Parameter;
 import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
 import org.jspecify.annotations.Nullable;
 
+import java.sql.CallableStatement;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -43,12 +49,12 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
         }
     }
 
-    /**
-     * Task 2 implements {@code MULTILINE} and {@code JSON}.
-     */
     public enum Encoding {
         TEXT, MULTILINE, JSON
     }
+
+    private static final Set<Field> NEW_LINE_FIELDS = EnumSet.of(Field.TYPE, Field.QUERIES, Field.PARAMETERS,
+            Field.OUT_PARAMETERS);
 
     private record Entry(@Nullable Field field, String label, String jsonKey, @Nullable FieldRenderer override) {
     }
@@ -72,6 +78,14 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
 
     public static QueryLogFormatter compact() {
         return new Builder(List.of(Field.TIME, Field.SUCCESS, Field.QUERIES, Field.PARAMETERS)).build();
+    }
+
+    public static QueryLogFormatter multiline() {
+        return defaults().toBuilder().encoding(Encoding.MULTILINE).build();
+    }
+
+    public static QueryLogFormatter json() {
+        return defaults().toBuilder().encoding(Encoding.JSON).build();
     }
 
     public static Builder builder() {
@@ -99,38 +113,69 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
     }
 
     public void formatTo(QueryExecutionContext ctx, StringBuilder out) {
+        boolean json = this.encoding == Encoding.JSON;
+        boolean multiline = this.encoding == Encoding.MULTILINE;
+        if (json) {
+            out.append('{');
+        } else if (multiline) {
+            out.append(System.lineSeparator());
+        }
         boolean first = true;
         for (Entry e : this.entries) {
             if (!first) {
-                out.append(", ");
+                out.append(multiline && e.field != null && NEW_LINE_FIELDS.contains(e.field)
+                        ? System.lineSeparator() : ", ");
             }
             first = false;
-            out.append(e.label).append(':');
-            if (e.override != null) {
-                e.override.render(ctx, out);
+            if (json) {
+                LogFields.appendJsonString(out, e.jsonKey);
+                out.append(':');
             } else {
-                renderBuiltin(java.util.Objects.requireNonNull(e.field), ctx, out);
+                out.append(e.label).append(':');
             }
+            if (e.override != null) {
+                if (json) {
+                    StringBuilder scratch = new StringBuilder();
+                    e.override.render(ctx, scratch);
+                    LogFields.appendJsonString(out, scratch.toString());
+                } else {
+                    e.override.render(ctx, out);
+                }
+            } else {
+                renderBuiltin(Objects.requireNonNull(e.field), ctx, out, json);
+            }
+        }
+        if (json) {
+            out.append('}');
         }
     }
 
-    private void renderBuiltin(Field field, QueryExecutionContext ctx, StringBuilder out) {
+    private void renderBuiltin(Field field, QueryExecutionContext ctx, StringBuilder out, boolean json) {
         switch (field) {
             case DATASOURCE -> {
                 String name = ctx.getDataSourceName();
-                out.append(name == null ? "" : name);
+                writeString(out, name == null ? "" : name, json);
             }
-            case CONNECTION -> out.append(ctx.getConnectionId());
-            case ISOLATION -> out.append(LogFields.isolationName(ctx.getIsolationLevel()));
+            case CONNECTION -> writeString(out, ctx.getConnectionId(), json);
+            case ISOLATION -> writeString(out, LogFields.isolationName(ctx.getIsolationLevel()), json);
             case TIME -> out.append(ctx.getElapsedTime().toMillis());
-            case SUCCESS -> out.append(ctx.isSuccess() ? "True" : "False");
-            case TYPE -> out.append(typeName(ctx.getStatementType()));
-            case BATCH -> out.append(ctx.isBatch() ? "True" : "False");
+            case SUCCESS -> out.append(json ? String.valueOf(ctx.isSuccess()) : ctx.isSuccess() ? "True" : "False");
+            case TYPE -> writeString(out, typeName(ctx.getStatementType()), json);
+            case BATCH -> out.append(json ? String.valueOf(ctx.isBatch()) : ctx.isBatch() ? "True" : "False");
             case QUERY_SIZE -> out.append(ctx.getQueries().size());
             case BATCH_SIZE -> out.append(ctx.getBatchSize());
-            case QUERIES -> writeQueries(ctx, out);
-            case PARAMETERS -> writeParameters(ctx, out);
-            case OUT_PARAMETERS -> throw new UnsupportedOperationException(String.valueOf(field));
+            case QUERIES -> writeQueries(ctx, out, json);
+            case PARAMETERS -> writeParameters(ctx, out, json, false);
+            case OUT_PARAMETERS -> writeParameters(ctx, out, json, true);
+        }
+    }
+
+    /** Plain text is written as is; JSON is quoted and escaped. */
+    private static void writeString(StringBuilder out, @Nullable String value, boolean json) {
+        if (json) {
+            LogFields.appendJsonString(out, value);
+        } else {
+            out.append(value);
         }
     }
 
@@ -145,7 +190,7 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
         };
     }
 
-    private void writeQueries(QueryExecutionContext ctx, StringBuilder out) {
+    private void writeQueries(QueryExecutionContext ctx, StringBuilder out, boolean json) {
         out.append('[');
         boolean first = true;
         for (QueryInfo q : ctx.getQueries()) {
@@ -154,13 +199,23 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
             }
             first = false;
             String sql = q.getQuery();
-            out.append('"').append(sql == null ? "null" : this.sqlFormatter.apply(sql)).append('"');
+            String text = sql == null ? null : this.sqlFormatter.apply(sql);
+            if (json) {
+                LogFields.appendJsonString(out, text);
+            } else {
+                out.append('"').append(text == null ? "null" : text).append('"');
+            }
         }
         out.append(']');
     }
 
-    private void writeParameters(QueryExecutionContext ctx, StringBuilder out) {
+    /**
+     * Write the parameters, or only the {@code REGISTER_OUT} ones with the values read from the statement.
+     */
+    private void writeParameters(QueryExecutionContext ctx, StringBuilder out, boolean json, boolean outOnly) {
         boolean prepared = ctx.getStatementType() == StatementType.PREPARED;
+        boolean keyed = outOnly || !prepared;  // PREPARED parameters are written by position only
+        CallableStatement callable = ctx.getStatement() instanceof CallableStatement cs ? cs : null;
         out.append('[');
         boolean firstSet = true;
         for (QueryInfo q : ctx.getQueries()) {
@@ -169,22 +224,46 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
                     out.append(',');
                 }
                 firstSet = false;
-                out.append('(');
+                out.append(!json ? '(' : keyed ? '{' : '[');
                 boolean first = true;
                 for (Parameter p : LogFields.collect(set)) {
+                    String value;
+                    if (outOnly) {
+                        if (p.kind() != Kind.REGISTER_OUT || callable == null) {
+                            continue;
+                        }
+                        value = outValue(callable, p);
+                    } else {
+                        value = this.parameterRenderer.render(p);
+                    }
                     if (!first) {
                         out.append(',');
                     }
                     first = false;
-                    if (!prepared) {
-                        out.append(p.name() != null ? p.name() : String.valueOf(p.index())).append('=');
+                    if (keyed) {
+                        String key = p.name() != null ? p.name() : String.valueOf(p.index());
+                        if (json) {
+                            LogFields.appendJsonString(out, key);
+                            out.append(':');
+                        } else {
+                            out.append(key).append('=');
+                        }
                     }
-                    out.append(this.parameterRenderer.render(p));
+                    writeString(out, value, json);
                 }
-                out.append(')');
+                out.append(!json ? ')' : keyed ? '}' : ']');
             }
         }
         out.append(']');
+    }
+
+    private static @Nullable String outValue(CallableStatement cs, Parameter p) {
+        try {
+            Object v = p.name() != null ? cs.getObject(p.name()) : cs.getObject(p.index());
+            return v == null ? null : String.valueOf(v);
+        } catch (SQLException e) {
+            return "[FAILED TO RETRIEVE]";
+        }
     }
 
     public static final class Builder {
@@ -282,9 +361,6 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
         }
 
         public QueryLogFormatter build() {
-            if (this.encoding != Encoding.TEXT || find(Field.OUT_PARAMETERS) != null) {
-                throw new UnsupportedOperationException("MULTILINE, JSON and OUT_PARAMETERS are not supported yet");
-            }
             return new QueryLogFormatter(this);
         }
 
