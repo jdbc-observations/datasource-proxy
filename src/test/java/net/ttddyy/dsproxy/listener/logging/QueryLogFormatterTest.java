@@ -187,6 +187,10 @@ class QueryLogFormatterTest {
         assertThatThrownBy(() -> b.field(null, (c, sb) -> {})).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> b.add(null, (c, sb) -> {})).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> b.add("x", null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.fields((Field[]) null)).isInstanceOf(NullPointerException.class).hasMessage("fields");
+        assertThatThrownBy(() -> b.fields(TIME, null)).isInstanceOf(NullPointerException.class).hasMessage("field");
+        assertThatThrownBy(() -> b.without((Field[]) null)).isInstanceOf(NullPointerException.class).hasMessage("fields");
+        assertThatThrownBy(() -> b.without(TIME, null)).isInstanceOf(NullPointerException.class).hasMessage("field");
     }
 
     private static ParameterSetOperation op(Method method, Object... args) {

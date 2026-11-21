@@ -360,11 +360,12 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
          * @throws IllegalArgumentException if no field is given or a field is repeated
          */
         public Builder fields(Field... fields) {
-            if (fields.length == 0) {
+            if (Objects.requireNonNull(fields, "fields").length == 0) {
                 throw new IllegalArgumentException("fields must not be empty");
             }
             List<Entry> picked = new ArrayList<>();
             for (Field f : fields) {
+                Objects.requireNonNull(f, "field");
                 for (Entry e : picked) {
                     if (e.field == f) {
                         throw new IllegalArgumentException("duplicate field: " + f);
@@ -382,7 +383,8 @@ public final class QueryLogFormatter implements Function<QueryExecutionContext, 
          * Remove the given built-in fields. Fields that are not selected are ignored.
          */
         public Builder without(Field... fields) {
-            for (Field f : fields) {
+            for (Field f : Objects.requireNonNull(fields, "fields")) {
+                Objects.requireNonNull(f, "field");
                 this.entries.removeIf(e -> e.field == f);
             }
             return this;
