@@ -189,7 +189,7 @@ Output changes:
 
 * Arrays are written with `Arrays.toString` / `Arrays.deepToString`, `byte[]` as `byte[n]`, and `Blob`, `Clob`, `InputStream`
   and `Reader` as `<blob>`, `<clob>`, `<stream>` and `<reader>`. In 1.x these used `toString()`.
-* JSON: control characters without a short escape are written as `\u00xx`, and `/` is no longer escaped as `\/`.
+* JSON: `/` is no longer escaped as `\/`. Control characters are still escaped as `\u00xx`, as in 1.11.
 * JSON: a `null` query text is now JSON `null`; in 1.x it was the string `"null"`. Null parameter values and a null connection id
   were already written as JSON `null`, and a null data source name is still `""`.
 * JSON: `connection` is now a string (`"connection":"1"`), not a number.
