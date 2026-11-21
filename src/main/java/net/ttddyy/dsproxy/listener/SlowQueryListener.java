@@ -35,15 +35,10 @@ import java.util.concurrent.TimeUnit;
  * <p>If you want to log or take action <em>after execution</em> (sometimes called <em>non-preemptive</em>) for queries
  * that exceed a specified threshold, use a regular logging listener like this:
  * <pre>
- * long thresholdInMillis = ...
- * SLF4JQueryLoggingListener listener = new SLF4JQueryLoggingListener(){
- *      {@literal @}Override
- *      public void afterQuery(QueryExecutionContext context) {
- *          if (context.getElapsedTime().toMillis() &gt;= thresholdInMillis) {
- *              super.afterQuery(context);
- *          }
- *      }
- * };
+ * Duration threshold = ...
+ * QueryLoggingListener listener = QueryLoggingListener.builder()
+ *         .filter(c -&gt; c.getElapsedTime().compareTo(threshold) &gt;= 0)
+ *         .build();
  * </pre>
  * This approach makes the actual query execution time available, but does not detect queries that never return.
  * Both approaches can be used together.

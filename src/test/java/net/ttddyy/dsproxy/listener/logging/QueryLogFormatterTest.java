@@ -170,8 +170,23 @@ class QueryLogFormatterTest {
         assertThatThrownBy(b::fields).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> b.fields(TIME, TIME)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> b.add("Time", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> b.add("name", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> b.add("time", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> b.add("querySize", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
         b.add("Tenant", (c, sb) -> {});
         assertThatThrownBy(() -> b.add("Tenant", (c, sb) -> {})).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void builderRejectsNulls() {
+        QueryLogFormatter.Builder b = QueryLogFormatter.builder();
+        assertThatThrownBy(() -> b.sqlFormatter(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.parameterRenderer(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.encoding(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.field(TIME, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.field(null, (c, sb) -> {})).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.add(null, (c, sb) -> {})).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> b.add("x", null)).isInstanceOf(NullPointerException.class);
     }
 
     private static ParameterSetOperation op(Method method, Object... args) {

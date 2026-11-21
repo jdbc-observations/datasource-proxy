@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,23 +80,42 @@ public class SlowQueryLoggingListenerTest {
     void sharedContextNotModified() throws Exception {
         AtomicReference<QueryExecutionContext> formatted = new AtomicReference<>();
         AtomicReference<QueryExecutionContext> shared = new AtomicReference<>();
-        AtomicReference<Duration> sharedElapsed = new AtomicReference<>();
+        AtomicReference<Duration> sharedElapsedWhileFormatting = new AtomicReference<>();
         this.listener = SlowQueryLoggingListener.builder().threshold(Duration.ofMillis(100))
                 .sink(m -> { }, () -> true)
                 .formatter(c -> {
                     formatted.set(c);
+                    sharedElapsedWhileFormatting.set(shared.get().getElapsedTime());
                     return "x";
                 }).build();
-        Connection conn = connect(builderFor(this.listener).afterQuery(c -> {
-            shared.set(c);
-            sharedElapsed.set(c.getElapsedTime());
-        }));
+        Connection conn = connect(builderFor(this.listener).beforeQuery(shared::set));
         conn.prepareCall("CALL funcSleep()").execute();
         // barrier: the single-thread scheduler has finished any callback queued before this
         this.listener.getExecutor().schedule(() -> { }, 0, TimeUnit.MILLISECONDS).get();
 
         assertThat(formatted.get()).isNotNull().isNotSameAs(shared.get());
-        assertThat(sharedElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(400));
+        assertThat(formatted.get().getElapsedTime()).isGreaterThanOrEqualTo(Duration.ofMillis(100));
+        assertThat(sharedElapsedWhileFormatting.get()).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void disabledTargetNeverCallsFilterOrFormatter() {
+        AtomicInteger calls = new AtomicInteger();
+        SlowQueryLoggingListener l = SlowQueryLoggingListener.builder().threshold(Duration.ofMillis(100))
+                .sink(m -> calls.incrementAndGet(), () -> false)
+                .filter(c -> {
+                    calls.incrementAndGet();
+                    return true;
+                }).formatter(c -> {
+                    calls.incrementAndGet();
+                    return "x";
+                }).build();
+        try {
+            l.onSlowQuery(LogFixtures.prepared(), Duration.ofMillis(200));
+            assertThat(calls).hasValue(0);
+        } finally {
+            l.getExecutor().shutdownNow();
+        }
     }
 
     @Test

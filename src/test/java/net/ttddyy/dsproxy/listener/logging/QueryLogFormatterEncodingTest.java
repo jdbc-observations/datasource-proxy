@@ -3,6 +3,7 @@ package net.ttddyy.dsproxy.listener.logging;
 import net.ttddyy.dsproxy.QueryExecutionContextBuilder;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.StatementType;
+import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,10 @@ import java.util.List;
 import static net.ttddyy.dsproxy.listener.logging.QueryLogFormatter.Field.*;
 import static net.ttddyy.dsproxy.listener.logging.ParameterRenderer.masking;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class QueryLogFormatterEncodingTest {
@@ -65,6 +69,27 @@ class QueryLogFormatterEncodingTest {
         ctx.setConnectionId(null);
         assertThat(QueryLogFormatter.json().toBuilder().parameterRenderer(p -> null).build().format(ctx))
                 .contains("\"name\":\"\"", "\"connection\":null", "\"query\":[null]", "\"params\":[[null]]");
+    }
+
+    @Test
+    void jsonNullParameterWithDefaultRenderer() throws Exception {
+        MutableQueryExecutionContext ctx = ctx(StatementType.PREPARED, "select ?", op(setObject(), 1, null));
+        assertThat(QueryLogFormatter.json().format(ctx)).contains("\"params\":[[null]]");
+        assertThat(QueryLogFormatter.defaults().format(ctx)).contains("Params:[(null)]");
+    }
+
+    @Test
+    void outParametersAreNotReadOnSlowQueryContext() throws Exception {
+        CallableStatement cs = mock(CallableStatement.class);
+        when(cs.getObject(2)).thenReturn(99);
+        MutableQueryExecutionContext ctx = ctx(StatementType.CALLABLE, "call p(?, ?)", op(setObject(), 1, "x"),
+                op(CallableStatement.class.getMethod("registerOutParameter", int.class, int.class), 2, Types.INTEGER));
+        ctx.setStatement(cs);
+        QueryExecutionContext slow = new ElapsedTimeContext(ctx, Duration.ofMillis(5));
+
+        assertThat(QueryLogFormatter.builder().fields(OUT_PARAMETERS).build().format(slow))
+                .isEqualTo("OutParams:[()]");
+        verify(cs, never()).getObject(anyInt());
     }
 
     @Test

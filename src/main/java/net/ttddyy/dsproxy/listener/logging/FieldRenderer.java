@@ -11,5 +11,8 @@ import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 @FunctionalInterface
 public interface FieldRenderer {
 
+    /**
+     * Append the value to {@code out}. In JSON output the appended text is written as a quoted, escaped string.
+     */
     void render(QueryExecutionContext ctx, StringBuilder out);
 }

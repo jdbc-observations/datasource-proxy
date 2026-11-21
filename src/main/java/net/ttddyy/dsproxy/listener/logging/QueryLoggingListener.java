@@ -12,7 +12,10 @@ import java.util.function.Predicate;
 /**
  * Logs each query after it has executed. Immutable and thread-safe once built.
  *
- * <p>Nothing is filtered or formatted when the target is disabled.
+ * <p>Nothing is filtered or formatted when the target is disabled. Create one with {@link #builder()}.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0
  */
 public final class QueryLoggingListener implements ProxyDataSourceListener {
 
@@ -26,6 +29,9 @@ public final class QueryLoggingListener implements ProxyDataSourceListener {
         this.filter = builder.filter;
     }
 
+    /**
+     * @return a new builder
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -37,10 +43,16 @@ public final class QueryLoggingListener implements ProxyDataSourceListener {
         }
     }
 
+    /**
+     * @return the function that formats a context into a log entry
+     */
     public Function<QueryExecutionContext, String> getFormatter() {
         return this.formatter;
     }
 
+    /**
+     * @return the predicate that decides whether a context is logged
+     */
     public Predicate<QueryExecutionContext> getFilter() {
         return this.filter;
     }
@@ -59,13 +71,17 @@ public final class QueryLoggingListener implements ProxyDataSourceListener {
         private Builder() {
         }
 
+        /**
+         * Logs to a {@link System.Logger}; an entry is logged and formatted only if {@code level} is loggable.
+         * Replaces any previous target.
+         */
         public Builder logger(System.Logger logger, System.Logger.Level level) {
             this.target = LogTarget.logger(Objects.requireNonNull(logger, "logger"), Objects.requireNonNull(level, "level"));
             return this;
         }
 
         /**
-         * Logs to a custom sink.
+         * Logs to a custom sink. Replaces any previous target.
          *
          * @param sink    receives each formatted entry
          * @param enabled checked before filtering and formatting; give a real check so disabled logging formats nothing
@@ -75,21 +91,33 @@ public final class QueryLoggingListener implements ProxyDataSourceListener {
             return this;
         }
 
+        /**
+         * Logs to {@code System.out}; always enabled. Replaces any previous target.
+         */
         public Builder systemOut() {
             this.target = LogTarget.systemOut();
             return this;
         }
 
+        /**
+         * Formats a context into the log entry. Default: {@link QueryLogFormatter#defaults()}.
+         */
         public Builder formatter(Function<QueryExecutionContext, String> formatter) {
             this.formatter = Objects.requireNonNull(formatter, "formatter");
             return this;
         }
 
+        /**
+         * Only contexts that match are logged. Default: all.
+         */
         public Builder filter(Predicate<QueryExecutionContext> filter) {
             this.filter = Objects.requireNonNull(filter, "filter");
             return this;
         }
 
+        /**
+         * @return an immutable listener
+         */
         public QueryLoggingListener build() {
             return new QueryLoggingListener(this);
         }

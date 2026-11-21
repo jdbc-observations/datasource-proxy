@@ -13,7 +13,15 @@ import java.util.function.Predicate;
 
 /**
  * Logs queries that are still running after a threshold. The formatted context reports the elapsed time at the check;
- * the shared context is not modified.
+ * the shared context is not modified. Nothing is filtered or formatted when the target is disabled. Create one with
+ * {@link #builder()}.
+ *
+ * <p>The filter and formatter run on the scheduler thread while the query is still running, so the formatted context
+ * has no result or success status, and {@link QueryLogFormatter.Field#OUT_PARAMETERS} is written empty.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0
+ * @see SlowQueryListener
  */
 public final class SlowQueryLoggingListener extends SlowQueryListener {
 
@@ -28,6 +36,9 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
         setThreshold(threshold);
     }
 
+    /**
+     * @return a new builder
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -42,10 +53,16 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
         }
     }
 
+    /**
+     * @return the function that formats a context into a log entry
+     */
     public Function<QueryExecutionContext, String> getFormatter() {
         return this.formatter;
     }
 
+    /**
+     * @return the predicate that decides whether a context is logged
+     */
     public Predicate<QueryExecutionContext> getFilter() {
         return this.filter;
     }
@@ -77,13 +94,17 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
             return this;
         }
 
+        /**
+         * Logs to a {@link System.Logger}; an entry is logged and formatted only if {@code level} is loggable.
+         * Replaces any previous target.
+         */
         public Builder logger(System.Logger logger, System.Logger.Level level) {
             this.target = LogTarget.logger(Objects.requireNonNull(logger, "logger"), Objects.requireNonNull(level, "level"));
             return this;
         }
 
         /**
-         * Logs to a custom sink.
+         * Logs to a custom sink. Replaces any previous target.
          *
          * @param sink    receives each formatted entry
          * @param enabled checked before filtering and formatting; give a real check so disabled logging formats nothing
@@ -93,21 +114,34 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
             return this;
         }
 
+        /**
+         * Logs to {@code System.out}; always enabled. Replaces any previous target.
+         */
         public Builder systemOut() {
             this.target = LogTarget.systemOut();
             return this;
         }
 
+        /**
+         * Formats a context into the log entry. Default: {@link QueryLogFormatter#defaults()}.
+         */
         public Builder formatter(Function<QueryExecutionContext, String> formatter) {
             this.formatter = Objects.requireNonNull(formatter, "formatter");
             return this;
         }
 
+        /**
+         * Only contexts that match are logged. Default: all.
+         */
         public Builder filter(Predicate<QueryExecutionContext> filter) {
             this.filter = Objects.requireNonNull(filter, "filter");
             return this;
         }
 
+        /**
+         * @return a listener
+         * @throws IllegalStateException if the threshold is not set
+         */
         public SlowQueryLoggingListener build() {
             if (this.threshold == null) {
                 throw new IllegalStateException("threshold is required");

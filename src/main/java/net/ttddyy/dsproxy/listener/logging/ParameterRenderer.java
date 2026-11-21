@@ -14,6 +14,8 @@ import java.util.function.Predicate;
 /**
  * Converts a parameter to the text written in the log.
  *
+ * <p>Returning {@code null} writes {@code null} in text output and JSON {@code null} in JSON output.
+ *
  * @author Tadaya Tsuyukubo
  * @since 2.0
  */
@@ -26,17 +28,36 @@ public interface ParameterRenderer {
     @Nullable String render(Parameter p);
 
     /**
+     * A parameter set on, or registered for, a statement.
+     *
      * @param index   1-based index, {@code 0} when set by name
+     * @param name    parameter name, or {@code null} when set by index
+     * @param value   the value for {@link Kind#SET}; {@code null} otherwise or when a {@code null} was set
+     * @param kind    what the operation did
      * @param sqlType for {@code SET_NULL} an {@code Integer}; for {@code REGISTER_OUT} an {@code Integer} or
      *                {@link SQLType}; otherwise {@code null}
      */
     record Parameter(int index, @Nullable String name, @Nullable Object value, Kind kind, @Nullable Object sqlType) {
     }
 
+    /**
+     * The kind of parameter operation.
+     */
     enum Kind {
-        SET, SET_NULL, REGISTER_OUT
+        /** A value was set with a {@code setXxx} method. */
+        SET,
+        /** {@code setNull} was called. */
+        SET_NULL,
+        /** {@code registerOutParameter} was called. */
+        REGISTER_OUT
     }
 
+    /**
+     * The default rendering: values via {@code toString()} (arrays with {@code Arrays.toString}, {@code byte[]} as
+     * {@code byte[n]}, {@code Blob}/{@code Clob}/{@code InputStream}/{@code Reader} as {@code <blob>}, {@code <clob>},
+     * {@code <stream>}, {@code <reader>}), a set {@code null} value as {@code null}, {@code setNull} as
+     * {@code NULL(TYPE)} and an out-parameter as {@code OUTPUT(TYPE[code])}.
+     */
     static ParameterRenderer defaults() {
         return ParameterRenderer::renderDefault;
     }
@@ -48,6 +69,9 @@ public interface ParameterRenderer {
         return p -> sensitive.test(p) ? "***" : renderDefault(p);
     }
 
+    /**
+     * Render every parameter as {@code ?}.
+     */
     static ParameterRenderer hidden() {
         return p -> "?";
     }
@@ -81,9 +105,9 @@ public interface ParameterRenderer {
         return null;
     }
 
-    private static String renderValue(@Nullable Object v) {
+    private static @Nullable String renderValue(@Nullable Object v) {
         if (v == null) {
-            return "null";
+            return null;
         }
         if (v instanceof byte[] a) {
             return "byte[" + a.length + "]";
