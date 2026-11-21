@@ -5,7 +5,8 @@
 === Query Logging Listener
 
 The query logging listener is the most commonly used listener. It logs executed queries and their actual
-parameters to Commons Logging, SLF4J, JUL, or `System.out`.
+parameters. Output goes to a `System.Logger`, to a sink you provide, or to `System.out`; the library has no logging
+dependency.
 
 *Sample output*
 
@@ -20,6 +21,7 @@ Name:MyProxy, Connection:2, Time:5, Success:True, Type:Prepared, Batch:True, Que
 
 | Name          | Name of `ProxyDataSource`
 | Connection    | Connection ID
+| Isolation     | Transaction isolation level (not in the default fields; requires `retrieveIsolation()`)
 | Time          | How long the query took to execute, in milliseconds
 | Success       | Whether the query execution succeeded
 | Type          | Type of statement (_Statement/Prepared/Callable_)
@@ -28,80 +30,153 @@ Name:MyProxy, Connection:2, Time:5, Success:True, Type:Prepared, Batch:True, Que
 | BatchSize     | Number of batch operations
 | Query         | The query text
 | Params        | Query parameters
+| OutParams     | Values of registered output parameters of a `CallableStatement` (not in the default fields)
 |===
 
-
-`ProxyDataSourceBuilder` provides methods for easily configuring and registering these listeners.
+`ProxyDataSourceBuilder` provides methods for configuring the listeners.
 
 ```java
 builder
-  .logQueryByCommons()   // log using Commons Logging
-  .logQueryBySlf4j()     // log using SLF4J
-  .logQueryByJUL()       // log using Java Util Logging
-  .logQueryToSysOut()    // log using System.out
-
-  .multiline()           // enable multiline output
+  .logQuery()                                     // System.Logger, DEBUG
+  .logQuery(System.getLogger("sql"), Level.INFO)  // a specific System.Logger and level
+  .logQuery(log::debug, log::isDebugEnabled)      // any sink, with an enabled check
+  .logQueryToSysOut()                             // System.out
   .build();
 ```
 
-NOTE: If you choose to use Commons Logging or SLF4J, add the corresponding dependency to your project.
+Each call replaces the previous `logQuery...` call. The default logger is named
+`net.ttddyy.dsproxy.listener.logging.QueryLoggingListener` and logs at `System.Logger.Level.DEBUG`.
+Nothing is filtered or formatted when the logger is not loggable at that level, or when the `BooleanSupplier` given
+with a sink returns `false`.
 
-By default, each log entry is printed on a single line. If the `multiline()` option is set, the log is written
-across multiple lines. Likewise, the `json()` option prints the output in JSON format.
+==== Routing to your logging library
 
+`System.Logger` writes to `java.util.logging` by default. To route it to SLF4J or Log4j 2, add the JDK bridge to your
+application:
 
-Here is another example of a multiline log that formats the query using Hibernate formatting.
+- SLF4J: `org.slf4j:slf4j-jdk-platform-logging`
+- Log4j 2: `org.apache.logging.log4j:log4j-jpl`
 
-Datasource-proxy v1.9 added the `formatQuery()` method on `ProxyDataSourceBuilder`, which lets you specify a
-callback to modify the query before logging.
+Alternatively, pass your own logger as a sink; this is how to use Commons Logging or any other library:
 
 ```java
-// v1.9 or above
-Formatter formatter = FormatStyle.BASIC.getFormatter();
-DataSource ds = ProxyDataSourceBuilder
-                  .create(actualDataSource)
-                  .formatQuery(formatter::format)
-                  .multiline()
-                  .logQueryToSysOut()
-                  .build()
+builder.logQuery(log::debug, log::isDebugEnabled);
 ```
 
-[source,java]
-----
-// prior to v1.9
-QueryLogEntryCreator logEntryCreator = new DefaultQueryLogEntryCreator() {
-  @Override
-  protected String formatQuery(String query) {
-    return FormatStyle.BASIC.getFormatter().format(query);  // use Hibernate formatter
-  }
-};
+==== Output format
 
-logEntryCreator.setMultiline(true);  // enable multiline output
+`QueryLogFormatter` produces the entries. Pass one to the builder with `queryLogFormatter(...)`; it applies to both
+the query logging and the slow query logging listener, whichever order they are configured in.
 
-// print to System.out
-SystemOutQueryLoggingListener listener = new SystemOutQueryLoggingListener();
-listener.setQueryLogEntryCreator(logEntryCreator);
+[cols="1,3"]
+|===
+|Preset |Description
 
-return ProxyDataSourceBuilder
-            .create(actualDataSource)
-            .listener(listener)
-            .build()
-----
+|`QueryLogFormatter.defaults()`
+|Single line, as shown above.
 
-You can also filter which queries are logged by providing a `LoggingFilter`:
+|`QueryLogFormatter.multiline()`
+|One group of fields per line.
+
+|`QueryLogFormatter.compact()`
+|Only `Time`, `Success`, `Query` and `Params`.
+
+|`QueryLogFormatter.json()`
+|JSON object.
+|===
+
+```
+// multiline()
+Name:MyProxy, Connection:2, Time:5, Success:True
+Type:Prepared, Batch:True, QuerySize:1, BatchSize:2
+Query:["INSERT INTO users (id, name) VALUES (?, ?)"]
+Params:[(1,foo),(2,bar)]
+
+// compact()
+Time:5, Success:True, Query:["INSERT INTO users (id, name) VALUES (?, ?)"], Params:[(1,foo),(2,bar)]
+
+// json()
+{"name":"MyProxy", "connection":"2", "time":5, "success":true, "type":"Prepared", "batch":true, "querySize":1, "batchSize":2, "query":["INSERT INTO users (id, name) VALUES (?, ?)"], "params":[["1","foo"],["2","bar"]]}
+```
+
+Customize a formatter with its `Builder` (`QueryLogFormatter.builder()` starts from the defaults;
+`preset.toBuilder()` starts from a preset). The same customization works for text, multiline and JSON output.
+
+[cols="1,3"]
+|===
+|Task |Code
+
+|Drop fields
+|`QueryLogFormatter.builder().without(Field.ISOLATION, Field.BATCH_SIZE).build()`
+
+|Select and reorder fields
+|`QueryLogFormatter.builder().fields(Field.QUERIES, Field.PARAMETERS, Field.TIME).build()`
+
+|Change how one field is written
+|`QueryLogFormatter.builder().field(Field.TIME, (ctx, out) -> out.append(ctx.getElapsedTime().toMillis() / 1000.0).append('s')).build()`
+
+|Append a custom field
+|`QueryLogFormatter.builder().add("User", (ctx, out) -> out.append(currentUser())).build()`
+
+|Mask or hide parameters
+|`QueryLogFormatter.builder().parameterRenderer(ParameterRenderer.masking(p -> p.index() == 2)).build()` +
+`ParameterRenderer.hidden()` writes `?` for every parameter.
+
+|Format the SQL
+|`QueryLogFormatter.builder().sqlFormatter(FormatStyle.BASIC.getFormatter()::format).build()`
+
+|JSON, with parameters hidden
+|`QueryLogFormatter.json().toBuilder().parameterRenderer(ParameterRenderer.hidden()).build()`
+
+|Choose the encoding
+|`QueryLogFormatter.builder().encoding(Encoding.MULTILINE).build()`
+|===
+
+For example, a multiline log that formats the query using Hibernate formatting:
+
+```java
+Formatter sqlFormatter = FormatStyle.BASIC.getFormatter();
+DataSource ds = ProxyDataSourceBuilder
+                  .create(actualDataSource)
+                  .queryLogFormatter(QueryLogFormatter.multiline().toBuilder()
+                                       .sqlFormatter(sqlFormatter::format).build())
+                  .logQueryToSysOut()
+                  .build();
+```
+
+To log the isolation level, retrieve it and add the field:
+
+```java
+builder
+  .retrieveIsolation()
+  .queryLogFormatter(QueryLogFormatter.builder()
+      .fields(Field.DATASOURCE, Field.CONNECTION, Field.ISOLATION, Field.TIME, Field.SUCCESS,
+              Field.TYPE, Field.QUERIES, Field.PARAMETERS)
+      .build())
+  .logQuery();
+```
+
+By default parameters are written with `toString()`, except arrays (`Arrays.toString`), byte arrays (`byte[n]`),
+LOBs and streams (`<blob>`, `<clob>`, `<stream>`, `<reader>`), `setNull` (`NULL(VARCHAR)`) and
+`registerOutParameter` (`OUTPUT(INTEGER[4])`).
+
+==== Filtering
+
+To log only some queries, build the listener yourself and register it with `listener(...)`:
 
 [source,java]
 ----
 builder
-  .logQueryBySlf4j()
-  // Only log queries that are not sent to the 'audit' table
-  .loggingFilter(context ->
-    context.getQueries().stream().noneMatch(q -> q.getQuery().contains("audit"))
-  )
+  .listener(QueryLoggingListener.builder()
+    // Only log queries that are not sent to the 'audit' table
+    .filter(context -> context.getQueries().stream().noneMatch(q -> q.getQuery().contains("audit")))
+    .build())
 ----
 
-If no filter is set, all queries are logged by default.
+If no filter is set, all queries are logged. `QueryLoggingListener.builder()` also takes `logger(...)`, `sink(...)`,
+`systemOut()` and `formatter(...)`, and accepts any `Function<QueryExecutionContext, String>` as formatter.
 
+[[slow-query-logging-listener]]
 === Slow Query Logging Listener
 
 There are two approaches to detecting slow queries:
@@ -160,27 +235,22 @@ For example, use `SlowQueryListener` to get an early notice of long-running quer
 When a query takes longer than the configured threshold, `SlowQueryListener` invokes a callback method.
 The callback is invoked only once for the target query if it exceeds the threshold time.
 
-Combining logging and slow query detection, the following built-in classes write slow query entries to their
-corresponding loggers:
-
-- `CommonsSlowQueryListener`
-- `SLF4JSlowQueryListener`
-- `JULSlowQueryListener`
-- `SystemOutSlowQueryListener`
-
-
-`ProxyDataSourceBuilder` provides methods for configuring these listeners.
+`SlowQueryLoggingListener` writes these slow query entries. `ProxyDataSourceBuilder` provides methods for
+configuring it; the threshold is a `Duration` and must be positive (a zero or negative threshold fails at the call).
 
 ```java
 builder
-  .logSlowQueryByCommons(1, TimeUnit.SECONDS)   // log slow queries using Commons Logging
-  .logSlowQueryBySlf4j(1, TimeUnit.SECONDS)     // log slow queries using SLF4J
-  .logSlowQueryByJUL(1, TimeUnit.SECONDS)       // log slow queries using Java Util Logging
-  .logSlowQueryToSysOut(1, TimeUnit.SECONDS)    // log slow queries using System.out
-
-  .multiline()           // enable multiline output
+  .logSlowQuery(Duration.ofSeconds(1))                                      // System.Logger, WARNING
+  .logSlowQuery(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
+  .logSlowQuery(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
+  .logSlowQueryToSysOut(Duration.ofSeconds(1))                              // System.out
   .build();
 ```
+
+The default logger is named `net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener` and logs at
+`System.Logger.Level.WARNING`. Output formats are configured with `queryLogFormatter(...)`, as described for the
+<<query-logging-listener, query logging listener>>. To customize further, build the listener with
+`SlowQueryLoggingListener.builder().threshold(...)` and register it with `listener(...)`.
 
 [NOTE]
 .Elapsed Time
@@ -189,8 +259,10 @@ builder
 
 For example, if the threshold is set to 1 minute and a query takes 5 minutes to complete, the query is logged
 when 1 minute has passed while the query is still running. +
-This is expected behavior. Because the query is still executing, the elapsed time in `QueryExecutionContext` is the time
+This is expected behavior. Because the query is still executing, the elapsed time in the logged entry is the time
 at the moment of the check (about 1 minute in this example), not the actual execution time of the query (5 minutes).
+The shared `QueryExecutionContext` is not modified: in a custom `SlowQueryListener.onSlowQuery`, use the `Duration`
+argument; `context.getElapsedTime()` is zero at that point.
 
 To log slow queries with their actual execution time, use the <<slow-query-after-execution, after execution>>
 approach.
@@ -199,24 +271,18 @@ approach.
 [[slow-query-after-execution]]
 ==== After execution
 
-To log queries that exceeded the threshold with their actual execution time, you can customize the existing
-<<query-logging-listener>> implementation instead of using `SlowQueryListener`.
-
-Here is a sample implementation using `SLF4JQueryLoggingListener`:
+To log queries that exceeded the threshold with their actual execution time, use a `QueryLoggingListener` with a
+filter instead of `SlowQueryListener`:
 
 ```java
 long thresholdInMills = ...
-SLF4JQueryLoggingListener listener = new SLF4JQueryLoggingListener() {
-  @Override
-  public void afterQuery(QueryExecutionContext context) {
-    // call query logging logic only when it took more than the threshold
-    if (thresholdInMills <= context.getElapsedTime().toMillis()) {
-      super.afterQuery(context);
-    }
-  }
-};
+QueryLoggingListener listener = QueryLoggingListener.builder()
+  .logger(System.getLogger("slow"), System.Logger.Level.WARNING)
+  // log only when it took more than the threshold
+  .filter(context -> thresholdInMills <= context.getElapsedTime().toMillis())
+  .build();
 
-listener.setLogLevel(SLF4JLogLevel.WARN);
+builder.listener(listener);
 ```
 
 This implementation logs queries that took longer than the configured threshold _AFTER_ the query execution

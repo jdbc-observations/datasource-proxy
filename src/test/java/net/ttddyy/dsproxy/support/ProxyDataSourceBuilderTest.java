@@ -14,24 +14,11 @@ import net.ttddyy.dsproxy.listener.QueryTypeDetector;
 import net.ttddyy.dsproxy.listener.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.lifecycle.JdbcLifecycleEventExecutionListener;
 import net.ttddyy.dsproxy.listener.lifecycle.JdbcLifecycleEventListener;
-import net.ttddyy.dsproxy.listener.logging.AbstractQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.AbstractSlowQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.CommonsLogLevel;
-import net.ttddyy.dsproxy.listener.logging.CommonsQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.CommonsSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.DefaultQueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.InMemorySLF4JLogger;
-import net.ttddyy.dsproxy.listener.logging.JULQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.JULSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.Log4jLogLevel;
-import net.ttddyy.dsproxy.listener.logging.Log4jSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.LoggingFilter;
-import net.ttddyy.dsproxy.listener.logging.QueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.SLF4JLogLevel;
-import net.ttddyy.dsproxy.listener.logging.SLF4JQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.SystemOutQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.SystemOutSlowQueryListener;
+import net.ttddyy.dsproxy.listener.logging.LogFixtures;
+import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
+import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
+import net.ttddyy.dsproxy.listener.logging.RecordingSystemLogger;
+import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
 import net.ttddyy.dsproxy.proxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.proxy.ProxyConfig;
 import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
@@ -41,13 +28,14 @@ import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.logging.Level;
+import java.lang.System.Logger.Level;
 
-import static org.apache.logging.log4j.FormatterLoggerManualExample.logger;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -55,278 +43,74 @@ import static org.mockito.Mockito.mock;
  */
 class ProxyDataSourceBuilderTest {
 
+
+    private final MutableQueryExecutionContext ctx = LogFixtures.prepared();
+
     @Test
-    void buildCommonsQueryLoggingListener() {
+    void logQueryVariants() {
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery().build(), QueryLoggingListener.class);
+        assertThat(l.getFormatter().apply(ctx)).isEqualTo(QueryLogFormatter.defaults().format(ctx));
 
-        ProxyDataSource ds;
-        CommonsQueryLoggingListener listener;
+        List<String> out = new ArrayList<>();
+        l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(out::add, () -> true).build(), QueryLoggingListener.class);
+        l.afterQuery(ctx);
+        assertThat(out).hasSize(1);
 
-        ds = ProxyDataSourceBuilder.create().logQueryByCommons().build();
-        listener = getAndVerifyListener(ds, CommonsQueryLoggingListener.class);
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(CommonsLogLevel.DEBUG);
+        RecordingSystemLogger rec = new RecordingSystemLogger("q", Level.TRACE);
+        l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(rec, Level.INFO).build(), QueryLoggingListener.class);
+        l.afterQuery(ctx);
+        assertThat(rec.messages).singleElement().asString().startsWith("INFO Name:");
 
-        // with logLevel
-        ds = ProxyDataSourceBuilder.create().logQueryByCommons(CommonsLogLevel.ERROR).build();
-        listener = getAndVerifyListener(ds, CommonsQueryLoggingListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(CommonsLogLevel.ERROR);
-
-        // with name and logLevel
-        ds = ProxyDataSourceBuilder.create().logQueryByCommons(CommonsLogLevel.FATAL, "my.log").build();
-        listener = getAndVerifyListener(ds, CommonsQueryLoggingListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(CommonsLogLevel.FATAL);
+        getAndVerifyListener(ProxyDataSourceBuilder.create().logQueryToSysOut().build(), QueryLoggingListener.class);
     }
 
     @Test
-    void buildSLF4JQueryLoggingListener() {
+    void logSlowQueryVariants() {
+        Duration threshold = Duration.ofSeconds(2);
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        ProxyDataSource ds;
-        SLF4JQueryLoggingListener listener;
-        org.slf4j.Logger logger;
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold, new RecordingSystemLogger("s", Level.TRACE), Level.WARNING).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        // default
-        ds = ProxyDataSourceBuilder.create().logQueryBySlf4j().build();
-        listener = getAndVerifyListener(ds, SLF4JQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("net.ttddyy.dsproxy.listener.logging.SLF4JQueryLoggingListener");
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(SLF4JLogLevel.DEBUG);
+        List<String> out = new ArrayList<>();
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold, out::add, () -> true).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        // with level
-        ds = ProxyDataSourceBuilder.create().logQueryBySlf4j(SLF4JLogLevel.TRACE).build();
-        listener = getAndVerifyListener(ds, SLF4JQueryLoggingListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(SLF4JLogLevel.TRACE);
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQueryToSysOut(threshold).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        // with logger name
-        ds = ProxyDataSourceBuilder.create().logQueryBySlf4j("my.logger").build();
-        listener = getAndVerifyListener(ds, SLF4JQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-
-        // with level and logger name
-        ds = ProxyDataSourceBuilder.create().logQueryBySlf4j(SLF4JLogLevel.ERROR, "my.logger").build();
-        listener = getAndVerifyListener(ds, SLF4JQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(SLF4JLogLevel.ERROR);
+        assertThatThrownBy(() -> ProxyDataSourceBuilder.create().logSlowQuery(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void buildJULQueryLoggingListener() {
+    void queryLogFormatterAppliesToBoth() {
+        QueryLogFormatter json = QueryLogFormatter.json();
 
-        ProxyDataSource ds;
-        JULQueryLoggingListener listener;
-        java.util.logging.Logger logger;
+        ProxyDataSource ds = ProxyDataSourceBuilder.create().queryLogFormatter(json).logQuery().logSlowQuery(Duration.ofSeconds(1)).build();
+        assertBothUse(ds, json);
 
-        // default
-        ds = ProxyDataSourceBuilder.create().logQueryByJUL().build();
-        listener = getAndVerifyListener(ds, JULQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("net.ttddyy.dsproxy.listener.logging.JULQueryLoggingListener");
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(Level.FINE);
+        // order of calls does not matter
+        ds = ProxyDataSourceBuilder.create().logQuery().logSlowQuery(Duration.ofSeconds(1)).queryLogFormatter(json).build();
+        assertBothUse(ds, json);
+    }
 
-        // with level
-        ds = ProxyDataSourceBuilder.create().logQueryByJUL(Level.WARNING).build();
-        listener = getAndVerifyListener(ds, JULQueryLoggingListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(Level.WARNING);
-
-        // with logger name
-        ds = ProxyDataSourceBuilder.create().logQueryByJUL("my.logger").build();
-        listener = getAndVerifyListener(ds, JULQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-
-        // with level and logger name
-        ds = ProxyDataSourceBuilder.create().logQueryByJUL(Level.SEVERE, "my.logger").build();
-        listener = getAndVerifyListener(ds, JULQueryLoggingListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(Level.SEVERE);
+    private static void assertBothUse(ProxyDataSource ds, QueryLogFormatter expected) {
+        List<ProxyDataSourceListener> listeners = listeners(ds.getProxyConfig());
+        assertThat(listeners).hasSize(2);
+        assertThat(((QueryLoggingListener) listeners.get(0)).getFormatter()).isSameAs(expected);
+        assertThat(((SlowQueryLoggingListener) listeners.get(1)).getFormatter()).isSameAs(expected);
     }
 
     @Test
-    void buildSysOutQueryLoggingListener() {
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().logQueryToSysOut().build();
-        getAndVerifyListener(ds, SystemOutQueryLoggingListener.class);
-    }
+    void secondLogCallReplacesFirst() {
+        List<String> first = new ArrayList<>();
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(first::add, () -> true).logQueryToSysOut().build(), QueryLoggingListener.class);
+        l.afterQuery(ctx);
+        assertThat(first).isEmpty();
 
-
-    @Test
-    void buildCommonsSlowQueryListener() {
-
-        ProxyDataSource ds;
-        CommonsSlowQueryListener listener;
-
-        // default
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByCommons(10, TimeUnit.SECONDS).build();
-        listener = getAndVerifyListener(ds, CommonsSlowQueryListener.class);
-        assertThat(listener.getThreshold()).isEqualTo(Duration.ofSeconds(10));
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(CommonsLogLevel.WARN);
-
-        // with logLevel
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByCommons(10, TimeUnit.SECONDS, CommonsLogLevel.INFO).build();
-        listener = getAndVerifyListener(ds, CommonsSlowQueryListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(CommonsLogLevel.INFO);
-
-        // with logLevel and logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByCommons(10, TimeUnit.SECONDS, CommonsLogLevel.FATAL, "my.logger").build();
-        listener = getAndVerifyListener(ds, CommonsSlowQueryListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(CommonsLogLevel.FATAL);
-
-    }
-
-    @Test
-    void buildSLF4JSlowQueryListener() {
-
-        ProxyDataSource ds;
-        SLF4JSlowQueryListener listener;
-        org.slf4j.Logger logger;
-
-        // default
-        ds = ProxyDataSourceBuilder.create().logSlowQueryBySlf4j(10, TimeUnit.SECONDS).build();
-        listener = getAndVerifyListener(ds, SLF4JSlowQueryListener.class);
-        assertThat(listener.getThreshold()).isEqualTo(Duration.ofSeconds(10));
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener");
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(SLF4JLogLevel.WARN);
-
-        // with logLevel
-        ds = ProxyDataSourceBuilder.create().logSlowQueryBySlf4j(10, TimeUnit.SECONDS, SLF4JLogLevel.TRACE).build();
-        listener = getAndVerifyListener(ds, SLF4JSlowQueryListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(SLF4JLogLevel.TRACE);
-
-        // with logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryBySlf4j(10, TimeUnit.SECONDS, "my.logger").build();
-        listener = getAndVerifyListener(ds, SLF4JSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-
-        // with logLevel and logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryBySlf4j(10, TimeUnit.SECONDS, SLF4JLogLevel.INFO, "my.logger").build();
-        listener = getAndVerifyListener(ds, SLF4JSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(SLF4JLogLevel.INFO);
-
-    }
-
-    @Test
-    void buildJULJSlowQueryListener() {
-
-        ProxyDataSource ds;
-        JULSlowQueryListener listener;
-        java.util.logging.Logger logger;
-
-        // default
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByJUL(10, TimeUnit.SECONDS).build();
-        listener = getAndVerifyListener(ds, JULSlowQueryListener.class);
-        assertThat(listener.getThreshold()).isEqualTo(Duration.ofSeconds(10));
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("net.ttddyy.dsproxy.listener.logging.JULSlowQueryListener");
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(Level.WARNING);
-
-        // with logLevel
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByJUL(10, TimeUnit.SECONDS, Level.FINE).build();
-        listener = getAndVerifyListener(ds, JULSlowQueryListener.class);
-        assertThat(listener.getLogLevel()).as("ølog level").isEqualTo(Level.FINE);
-
-        // with logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByJUL(10, TimeUnit.SECONDS, "my.logger").build();
-        listener = getAndVerifyListener(ds, JULSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-
-        // with logLevel and logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByJUL(10, TimeUnit.SECONDS, Level.INFO, "my.logger").build();
-        listener = getAndVerifyListener(ds, JULSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(Level.INFO);
-
-    }
-
-    @Test
-    void buildLog4jSlowQueryListener() {
-
-        ProxyDataSource ds;
-        Log4jSlowQueryListener listener;
-        org.apache.logging.log4j.Logger logger;
-
-        // default
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByLog4j(10, TimeUnit.SECONDS).build();
-        listener = getAndVerifyListener(ds, Log4jSlowQueryListener.class);
-        assertThat(listener.getThreshold()).isEqualTo(Duration.ofSeconds(10));
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("net.ttddyy.dsproxy.listener.logging.Log4jSlowQueryListener");
-        assertThat(listener.getLogLevel()).as("default log level").isEqualTo(Log4jLogLevel.WARN);
-
-        // with logLevel
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByLog4j(10, TimeUnit.SECONDS, Log4jLogLevel.TRACE).build();
-        listener = getAndVerifyListener(ds, Log4jSlowQueryListener.class);
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(Log4jLogLevel.TRACE);
-
-        // with logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByLog4j(10, TimeUnit.SECONDS, "my.logger").build();
-        listener = getAndVerifyListener(ds, Log4jSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-
-        // with logLevel and logger name
-        ds = ProxyDataSourceBuilder.create().logSlowQueryByLog4j(10, TimeUnit.SECONDS, Log4jLogLevel.INFO, "my.logger").build();
-        listener = getAndVerifyListener(ds, Log4jSlowQueryListener.class);
-        logger = listener.getLogger();
-        assertThat(logger.getName()).isEqualTo("my.logger");
-        assertThat(listener.getLogLevel()).as("log level").isEqualTo(Log4jLogLevel.INFO);
-
-    }
-
-    @Test
-    void buildSysOutSlowQueryListener() {
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().logSlowQueryToSysOut(10, TimeUnit.SECONDS).build();
-        getAndVerifyListener(ds, SystemOutSlowQueryListener.class);
-    }
-
-    @Test
-    void multiline() {
-        ProxyDataSource ds;
-
-        ds = ProxyDataSourceBuilder.create().multiline().logQueryByCommons().build();
-        verifyMultiline(ds, CommonsQueryLoggingListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logQueryBySlf4j().build();
-        verifyMultiline(ds, SLF4JQueryLoggingListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logQueryByJUL().build();
-        verifyMultiline(ds, JULQueryLoggingListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logQueryToSysOut().build();
-        verifyMultiline(ds, SystemOutQueryLoggingListener.class);
-
-
-        long threshold = 10;
-        TimeUnit timeUnit = TimeUnit.SECONDS;
-        ds = ProxyDataSourceBuilder.create().multiline().logSlowQueryByCommons(threshold, timeUnit).build();
-        verifyMultiline(ds, CommonsSlowQueryListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logSlowQueryBySlf4j(threshold, timeUnit).build();
-        verifyMultiline(ds, SLF4JSlowQueryListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logSlowQueryByJUL(threshold, timeUnit).build();
-        verifyMultiline(ds, JULSlowQueryListener.class);
-
-        ds = ProxyDataSourceBuilder.create().multiline().logSlowQueryToSysOut(threshold, timeUnit).build();
-        verifyMultiline(ds, SystemOutSlowQueryListener.class);
-    }
-
-    private void verifyMultiline(ProxyDataSource ds, Class<? extends ProxyDataSourceListener> listenerClass) {
-        ProxyDataSourceListener listener = getAndVerifyListener(ds, listenerClass);
-
-        QueryLogEntryCreator entryCreator;
-        if (listener instanceof AbstractQueryLoggingListener) {
-            entryCreator = ((AbstractQueryLoggingListener) listener).getQueryLogEntryCreator();
-        } else {
-            entryCreator = ((AbstractSlowQueryLoggingListener) listener).getQueryLogEntryCreator();
-        }
-        assertThat(entryCreator).isInstanceOf(DefaultQueryLogEntryCreator.class);
-        assertThat(((DefaultQueryLogEntryCreator) entryCreator).isMultiline()).as("multiline output").isTrue();
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(Duration.ofSeconds(1)).logSlowQuery(Duration.ofSeconds(5)).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(Duration.ofSeconds(5));
     }
 
 
@@ -343,31 +127,6 @@ class ProxyDataSourceBuilderTest {
         assertThat(target).isInstanceOf(listenerClass);
 
         return (T) target;
-    }
-
-    @Test
-    void formatQuery() {
-        AtomicBoolean formatCalled = new AtomicBoolean();
-        ProxyDataSourceBuilder.FormatQueryCallback formatCallback = query -> {
-            formatCalled.set(true);
-            return query + "-formatted";
-        };
-
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().logQueryToSysOut().formatQuery(formatCallback).build();
-        AbstractQueryLoggingListener listener = getAndVerifyListener(ds, AbstractQueryLoggingListener.class);
-        QueryLogEntryCreator logEntryCreator = listener.getQueryLogEntryCreator();
-        assertThat(logEntryCreator).isInstanceOf(DefaultQueryLogEntryCreator.class);
-        DefaultQueryLogEntryCreator defaultQueryLogEntryCreator = (DefaultQueryLogEntryCreator) logEntryCreator;
-        assertThat(defaultQueryLogEntryCreator.isMultiline()).isFalse();
-
-        MutableQueryExecutionContext executionContext = new MutableQueryExecutionContext();
-        QueryInfo queryInfo = new QueryInfo();
-        queryInfo.setQuery("SELECT 1");
-        executionContext.setQueries(List.of(queryInfo));
-        String result = logEntryCreator.getLogEntry(executionContext, false, false, false);
-
-        assertThat(formatCalled).isTrue();
-        assertThat(result).contains("SELECT 1-formatted");
     }
 
     @Test
@@ -660,38 +419,9 @@ class ProxyDataSourceBuilderTest {
         ProxyConfig proxyConfig = ((ProxyJdbcObject) proxy).getProxyConfig();
         assertThat(proxyConfig.isRetrieveIsolationLevel()).as("Default isolation retrieval").isFalse();
 
-        proxy = ProxyDataSourceBuilder.create().writeIsolation().buildProxy();
-        proxyConfig = ((ProxyJdbcObject) proxy).getProxyConfig();
-        assertThat(proxyConfig.isRetrieveIsolationLevel()).as("writeIsolation() does not enable retrieval").isFalse();
-
         proxy = ProxyDataSourceBuilder.create().retrieveIsolation().buildProxy();
         proxyConfig = ((ProxyJdbcObject) proxy).getProxyConfig();
         assertThat(proxyConfig.isRetrieveIsolationLevel()).isTrue();
     }
 
-    @Test
-    void loggingFilter() {
-        LoggingFilter filter = new LoggingFilter() {
-            public boolean shouldLog(QueryExecutionContext execInfo) {
-                return false;
-            }
-        };
-
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().logQueryByCommons().loggingFilter(filter).build();
-        verifyLoggingFilter(ds, CommonsQueryLoggingListener.class, filter);
-
-        ds = ProxyDataSourceBuilder.create().logQueryBySlf4j().loggingFilter(filter).build();
-        verifyLoggingFilter(ds, SLF4JQueryLoggingListener.class, filter);
-
-        ds = ProxyDataSourceBuilder.create().logQueryByJUL().loggingFilter(filter).build();
-        verifyLoggingFilter(ds, JULQueryLoggingListener.class, filter);
-
-        ds = ProxyDataSourceBuilder.create().logQueryToSysOut().loggingFilter(filter).build();
-        verifyLoggingFilter(ds, SystemOutQueryLoggingListener.class, filter);
-    }
-
-    private void verifyLoggingFilter(ProxyDataSource ds, Class<? extends AbstractQueryLoggingListener> listenerClass, LoggingFilter expectedFilter) {
-        AbstractQueryLoggingListener listener = getAndVerifyListener(ds, listenerClass);
-        assertThat(listener.getLoggingFilter()).as("logging filter").isSameAs(expectedFilter);
-    }
 }

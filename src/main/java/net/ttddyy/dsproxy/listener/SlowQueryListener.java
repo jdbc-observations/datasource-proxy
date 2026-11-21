@@ -52,7 +52,7 @@ import java.util.concurrent.TimeUnit;
  * @see net.ttddyy.dsproxy.listener.logging.CommonsSlowQueryListener
  * @see net.ttddyy.dsproxy.listener.logging.JULSlowQueryListener
  * @see net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener
- * @see net.ttddyy.dsproxy.listener.logging.SystemOutSlowQueryListener
+ * @see net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener
  * @since 1.4.1
  */
 public class SlowQueryListener implements ProxyDataSourceListener {

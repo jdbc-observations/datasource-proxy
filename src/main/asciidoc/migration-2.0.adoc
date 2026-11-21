@@ -59,10 +59,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   instead of a `QueryExecutionListener`.
 * Built-in listeners (`DataSourceQueryCountListener`, `SlowQueryListener`, the query-logging and slow-query-logging
   listeners, `TracingMethodListener`) now implement `ProxyDataSourceListener`. Subclass hooks change accordingly:
-  `SlowQueryListener.onSlowQuery(QueryExecutionContext, Duration)` (the `Duration` is the elapsed time at the check and replaces the start time in milliseconds), `getExecutionInfoKey(QueryExecutionContext)`;
-  `QueryLogEntryCreator.getLogEntry(QueryExecutionContext, boolean, boolean, boolean)`;
-  `LoggingFilter.shouldLog(QueryExecutionContext)`; the `DefaultQueryLogEntryCreator` / `DefaultJsonQueryLogEntryCreator`
-  `write*Entry(StringBuilder, QueryExecutionContext)` hooks. (Phases 3 and 4 replace these classes.)
+  `SlowQueryListener.onSlowQuery(QueryExecutionContext, Duration)` (the `Duration` is the elapsed time at the check and replaces the start time in milliseconds), `getExecutionInfoKey(QueryExecutionContext)`.
+  The query-logging classes are replaced; see the Logging section below.
 
 `ProxyDataSourceBuilder` listener registration:
 
@@ -103,5 +101,98 @@ Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.
 * New in 2.0: `QueryCounter` only sees DataSources built with `countQuery()`. A scope around any other DataSource counts 0.
 
 == Logging
+
+The per-library logging listeners are replaced by `QueryLoggingListener` and `SlowQueryLoggingListener`, which write to
+a `System.Logger`, a sink or `System.out`. `commons-logging`, `slf4j-api` and `log4j` are no longer used by the library.
+
+*Logger names change.* If you configure log levels by logger name, update them:
+
+[cols="2,3"]
+|===
+|1.x logger name (default) |2.0 logger name
+
+|`net.ttddyy.dsproxy.listener.logging.CommonsQueryLoggingListener`, `SLF4JQueryLoggingListener`, `JULQueryLoggingListener`, `Log4jQueryLoggingListener`
+|`net.ttddyy.dsproxy.listener.logging.QueryLoggingListener`
+
+|`net.ttddyy.dsproxy.listener.logging.CommonsSlowQueryListener`, `SLF4JSlowQueryListener`, `JULSlowQueryListener`, `Log4jSlowQueryListener`
+|`net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener`
+|===
+
+To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logging` or `log4j-jpl`.
+
+`ProxyDataSourceBuilder`:
+
+* `logQueryBy{Commons,Slf4j,JUL,Log4j}(level?, name?)` -> `logQuery(System.getLogger(name), level)` with the JDK bridge, or
+  `logQuery(log::debug, log::isDebugEnabled)`. `logQueryToSysOut()` is unchanged.
+* `logSlowQueryBy*(long, TimeUnit, ...)` -> `logSlowQuery(Duration, ...)`, `logSlowQuery(Duration, System.Logger, Level)` or
+  `logSlowQuery(Duration, Consumer<String>, BooleanSupplier)`; `logSlowQueryToSysOut(long, TimeUnit)` ->
+  `logSlowQueryToSysOut(Duration)`. A zero or negative threshold now fails at the call.
+* Using two logging libraries at once -> one `logQuery...` call plus `listener(QueryLoggingListener.builder()...build())`.
+  A second `logQuery...` call replaces the first.
+* `multiline()` / `asJson()` / `formatQuery(cb)` -> `queryLogFormatter(QueryLogFormatter.multiline())`,
+  `queryLogFormatter(QueryLogFormatter.json())`,
+  `queryLogFormatter(QueryLogFormatter.builder().sqlFormatter(cb::format).build())`. One formatter applies to both the
+  query and the slow query listener. `FormatQueryCallback` is removed.
+* `loggingFilter(f)` -> `listener(QueryLoggingListener.builder().filter(f::shouldLog)....build())`; `LoggingFilter` is removed.
+* `writeIsolation()` -> add `Field.ISOLATION` with `queryLogFormatter(QueryLogFormatter.builder().fields(...))`; keep
+  `retrieveIsolation()`.
+* `LoggingCondition` -> implicit with `System.Logger` (`isLoggable`); an explicit `BooleanSupplier` with a sink.
+* `CommonsLogLevel`, `SLF4JLogLevel` and `Log4jLogLevel` -> `System.Logger.Level`.
+* Removed classes: `AbstractQueryLoggingListener`, `AbstractSlowQueryLoggingListener`, the `Commons*`, `SLF4J*`, `JUL*`,
+  `Log4j*` and `SystemOut*` listeners, `QueryLogEntryCreator`, `AbstractQueryLogEntryCreator`,
+  `DefaultQueryLogEntryCreator`, `DefaultJsonQueryLogEntryCreator`, `OutputParameterLogEntryCreator`,
+  `OutputParameterJsonLogEntryCreator`, `ParameterValueConverter`, `SetNullParameterValueConverter`,
+  `RegisterOutParameterValueConverter`, `CommonsLogUtils`, `SLF4JLogUtils` and `Log4jLogUtils`.
+
+Subclasses of the 1.x log entry creators and listeners:
+
+[cols="2,3"]
+|===
+|1.x override |2.0 replacement
+
+|`formatQuery(String)`
+|`QueryLogFormatter.builder().sqlFormatter(...)`
+
+|`getDisplayValue(...)`, `ParameterValueConverter`
+|`parameterRenderer(...)`; the `ParameterRenderer.Parameter` exposes index, name, value and kind (`SET`, `SET_NULL`, `REGISTER_OUT`).
+
+|`writeParamsEntry` rendering arrays, as in an `InlineQueryLogEntryCreator`-style subclass
+|Not needed: arrays, LOBs and `byte[]` are rendered by default (see below). Otherwise `parameterRenderer(...)`.
+
+|`writeParamsEntry` with an empty body
+|`without(Field.PARAMETERS)` or `ParameterRenderer.hidden()`
+
+|`writeXxxEntry` with an empty body
+|`without(Field.XXX)`
+
+|`writeXxxEntry` with a new format
+|`field(Field.XXX, (ctx, out) -> ...)`
+
+|`getLogEntry` fully custom
+|Implement `Function<QueryExecutionContext, String>` and pass it to `QueryLoggingListener.builder().formatter(...)`.
+
+|`DefaultJsonQueryLogEntryCreator` subclass
+|`QueryLogFormatter.json().toBuilder()` with the same customizations.
+
+|`OutputParameterLogEntryCreator`, `OutputParameterJsonLogEntryCreator`
+|Add `Field.OUT_PARAMETERS`.
+
+|`setMultiline(true)`
+|`QueryLogFormatter.multiline()`
+
+|`setWriteDataSourceName` / `setWriteConnectionId` / `setWriteIsolation`
+|`without(Field.DATASOURCE)` / `without(Field.CONNECTION)` / `fields(... Field.ISOLATION ...)`
+|===
+
+Output changes:
+
+* Arrays are written with `Arrays.toString` / `Arrays.deepToString`, `byte[]` as `byte[n]`, and `Blob`, `Clob`, `InputStream`
+  and `Reader` as `<blob>`, `<clob>`, `<stream>` and `<reader>`. In 1.x these used `toString()`.
+* JSON: control characters without a short escape are written as `\u00xx`, and `/` is no longer escaped as `\/`.
+* JSON: `connection` is now a string (`"connection":"1"`), not a number.
+* Text and multiline layout, labels and the default field set are otherwise unchanged. `Isolation` and `OutParams` are not
+  in the default fields.
+* A custom `SlowQueryListener.onSlowQuery`: `ctx.getElapsedTime()` is now zero; use the `Duration` argument. The logging
+  listener formats a copy of the context with the elapsed time at the check.
 
 == ResultSet

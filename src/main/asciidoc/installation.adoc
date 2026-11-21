@@ -12,8 +12,7 @@
 ```
 
 There is no required dependency for using `datasource-proxy`. +
-If you choose to use logging support for a specific logging library, such as Commons Logging or SLF4J,
-you need to add that dependency explicitly.
+No logging library is needed; logs go to `System.Logger`.
 
 `datasource-proxy` does not bring in any libraries via transitive dependencies.
 

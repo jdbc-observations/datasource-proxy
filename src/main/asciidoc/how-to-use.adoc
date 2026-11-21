@@ -16,10 +16,9 @@ It also provides builder methods for registering built-in and custom listeners.
 ----
 DataSource dataSource =
     ProxyDataSourceBuilder.create(actualDataSource)  // pass the original datasource
-        .logQueryByCommons(INFO)    // logQueryBySlf4j(), logQueryByJUL(), logQueryToSysOut()
-        .loggingFilter(myFilter)    // filter which queries to log
+        .logQuery()                 // log queries to System.Logger; also logQueryToSysOut()
         .countQuery()               // enable query count metrics
-        .logSlowQueryByCommons(10, TimeUnit.MINUTES)  // also by slf4j, jul, system out
+        .logSlowQuery(Duration.ofMinutes(10))  // log slow queries to System.Logger
         .proxyResultSet()           // enable proxying ResultSet
         .listener(myListener)       // register a custom listener
         .afterMethod(executionContext -> {    // register a custom listener with lambda

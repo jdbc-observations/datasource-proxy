@@ -11,23 +11,9 @@ import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.listener.QueryTypeDetector;
 import net.ttddyy.dsproxy.listener.QueryUtils;
 import net.ttddyy.dsproxy.listener.TracingMethodListener;
-import net.ttddyy.dsproxy.listener.logging.CommonsLogLevel;
-import net.ttddyy.dsproxy.listener.logging.CommonsQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.CommonsSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.DefaultJsonQueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.DefaultQueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.JULQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.JULSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.Log4jLogLevel;
-import net.ttddyy.dsproxy.listener.logging.Log4jQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.Log4jSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.LoggingFilter;
-import net.ttddyy.dsproxy.listener.logging.QueryLogEntryCreator;
-import net.ttddyy.dsproxy.listener.logging.SLF4JLogLevel;
-import net.ttddyy.dsproxy.listener.logging.SLF4JQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener;
-import net.ttddyy.dsproxy.listener.logging.SystemOutQueryLoggingListener;
-import net.ttddyy.dsproxy.listener.logging.SystemOutSlowQueryListener;
+import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
+import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
+import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
 import net.ttddyy.dsproxy.proxy.DefaultConnectionIdManager;
 import net.ttddyy.dsproxy.proxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.proxy.ProxyConfig;
@@ -40,9 +26,10 @@ import javax.sql.DataSource;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import java.util.logging.Level;
 
 /**
  * Builder for {@link net.ttddyy.dsproxy.support.ProxyDataSource}.
@@ -52,16 +39,6 @@ import java.util.logging.Level;
  */
 public class ProxyDataSourceBuilder {
 
-    /**
-     * Functional interface to be called for formatting a query.
-     *
-     * @since 1.9
-     */
-    // TODO: add @FunctionalInterface once codebase is java8
-    public interface FormatQueryCallback {
-        String format(String query);
-    }
-
     private @Nullable DataSource dataSource;
     private @Nullable String dataSourceName;
 
@@ -70,69 +47,16 @@ public class ProxyDataSourceBuilder {
     private TracingMethodListener.@Nullable TracingCondition tracingCondition;
     private TracingMethodListener.@Nullable TracingMessageConsumer tracingMessageConsumer;
 
-    // For building QueryLoggingListeners
-    private @Nullable LoggingFilter loggingFilter;
+    // For building the query logging listeners
+    private QueryLoggingListener.@Nullable Builder queryLogging;
+    private SlowQueryLoggingListener.@Nullable Builder slowQueryLogging;
+    private @Nullable QueryLogFormatter queryLogFormatter;
 
-    // CommonsQueryLoggingListener
-    private boolean createCommonsQueryListener;
-    private @Nullable CommonsLogLevel commonsLogLevel;
-    private @Nullable String commonsLoggerName;
-
-    // for SLF4JQueryLoggingListener
-    private boolean createSlf4jQueryListener;
-    private @Nullable SLF4JLogLevel slf4jLogLevel;
-    private @Nullable String slf4jLoggerName;
-
-    // for JULQueryLoggingListener
-    private boolean createJulQueryListener;
-    private @Nullable Level julLogLevel;
-    private @Nullable String julLoggerName;
-
-    // for Log4jQueryLoggingListener
-    private boolean createLog4jQueryListener;
-    private @Nullable Log4jLogLevel log4jLogLevel;
-    private @Nullable String log4jLoggerName;
-
-    // for SystemOutQueryLoggingListener
-    private boolean createSysOutQueryListener;
-
-
-    // For building  SlowQueryListeners
-
-    private long slowQueryThreshold;
-    private TimeUnit slowQueryTimeUnit;
-
-    // for CommonsSlowQueryListener
-    private boolean createCommonsSlowQueryListener;
-    private @Nullable CommonsLogLevel commonsSlowQueryLogLevel;
-    private @Nullable String commonsSlowQueryLogName;
-
-    // for SLF4JSlowQueryListener
-    private boolean createSlf4jSlowQueryListener;
-    private @Nullable SLF4JLogLevel slf4jSlowQueryLogLevel;
-    private @Nullable String slf4jSlowQueryLoggerName;
-
-    // for JULSlowQueryListener
-    private boolean createJulSlowQueryListener;
-    private @Nullable Level julSlowQueryLogLevel;
-    private @Nullable String julSlowQueryLoggerName;
-
-    // for Log4jSlowQueryListener
-    private boolean createLog4jSlowQueryListener;
-    private @Nullable Log4jLogLevel log4jSlowQueryLogLevel;
-    private @Nullable String log4jSlowQueryLoggerName;
-
-    // for SystemOutSlowQueryListener
-    private boolean createSysOutSlowQueryListener;
 
     private boolean countQuery;
     private @Nullable DataSourceQueryCounter queryCounter;
     private QueryTypeDetector queryTypeDetector = QueryUtils::getQueryType;
 
-    private boolean jsonFormat;
-    private boolean multiline;
-    private @Nullable FormatQueryCallback formatQueryCallback;
-    private boolean writeIsolation;
     private boolean retrieveIsolation;
     // all explicitly registered listeners in call order
     private List<ProxyDataSourceListener> registeredListeners = new ArrayList<ProxyDataSourceListener>();
@@ -182,439 +106,124 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Register {@link CommonsQueryLoggingListener}.
+     * Log each executed query to the {@link System.Logger} named
+     * {@code net.ttddyy.dsproxy.listener.logging.QueryLoggingListener} at {@link System.Logger.Level#DEBUG}.
+     * Calling any {@code logQuery*} method again replaces the earlier target.
      *
      * @return builder
+     * @since 2.0
      */
-    public ProxyDataSourceBuilder logQueryByCommons() {
-        return logQueryByCommons(null, null);
-    }
-
-    /**
-     * Register {@link CommonsQueryLoggingListener}.
-     *
-     * @param logLevel log level for commons
-     * @return builder
-     */
-    public ProxyDataSourceBuilder logQueryByCommons(CommonsLogLevel logLevel) {
-        return logQueryByCommons(logLevel, null);
-    }
-
-    /**
-     * Register {@link CommonsQueryLoggingListener}.
-     *
-     * @param commonsLoggerName commons logger name
-     * @return builder
-     * @since 1.3.1
-     */
-    public ProxyDataSourceBuilder logQueryByCommons(String commonsLoggerName) {
-        return logQueryByCommons(null, commonsLoggerName);
-    }
-
-    /**
-     * Register {@link CommonsQueryLoggingListener}.
-     *
-     * @param logLevel          log level for commons
-     * @param commonsLoggerName commons logger name
-     * @return builder
-     * @since 1.3.1
-     */
-    public ProxyDataSourceBuilder logQueryByCommons(CommonsLogLevel logLevel, String commonsLoggerName) {
-        this.createCommonsQueryListener = true;
-        this.commonsLogLevel = logLevel;
-        this.commonsLoggerName = commonsLoggerName;
+    public ProxyDataSourceBuilder logQuery() {
+        this.queryLogging = QueryLoggingListener.builder();
         return this;
     }
 
     /**
-     * Register {@link CommonsSlowQueryListener}.
+     * Log each executed query to the given {@link System.Logger} at the given level.
      *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
+     * @param logger logger to write to
+     * @param level  level to log at; nothing is formatted when the logger is not loggable at it
      * @return builder
-     * @since 1.4.1
+     * @since 2.0
      */
-    public ProxyDataSourceBuilder logSlowQueryByCommons(long thresholdTime, TimeUnit timeUnit) {
-        return logSlowQueryByCommons(thresholdTime, timeUnit, null, null);
-    }
-
-    /**
-     * Register {@link CommonsSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for commons
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByCommons(long thresholdTime, TimeUnit timeUnit, CommonsLogLevel logLevel) {
-        return logSlowQueryByCommons(thresholdTime, timeUnit, logLevel, null);
-    }
-
-    /**
-     * Register {@link CommonsSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logName       commons logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByCommons(long thresholdTime, TimeUnit timeUnit, String logName) {
-        return logSlowQueryByCommons(thresholdTime, timeUnit, null, logName);
-    }
-
-    /**
-     * Register {@link CommonsSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for commons
-     * @param logName       commons logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByCommons(long thresholdTime, TimeUnit timeUnit, CommonsLogLevel logLevel, String logName) {
-        this.createCommonsSlowQueryListener = true;
-        this.slowQueryThreshold = thresholdTime;
-        this.slowQueryTimeUnit = timeUnit;
-        this.commonsSlowQueryLogLevel = logLevel;
-        this.commonsSlowQueryLogName = logName;
+    public ProxyDataSourceBuilder logQuery(System.Logger logger, System.Logger.Level level) {
+        this.queryLogging = QueryLoggingListener.builder().logger(logger, level);
         return this;
     }
 
     /**
-     * Register {@link SLF4JQueryLoggingListener}.
+     * Log each executed query to a custom sink, for example {@code logQuery(log::debug, log::isDebugEnabled)}.
      *
+     * @param sink    receives each formatted entry
+     * @param enabled checked before filtering and formatting; give a real check so disabled logging formats nothing
      * @return builder
+     * @since 2.0
      */
-    public ProxyDataSourceBuilder logQueryBySlf4j() {
-        return logQueryBySlf4j(null, null);
-    }
-
-    /**
-     * Register {@link SLF4JQueryLoggingListener}.
-     *
-     * @param logLevel log level for slf4j
-     * @return builder
-     */
-    public ProxyDataSourceBuilder logQueryBySlf4j(SLF4JLogLevel logLevel) {
-        return logQueryBySlf4j(logLevel, null);
-    }
-
-    /**
-     * Register {@link SLF4JQueryLoggingListener}.
-     *
-     * @param slf4jLoggerName slf4j logger name
-     * @return builder
-     * @since 1.3.1
-     */
-    public ProxyDataSourceBuilder logQueryBySlf4j(String slf4jLoggerName) {
-        return logQueryBySlf4j(null, slf4jLoggerName);
-    }
-
-    /**
-     * Register {@link SLF4JQueryLoggingListener}.
-     *
-     * @param logLevel        log level for slf4j
-     * @param slf4jLoggerName slf4j logger name
-     * @return builder
-     * @since 1.3.1
-     */
-    public ProxyDataSourceBuilder logQueryBySlf4j(SLF4JLogLevel logLevel, String slf4jLoggerName) {
-        this.createSlf4jQueryListener = true;
-        this.slf4jLogLevel = logLevel;
-        this.slf4jLoggerName = slf4jLoggerName;
+    public ProxyDataSourceBuilder logQuery(Consumer<String> sink, BooleanSupplier enabled) {
+        this.queryLogging = QueryLoggingListener.builder().sink(sink, enabled);
         return this;
     }
 
     /**
-     * Register {@link SLF4JSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryBySlf4j(long thresholdTime, TimeUnit timeUnit) {
-        return logSlowQueryBySlf4j(thresholdTime, timeUnit, null, null);
-    }
-
-    /**
-     * Register {@link SLF4JSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for slf4j
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryBySlf4j(long thresholdTime, TimeUnit timeUnit, SLF4JLogLevel logLevel) {
-        return logSlowQueryBySlf4j(thresholdTime, timeUnit, logLevel, null);
-    }
-
-    /**
-     * Register {@link SLF4JSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param loggerName    slf4j logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryBySlf4j(long thresholdTime, TimeUnit timeUnit, String loggerName) {
-        return logSlowQueryBySlf4j(thresholdTime, timeUnit, null, loggerName);
-    }
-
-    /**
-     * Register {@link SLF4JSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for slf4j
-     * @param loggerName    slf4j logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryBySlf4j(long thresholdTime, TimeUnit timeUnit, SLF4JLogLevel logLevel, String loggerName) {
-        this.createSlf4jSlowQueryListener = true;
-        this.slowQueryThreshold = thresholdTime;
-        this.slowQueryTimeUnit = timeUnit;
-        this.slf4jSlowQueryLogLevel = logLevel;
-        this.slf4jSlowQueryLoggerName = loggerName;
-        return this;
-    }
-
-    /**
-     * Register {@link JULQueryLoggingListener}.
+     * Log each executed query to {@code System.out}.
      *
      * @return builder
-     * @since 1.4
-     */
-    public ProxyDataSourceBuilder logQueryByJUL() {
-        return logQueryByJUL(null, null);
-    }
-
-    /**
-     * Register {@link JULQueryLoggingListener}.
-     *
-     * @param logLevel log level for JUL
-     * @return builder
-     * @since 1.4
-     */
-    public ProxyDataSourceBuilder logQueryByJUL(Level logLevel) {
-        return logQueryByJUL(logLevel, null);
-    }
-
-    /**
-     * Register {@link JULQueryLoggingListener}.
-     *
-     * @param julLoggerName JUL logger name
-     * @return builder
-     * @since 1.4
-     */
-    public ProxyDataSourceBuilder logQueryByJUL(String julLoggerName) {
-        return logQueryByJUL(null, julLoggerName);
-    }
-
-    /**
-     * Register {@link JULQueryLoggingListener}.
-     *
-     * @param logLevel      log level for JUL
-     * @param julLoggerName JUL logger name
-     * @return builder
-     * @since 1.4
-     */
-    public ProxyDataSourceBuilder logQueryByJUL(Level logLevel, String julLoggerName) {
-        this.createJulQueryListener = true;
-        this.julLogLevel = logLevel;
-        this.julLoggerName = julLoggerName;
-        return this;
-    }
-
-    /**
-     * Register {@link JULSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByJUL(long thresholdTime, TimeUnit timeUnit) {
-        return logSlowQueryByJUL(thresholdTime, timeUnit, null, null);
-    }
-
-    /**
-     * Register {@link JULSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for JUL
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByJUL(long thresholdTime, TimeUnit timeUnit, Level logLevel) {
-        return logSlowQueryByJUL(thresholdTime, timeUnit, logLevel, null);
-    }
-
-    /**
-     * Register {@link JULSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param loggerName    JUL logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByJUL(long thresholdTime, TimeUnit timeUnit, String loggerName) {
-        return logSlowQueryByJUL(thresholdTime, timeUnit, null, loggerName);
-    }
-
-    /**
-     * Register {@link JULSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for JUL
-     * @param loggerName    JUL logger name
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder logSlowQueryByJUL(long thresholdTime, TimeUnit timeUnit, Level logLevel, String loggerName) {
-        this.createJulSlowQueryListener = true;
-        this.slowQueryThreshold = thresholdTime;
-        this.slowQueryTimeUnit = timeUnit;
-        this.julSlowQueryLogLevel = logLevel;
-        this.julSlowQueryLoggerName = loggerName;
-        return this;
-    }
-
-
-    /**
-     * Register {@link Log4jQueryLoggingListener}.
-     *
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logQueryByLog4j() {
-        return logQueryByLog4j(null, null);
-    }
-
-    /**
-     * Register {@link Log4jQueryLoggingListener}.
-     *
-     * @param log4jLogLevel log level for log4j
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logQueryByLog4j(Log4jLogLevel log4jLogLevel) {
-        return logQueryByLog4j(log4jLogLevel, null);
-    }
-
-    /**
-     * Register {@link Log4jQueryLoggingListener}.
-     *
-     * @param loggerName log4j logger name
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logQueryByLog4j(String loggerName) {
-        return logQueryByLog4j(null, loggerName);
-    }
-
-    /**
-     * Register {@link Log4jQueryLoggingListener}.
-     *
-     * @param logLevel   log level for log4j
-     * @param loggerName log4j logger name
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logQueryByLog4j(Log4jLogLevel logLevel, String loggerName) {
-        this.createLog4jQueryListener = true;
-        this.log4jLogLevel = logLevel;
-        this.log4jLoggerName = loggerName;
-        return this;
-    }
-
-    /**
-     * Register {@link Log4jSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logSlowQueryByLog4j(long thresholdTime, TimeUnit timeUnit) {
-        return logSlowQueryByLog4j(thresholdTime, timeUnit, null, null);
-    }
-
-    /**
-     * Register {@link Log4jSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for log4j
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logSlowQueryByLog4j(long thresholdTime, TimeUnit timeUnit, Log4jLogLevel logLevel) {
-        return logSlowQueryByLog4j(thresholdTime, timeUnit, logLevel, null);
-    }
-
-    /**
-     * Register {@link Log4jSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param loggerName    Log4j logger name
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logSlowQueryByLog4j(long thresholdTime, TimeUnit timeUnit, String loggerName) {
-        return logSlowQueryByLog4j(thresholdTime, timeUnit, null, loggerName);
-    }
-
-    /**
-     * Register {@link Log4jSlowQueryListener}.
-     *
-     * @param thresholdTime slow query threshold time
-     * @param timeUnit      slow query threshold time unit
-     * @param logLevel      log level for JUL
-     * @param loggerName    Log4j logger name
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder logSlowQueryByLog4j(long thresholdTime, TimeUnit timeUnit, Log4jLogLevel logLevel, String loggerName) {
-        this.createLog4jSlowQueryListener = true;
-        this.slowQueryThreshold = thresholdTime;
-        this.slowQueryTimeUnit = timeUnit;
-        this.log4jSlowQueryLogLevel = logLevel;
-        this.log4jSlowQueryLoggerName = loggerName;
-        return this;
-    }
-
-    /**
-     * Register {@link SystemOutQueryLoggingListener}.
-     *
-     * @return builder
+     * @since 2.0
      */
     public ProxyDataSourceBuilder logQueryToSysOut() {
-        this.createSysOutQueryListener = true;
+        this.queryLogging = QueryLoggingListener.builder().systemOut();
         return this;
-
     }
 
     /**
-     * Register {@link SystemOutSlowQueryListener}.
+     * Log queries that run longer than the threshold to the {@link System.Logger} named
+     * {@code net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener} at {@link System.Logger.Level#WARNING}.
+     * Calling any {@code logSlowQuery*} method again replaces the earlier target.
      *
+     * @param threshold time after which a still-running query is reported; must be positive
      * @return builder
-     * @since 1.4.1
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0
      */
-    public ProxyDataSourceBuilder logSlowQueryToSysOut(long thresholdTime, TimeUnit timeUnit) {
-        this.createSysOutSlowQueryListener = true;
-        this.slowQueryThreshold = thresholdTime;
-        this.slowQueryTimeUnit = timeUnit;
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold) {
+        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold);
+        return this;
+    }
+
+    /**
+     * Log slow queries to the given {@link System.Logger} at the given level.
+     *
+     * @param threshold time after which a still-running query is reported; must be positive
+     * @param logger    logger to write to
+     * @param level     level to log at
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0
+     */
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, System.Logger logger, System.Logger.Level level) {
+        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).logger(logger, level);
+        return this;
+    }
+
+    /**
+     * Log slow queries to a custom sink.
+     *
+     * @param threshold time after which a still-running query is reported; must be positive
+     * @param sink      receives each formatted entry
+     * @param enabled   checked before filtering and formatting
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0
+     */
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, Consumer<String> sink, BooleanSupplier enabled) {
+        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).sink(sink, enabled);
+        return this;
+    }
+
+    /**
+     * Log slow queries to {@code System.out}.
+     *
+     * @param threshold time after which a still-running query is reported; must be positive
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0
+     */
+    public ProxyDataSourceBuilder logSlowQueryToSysOut(Duration threshold) {
+        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).systemOut();
+        return this;
+    }
+
+    /**
+     * Set the formatter used by both {@link #logQuery()} and {@link #logSlowQuery(Duration)} listeners, whichever
+     * order they are configured in. For example {@code QueryLogFormatter.json()} or
+     * {@code QueryLogFormatter.builder().without(Field.BATCH_SIZE).build()}.
+     *
+     * @param formatter formatter to use
+     * @return builder
+     * @since 2.0
+     */
+    public ProxyDataSourceBuilder queryLogFormatter(QueryLogFormatter formatter) {
+        this.queryLogFormatter = Objects.requireNonNull(formatter, "formatter");
         return this;
     }
 
@@ -701,18 +310,6 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Format logging output as JSON.
-     * <p>
-     * This method is mutually exclusive to {@link #formatQuery(FormatQueryCallback)}.
-     *
-     * @return builder
-     */
-    public ProxyDataSourceBuilder asJson() {
-        this.jsonFormat = true;
-        return this;
-    }
-
-    /**
      * Sets the data source name.
      *
      * @param dataSourceName data source name
@@ -746,56 +343,8 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Use multiline output for logging query.
-     *
-     * @return builder
-     * @since 1.4.1
-     */
-    public ProxyDataSourceBuilder multiline() {
-        this.multiline = true;
-        return this;
-    }
-
-    /**
-     * Register a {@link LoggingFilter}.
-     *
-     * @param loggingFilter a logging filter to register
-     * @return builder
-     * @since 1.11
-     */
-    public ProxyDataSourceBuilder loggingFilter(LoggingFilter loggingFilter) {
-        this.loggingFilter = loggingFilter;
-        return this;
-    }
-
-    /**
-     * Take a callback that could format a query for logging.
-     * <p>
-     * This method is mutually exclusive to {@link #asJson()}.
-     *
-     * @param formatQueryCallback A callback to format the query
-     * @return builder
-     * @since 1.9
-     */
-    public ProxyDataSourceBuilder formatQuery(FormatQueryCallback formatQueryCallback) {
-        this.formatQueryCallback = formatQueryCallback;
-        return this;
-    }
-
-    /**
-     * Add connection isolation to logging query.
-     * <p>Since version 1.10, this option is only meaningful when {@link #retrieveIsolation()} is called.
-     *
-     * @return builder
-     * @since 1.8
-     */
-    public ProxyDataSourceBuilder writeIsolation() {
-        this.writeIsolation = true;
-        return this;
-    }
-
-    /**
-     * Retrieve the isolation level from the connection.
+     * Retrieve the isolation level from the connection. To log it, add {@code Field.ISOLATION} via
+     * {@code queryLogFormatter(QueryLogFormatter.builder().fields(...))}.
      *
      * @return builder
      * @since 1.10
@@ -1128,37 +677,17 @@ public class ProxyDataSourceBuilder {
         List<ProxyDataSourceListener> listeners = new ArrayList<>();
 
         // query logging listeners
-        if (this.createCommonsQueryListener) {
-            listeners.add(buildCommonsQueryListener());
+        if (this.queryLogging != null) {
+            if (this.queryLogFormatter != null) {
+                this.queryLogging.formatter(this.queryLogFormatter);
+            }
+            listeners.add(this.queryLogging.build());
         }
-        if (this.createSlf4jQueryListener) {
-            listeners.add(buildSlf4jQueryListener());
-        }
-        if (this.createJulQueryListener) {
-            listeners.add(buildJulQueryListener());
-        }
-        if (this.createSysOutQueryListener) {
-            listeners.add(buildSysOutQueryListener());
-        }
-        if (this.createLog4jQueryListener) {
-            listeners.add(buildLog4jQueryListener());
-        }
-
-        // slow query logging listeners
-        if (this.createCommonsSlowQueryListener) {
-            listeners.add(buildCommonsSlowQueryListener());
-        }
-        if (this.createSlf4jSlowQueryListener) {
-            listeners.add(buildSlf4jSlowQueryListener());
-        }
-        if (this.createJulSlowQueryListener) {
-            listeners.add(buildJulSlowQueryListener());
-        }
-        if (this.createSysOutSlowQueryListener) {
-            listeners.add(buildSysOutSlowQueryListener());
-        }
-        if (this.createLog4jSlowQueryListener) {
-            listeners.add(buildLog4jSlowQueryListener());
+        if (this.slowQueryLogging != null) {
+            if (this.queryLogFormatter != null) {
+                this.slowQueryLogging.formatter(this.queryLogFormatter);
+            }
+            listeners.add(this.slowQueryLogging.build());
         }
 
 
@@ -1234,190 +763,6 @@ public class ProxyDataSourceBuilder {
         proxyConfigBuilder.retrieveIsolationLevel(this.retrieveIsolation);
 
         return proxyConfigBuilder.build();
-    }
-
-    private CommonsQueryLoggingListener buildCommonsQueryListener() {
-        CommonsQueryLoggingListener listener = new CommonsQueryLoggingListener();
-        if (this.commonsLogLevel != null) {
-            listener.setLogLevel(this.commonsLogLevel);
-        }
-        if (this.commonsLoggerName != null && !this.commonsLoggerName.isEmpty()) {
-            listener.setLog(this.commonsLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        if (this.loggingFilter != null) {
-            listener.setLoggingFilter(this.loggingFilter);
-        }
-        return listener;
-    }
-
-    private CommonsSlowQueryListener buildCommonsSlowQueryListener() {
-        CommonsSlowQueryListener listener = new CommonsSlowQueryListener(this.slowQueryThreshold, this.slowQueryTimeUnit);
-        if (this.commonsSlowQueryLogLevel != null) {
-            listener.setLogLevel(this.commonsSlowQueryLogLevel);
-        }
-        if (this.commonsSlowQueryLogName != null) {
-            listener.setLog(this.commonsSlowQueryLogName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        return listener;
-    }
-
-    private SLF4JQueryLoggingListener buildSlf4jQueryListener() {
-        SLF4JQueryLoggingListener listener = new SLF4JQueryLoggingListener();
-        if (this.slf4jLogLevel != null) {
-            listener.setLogLevel(this.slf4jLogLevel);
-        }
-        if (this.slf4jLoggerName != null && !this.slf4jLoggerName.isEmpty()) {
-            listener.setLogger(this.slf4jLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        if (this.loggingFilter != null) {
-            listener.setLoggingFilter(this.loggingFilter);
-        }
-        return listener;
-    }
-
-    private SLF4JSlowQueryListener buildSlf4jSlowQueryListener() {
-        SLF4JSlowQueryListener listener = new SLF4JSlowQueryListener(this.slowQueryThreshold, this.slowQueryTimeUnit);
-        if (this.slf4jSlowQueryLogLevel != null) {
-            listener.setLogLevel(this.slf4jSlowQueryLogLevel);
-        }
-        if (this.slf4jSlowQueryLoggerName != null) {
-            listener.setLogger(this.slf4jSlowQueryLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        return listener;
-    }
-
-    private Log4jQueryLoggingListener buildLog4jQueryListener() {
-        Log4jQueryLoggingListener listener = new Log4jQueryLoggingListener();
-        if (this.log4jLogLevel != null) {
-            listener.setLogLevel(this.log4jLogLevel);
-        }
-        if (this.log4jLoggerName != null && !this.log4jLoggerName.isEmpty()) {
-            listener.setLogger(this.log4jLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        if (this.loggingFilter != null) {
-            listener.setLoggingFilter(this.loggingFilter);
-        }
-        return listener;
-    }
-
-    private Log4jSlowQueryListener buildLog4jSlowQueryListener() {
-        Log4jSlowQueryListener listener = new Log4jSlowQueryListener(this.slowQueryThreshold, this.slowQueryTimeUnit);
-        if (this.log4jSlowQueryLogLevel != null) {
-            listener.setLogLevel(this.log4jSlowQueryLogLevel);
-        }
-        if (this.log4jSlowQueryLoggerName != null) {
-            listener.setLogger(this.log4jSlowQueryLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        return listener;
-    }
-
-    private JULQueryLoggingListener buildJulQueryListener() {
-        JULQueryLoggingListener listener = new JULQueryLoggingListener();
-        if (this.julLogLevel != null) {
-            listener.setLogLevel(this.julLogLevel);
-        }
-        if (this.julLoggerName != null && !this.julLoggerName.isEmpty()) {
-            listener.setLogger(this.julLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        if (this.loggingFilter != null) {
-            listener.setLoggingFilter(this.loggingFilter);
-        }
-        return listener;
-    }
-
-    private JULSlowQueryListener buildJulSlowQueryListener() {
-        JULSlowQueryListener listener = new JULSlowQueryListener(this.slowQueryThreshold, this.slowQueryTimeUnit);
-        if (this.julSlowQueryLogLevel != null) {
-            listener.setLogLevel(this.julSlowQueryLogLevel);
-        }
-        if (this.julSlowQueryLoggerName != null) {
-            listener.setLogger(this.julSlowQueryLoggerName);
-        }
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        return listener;
-    }
-
-    private SystemOutQueryLoggingListener buildSysOutQueryListener() {
-        SystemOutQueryLoggingListener listener = new SystemOutQueryLoggingListener();
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        if (this.loggingFilter != null) {
-            listener.setLoggingFilter(this.loggingFilter);
-        }
-        return listener;
-    }
-
-    private SystemOutSlowQueryListener buildSysOutSlowQueryListener() {
-        SystemOutSlowQueryListener listener = new SystemOutSlowQueryListener(this.slowQueryThreshold, this.slowQueryTimeUnit);
-        listener.setQueryLogEntryCreator(buildQueryLogEntryCreator());
-        if (this.retrieveIsolation && this.writeIsolation) {
-            listener.setWriteIsolation(true);
-        }
-        return listener;
-    }
-
-    private QueryLogEntryCreator buildQueryLogEntryCreator() {
-        boolean createLogEntryCreator = this.jsonFormat || this.multiline || this.formatQueryCallback != null;
-        if (!createLogEntryCreator) {
-            return new DefaultQueryLogEntryCreator();  // default
-        }
-
-        if (this.jsonFormat) {
-            return new DefaultJsonQueryLogEntryCreator();
-        }
-
-
-        DefaultQueryLogEntryCreator creator;
-        if (this.formatQueryCallback != null) {
-            final FormatQueryCallback queryFormatter = this.formatQueryCallback;
-            creator = new DefaultQueryLogEntryCreator() {
-                @Override
-                protected String formatQuery(String query) {
-                    return queryFormatter.format(query);
-                }
-
-            };
-        } else {
-            creator = new DefaultQueryLogEntryCreator();
-        }
-
-        if (this.multiline) {
-            creator.setMultiline(true);
-        }
-        return creator;
     }
 
     private TracingMethodListener buildTracingMethodListener() {
