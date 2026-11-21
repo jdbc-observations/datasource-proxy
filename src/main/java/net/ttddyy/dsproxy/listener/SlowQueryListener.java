@@ -49,9 +49,6 @@ import java.util.concurrent.TimeUnit;
  * Both approaches can be used together.
  *
  * @author Tadaya Tsuyukubo
- * @see net.ttddyy.dsproxy.listener.logging.CommonsSlowQueryListener
- * @see net.ttddyy.dsproxy.listener.logging.JULSlowQueryListener
- * @see net.ttddyy.dsproxy.listener.logging.SLF4JSlowQueryListener
  * @see net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener
  * @since 1.4.1
  */
