@@ -1,0 +1,110 @@
+package net.ttddyy.dsproxy.listener.logging;
+
+import net.ttddyy.dsproxy.TestUtils;
+import net.ttddyy.dsproxy.listener.QueryExecutionContext;
+import net.ttddyy.dsproxy.support.ProxyDataSource;
+import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+public class SlowQueryLoggingListenerTest {
+
+    private DataSource jdbcDataSource;
+    private SlowQueryLoggingListener listener;
+
+    @AfterEach
+    void teardown() throws Exception {
+        if (this.listener != null) {
+            this.listener.getExecutor().shutdownNow();
+        }
+        if (this.jdbcDataSource != null) {
+            TestUtils.shutdown(this.jdbcDataSource);
+        }
+    }
+
+    private Connection connect(ProxyDataSourceBuilder builder) throws Exception {
+        ProxyDataSource pds = builder.build();
+        Connection conn = pds.getConnection();
+        conn.createStatement().execute("CREATE FUNCTION funcSleep()" +
+                " RETURNS INTEGER" +
+                " LANGUAGE JAVA DETERMINISTIC NO SQL" +
+                " EXTERNAL NAME 'CLASSPATH:net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListenerTest.funcSleep'");
+        return conn;
+    }
+
+    @Test
+    void logsSlowQueryWithMeasuredTime() throws Exception {
+        List<String> out = new CopyOnWriteArrayList<>();
+        this.listener = SlowQueryLoggingListener.builder().threshold(Duration.ofMillis(100))
+                .sink(out::add, () -> true)
+                .formatter(c -> String.valueOf(c.getElapsedTime().toMillis())).build();
+        Connection conn = connect(builderFor(this.listener));
+        conn.prepareCall("CALL funcSleep()").execute();
+
+        assertThat(out).hasSize(1);
+        assertThat(Long.parseLong(out.get(0))).isGreaterThanOrEqualTo(100).isLessThan(300);
+    }
+
+    private ProxyDataSourceBuilder builderFor(SlowQueryLoggingListener l) throws Exception {
+        this.jdbcDataSource = TestUtils.getDataSourceWithData();
+        return ProxyDataSourceBuilder.create(this.jdbcDataSource).listener(l);
+    }
+
+    @Test
+    void fastQueryLogsNothing() throws Exception {
+        List<String> out = new CopyOnWriteArrayList<>();
+        this.listener = SlowQueryLoggingListener.builder().threshold(Duration.ofMillis(100))
+                .sink(out::add, () -> true).build();
+        Connection conn = connect(builderFor(this.listener));
+        conn.createStatement().execute("SELECT 1 FROM INFORMATION_SCHEMA.SYSTEM_USERS");
+        // single-thread scheduler: the check has run by the time this returns
+        this.listener.getExecutor().schedule(() -> { }, 150, TimeUnit.MILLISECONDS).get();
+        assertThat(out).isEmpty();
+    }
+
+    @Test
+    void sharedContextNotModified() throws Exception {
+        AtomicReference<QueryExecutionContext> formatted = new AtomicReference<>();
+        AtomicReference<QueryExecutionContext> shared = new AtomicReference<>();
+        AtomicReference<Duration> sharedElapsed = new AtomicReference<>();
+        this.listener = SlowQueryLoggingListener.builder().threshold(Duration.ofMillis(100))
+                .sink(m -> { }, () -> true)
+                .formatter(c -> {
+                    formatted.set(c);
+                    return "x";
+                }).build();
+        Connection conn = connect(builderFor(this.listener).afterQuery(c -> {
+            shared.set(c);
+            sharedElapsed.set(c.getElapsedTime());
+        }));
+        conn.prepareCall("CALL funcSleep()").execute();
+
+        assertThat(formatted.get()).isNotNull().isNotSameAs(shared.get());
+        assertThat(sharedElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(200));
+    }
+
+    @Test
+    void thresholdRequiredAndPositive() {
+        assertThatThrownBy(() -> SlowQueryLoggingListener.builder().build()).isInstanceOf(IllegalStateException.class)
+                .hasMessage("threshold is required");
+        assertThatThrownBy(() -> SlowQueryLoggingListener.builder().threshold(Duration.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** hsqldb function to sleep 200 msec */
+    public static int funcSleep() throws Exception {
+        TimeUnit.MILLISECONDS.sleep(200);
+        return 0;
+    }
+}

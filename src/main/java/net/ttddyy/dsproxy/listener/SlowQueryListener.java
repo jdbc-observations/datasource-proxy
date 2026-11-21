@@ -2,8 +2,6 @@ package net.ttddyy.dsproxy.listener;
 
 import org.jspecify.annotations.Nullable;
 
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
-
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,8 +25,8 @@ import java.util.concurrent.TimeUnit;
  * <p>NOTE:
  * <ul>
  * <li>The callback is invoked by a thread from this listener's scheduled executor, not by the thread executing the query.
- * <li>{@link QueryExecutionContext#getElapsedTime()} contains the elapsed time at the moment of the check, which is usually
- * close to the specified threshold rather than the query's actual execution time.
+ * <li>{@link QueryExecutionContext#getElapsedTime()} is zero while the query runs; the elapsed time at the check is passed
+ * to the callback, and is usually close to the threshold rather than the query's actual execution time.
  * <li>The query result and success or failure status in {@link QueryExecutionContext} are not available because the query
  * has not finished.
  * <li>A check is scheduled for each query execution.
@@ -105,13 +103,6 @@ public class SlowQueryListener implements ProxyDataSourceListener {
 
                 if (context != null) {
                     Duration elapsedTime = Duration.ofNanos(System.nanoTime() - context.startNanos);
-                    // Set the elapsed time on the shared context, as 1.x did.
-                    // shortcut: only the proxy's MutableQueryExecutionContext can carry it; Phase 4 replaces this listener
-                    if (context.queryExecutionContext instanceof MutableQueryExecutionContext mutable
-                            && mutable.getElapsedTime().isZero()) {
-                        mutable.setElapsedTime(elapsedTime);
-                    }
-
                     onSlowQuery(context.queryExecutionContext, elapsedTime);
                 }
             }
@@ -153,7 +144,7 @@ public class SlowQueryListener implements ProxyDataSourceListener {
      *
      * <p>This callback is invoked only once per query if it exceeds the threshold.
      * It is invoked by a thread from the scheduled executor while the query is still running.
-     * {@link QueryExecutionContext#getElapsedTime()} contains the elapsed time at the moment of the check.
+     * {@code ctx.getElapsedTime()} is zero while the query runs; use {@code elapsedTime}.
      *
      * @param queryExecutionContext query execution context
      * @param elapsedTime time since the query started, measured at the check (at least the threshold)

@@ -112,20 +112,17 @@ public class SlowQueryListenerTest {
 
 
     @Test
-    void executionTime() throws Exception {
-
-        final AtomicLong executionTime = new AtomicLong(0);
-        QueryLogEntryCreator queryLogEntryCreator = new DefaultQueryLogEntryCreator() {
+    void contextElapsedTimeIsZeroInCallback() throws Exception {
+        final AtomicReference<Duration> contextElapsed = new AtomicReference<>();
+        final AtomicReference<Duration> argElapsed = new AtomicReference<>();
+        SlowQueryListener listener = new SlowQueryListener() {
             @Override
-            public String getLogEntry(QueryExecutionContext execInfo, boolean writeDataSourceName, boolean writeConnectionId, boolean writeIsolation) {
-                executionTime.set(execInfo.getElapsedTime().toMillis());
-                return super.getLogEntry(execInfo, writeDataSourceName, writeConnectionId, writeIsolation);
+            protected void onSlowQuery(QueryExecutionContext ctx, Duration elapsedTime) {
+                contextElapsed.set(ctx.getElapsedTime());
+                argElapsed.set(elapsedTime);
             }
         };
-
-        SLF4JSlowQueryListener listener = new SLF4JSlowQueryListener(100, TimeUnit.MILLISECONDS);
-        listener.setQueryLogEntryCreator(queryLogEntryCreator);
-
+        listener.setThreshold(Duration.ofMillis(100));
 
         this.jdbcDataSource = TestUtils.getDataSourceWithData();
         ProxyDataSource pds = ProxyDataSourceBuilder.create(jdbcDataSource).listener(listener).build();
@@ -136,13 +133,12 @@ public class SlowQueryListenerTest {
                 " EXTERNAL NAME 'CLASSPATH:net.ttddyy.dsproxy.listener.SlowQueryListenerTest.funcSleep'";
 
         Connection conn = pds.getConnection();
-        Statement st = conn.createStatement();
-        st.execute(funcSleep);
+        conn.createStatement().execute(funcSleep);
+        conn.prepareCall("CALL funcSleep()").execute();
 
-        CallableStatement cs = conn.prepareCall("CALL funcSleep()");
-        cs.execute();
-
-        assertThat(executionTime.get()).as("execInfo.elapsedTime should be populated").isGreaterThanOrEqualTo(100).isLessThan(300);
+        assertThat(contextElapsed.get()).isZero();
+        assertThat(argElapsed.get()).isGreaterThanOrEqualTo(Duration.ofMillis(100));
+        listener.getExecutor().shutdownNow();
     }
 
 
