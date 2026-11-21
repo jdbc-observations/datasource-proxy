@@ -24,9 +24,14 @@ Provides proxy classes for the JDBC API, allowing you to intercept query executi
 ```
 
 - Latest version: [![Maven Central](https://img.shields.io/maven-central/v/net.ttddyy/datasource-proxy)][maven-central_badge]
-- The library has no required third-party dependencies; integrations are optional.
-  - For example, `QueryLoggingListener` logs through `System.Logger`, so no logging library is needed; any logging framework with a `System.Logger` backend works, and `sink(...)` accepts a custom destination.
-- Requires Java 17 or later.
+- 2.x
+  - Requires Java 17 or later.
+  - The only required dependency is [JSpecify](https://jspecify.dev/) (nullness annotations).
+  - `QueryLoggingListener` logs through `System.Logger`, so no logging library is needed; any logging framework with a `System.Logger` backend works, and `sink(...)` accepts a custom destination.
+- 1.x
+  - Requires JDK 6 or later. Java 8 and later are supported.
+  - The library has no required third-party dependencies; integrations are optional.
+    - For example, using `SLF4JQueryLoggingListener` requires the SLF4J library.
 
 Snapshot releases are available from Maven Central. See the [official documentation](https://central.sonatype.org/publish/publish-portal-snapshots/#consuming-snapshot-releases-for-your-project) for instructions on using them.
 
