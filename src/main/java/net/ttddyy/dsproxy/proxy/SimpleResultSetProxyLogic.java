@@ -36,6 +36,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        // checks the method as called, not a beforeMethod replacement (intentional)
         if ("next".equals(method.getName()) && Boolean.TRUE.equals(result)) {
             fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
         }

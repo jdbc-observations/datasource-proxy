@@ -10,6 +10,8 @@ import java.util.List;
 
 /**
  * Context passed to {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
+ * <p>{@link #getResultSet()} is the proxy. Key any per-{@code ResultSet} state by identity
+ * (for example, an {@code IdentityHashMap}) and remove it when the result set is closed.
  *
  * @author Tadaya Tsuyukubo
  * @see ProxyDataSourceListener#eachResultRow(ResultRowContext)
@@ -64,14 +66,27 @@ public final class ResultRowContext {
         return this.generatedKeys;
     }
 
+    /**
+     * Name of the proxied data source.
+     *
+     * @return data source name; may be {@code null}
+     */
     public @Nullable String getDataSourceName() {
         return this.dataSourceName;
     }
 
+    /**
+     * Id of the connection that produced the result set.
+     *
+     * @return connection id; may be {@code null}
+     */
     public @Nullable String getConnectionId() {
         return this.connectionId;
     }
 
+    /**
+     * The proxy configuration in effect.
+     */
     public ProxyConfig getProxyConfig() {
         return this.proxyConfig;
     }

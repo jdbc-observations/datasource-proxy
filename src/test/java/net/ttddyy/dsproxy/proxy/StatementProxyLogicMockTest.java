@@ -21,6 +21,7 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -412,8 +413,8 @@ class StatementProxyLogicMockTest {
         Statement stat = mock(Statement.class);
         when(stat.getGeneratedKeys()).thenReturn(mock(ResultSet.class));
 
-        List<List<QueryInfo>> receivedQueries = new java.util.ArrayList<>();
-        List<Boolean> receivedFlags = new java.util.ArrayList<>();
+        List<List<QueryInfo>> receivedQueries = new ArrayList<>();
+        List<Boolean> receivedFlags = new ArrayList<>();
         ResultSetProxyLogicFactory factory = (rs, queries, generatedKeys, ci, pc) -> {
             receivedQueries.add(queries);
             receivedFlags.add(generatedKeys);

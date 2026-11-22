@@ -228,7 +228,9 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |===
 
 *CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
-(HSQLDB, MySQL), and does not support `getObject(int, Class)`. Use the repeatable-read logic above instead.
+(HSQLDB, MySQL), and does not support `getObject(int, Class)`. When moving to repeatable-read, note that scrolling is not supported
+(`absolute`, `previous`, `last`, ... throw `SQLFeatureNotSupportedException`), and on replay values come back as the
+cached objects without type conversion (for example, `getString` on an INT column fails).
 
 *Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
 `afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
@@ -239,16 +241,5 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 `SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay
 position. `eachResultRow` fires only while reading from the database, not on replay.
 
-*Repeatable read only for `INSERT ... RETURNING` (#114).* Databases such as PostgreSQL return the generated values of an
-`INSERT ... RETURNING` through a normal result set. Select the repeatable-read logic by query text:
-
-[source,java]
-----
-Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
-ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyConfig) -> {
-    boolean match = queries.stream().anyMatch(q -> returning.matcher(q.getQuery()).find());
-    return match
-            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)
-            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
-};
-----
+*Repeatable read only for `INSERT ... RETURNING` (#114).* Select the logic by query text with a custom
+`ResultSetProxyLogicFactory`; see "Using a custom ResultSet proxy" in the user guide.

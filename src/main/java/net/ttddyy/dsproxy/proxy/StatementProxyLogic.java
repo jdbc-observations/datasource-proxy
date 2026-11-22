@@ -262,7 +262,8 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             queries.add(queryInfo);
         }
 
-        if (isBatchExecution || StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
+        if ((proxyConfig.isResultSetProxyEnabled() || proxyConfig.isGeneratedKeysProxyEnabled())
+                && (isBatchExecution || StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName))) {
             this.lastQueries = List.copyOf(queries);
         }
 

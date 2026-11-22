@@ -1,23 +1,22 @@
 package net.ttddyy.dsproxy.proxy;
 
-import java.util.List;
 import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
 
-import net.ttddyy.dsproxy.TestUtils;
-
 import javax.sql.DataSource;
 import java.lang.reflect.Method;
 import java.sql.Connection;
-import java.sql.SQLFeatureNotSupportedException;
-import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
+import java.sql.Statement;
 import java.sql.Timestamp;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,6 +67,38 @@ class RepeatableReadResultSetProxyLogicTest {
             assertThat(invokeNext(logic)).isFalse();
             assertThat(invoke(logic, "isAfterLast")).isEqualTo(true);
             assertThat(invoke(logic, "getRow")).isEqualTo(0);
+        } finally {
+            TestUtils.shutdown(ds);
+        }
+    }
+
+    @Test
+    void positionMethodsDelegateOnFirstPass() throws Throwable {
+        DataSource ds = TestUtils.getDataSourceWithData();
+        try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
+            RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
+            assertThat(invokeNext(logic)).isTrue();
+            assertThat(rs.getRow()).isEqualTo(1);
+            assertThat(invoke(logic, "getRow")).isEqualTo(rs.getRow());
+        } finally {
+            TestUtils.shutdown(ds);
+        }
+    }
+
+    @Test
+    void wasNullAfterReplay() throws Throwable {
+        DataSource ds = TestUtils.getDataSourceWithData();
+        try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select id, cast(null as varchar(10)) as n from emp order by id")) {
+            RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
+            while (invokeNext(logic)) {
+                invoke(logic, "getObject", new Class<?>[]{int.class}, 2);
+            }
+            invokeBeforeFirst(logic);
+            assertThat(invokeNext(logic)).isTrue();
+            invoke(logic, "getObject", new Class<?>[]{int.class}, 2);
+            assertThat(invoke(logic, "wasNull")).isEqualTo(true);
+            invoke(logic, "getObject", new Class<?>[]{int.class}, 1);
+            assertThat(invoke(logic, "wasNull")).isEqualTo(false);
         } finally {
             TestUtils.shutdown(ds);
         }

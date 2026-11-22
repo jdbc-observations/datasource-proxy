@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -74,7 +75,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
 
         public Builder queries(List<QueryInfo> queries) {
-            this.queries = queries;
+            this.queries = Objects.requireNonNull(queries, "queries");
             return this;
         }
 
@@ -121,7 +122,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
     private boolean wasNull;
 
-    private RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
+    protected RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
         this.queries = queries;
         this.generatedKeys = generatedKeys;
     }
@@ -130,7 +131,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         boolean consumedBefore = this.resultSetConsumed;
         Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
-        // no row hook on replay
+        // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)
         if (!consumedBefore && isNextMethod(method) && TRUE.equals(result)) {
             fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
         }
@@ -188,14 +189,16 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
                 return proceedExecution(method, this.resultSet, args);
             }
 
-            boolean isNextMethod = isNextMethod(method);
             beforeNextOrBeforeFirst();
-            if (isNextMethod) {
+            if (isNextMethod(method)) {
                 return handleNextMethodByDelegating(method, args);
             }
-            resultPointer = -1;
-            resultSetConsumed = true;
-            return null;
+            if (isBeforeFirstMethod(method)) {
+                resultPointer = -1;
+                resultSetConsumed = true;
+                return null;
+            }
+            throw new IllegalStateException("Unexpected intercepted method: " + method);
         }
     }
 

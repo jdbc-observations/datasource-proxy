@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -49,7 +50,7 @@ class ResultSetQueriesTest {
 
     private final RecordingFactory factory = new RecordingFactory();
     private ProxyDataSource ds;
-    private javax.sql.DataSource actual;
+    private DataSource actual;
 
     @BeforeEach
     void setUp() throws Exception {

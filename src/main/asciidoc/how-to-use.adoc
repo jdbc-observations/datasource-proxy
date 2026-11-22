@@ -240,22 +240,22 @@ NOTE: This proxying does NOT apply to the `ResultSet` from `getGeneratedKeys()`.
 ==== Counting rows
 
 `ProxyDataSourceListener#eachResultRow` is called once per row read, with a one-based row number. For example, to count
-rows per `ResultSet`:
+the rows read:
 
 ```java
-Map<ResultSet, Integer> rowCounts = new ConcurrentHashMap<>();
+LongAdder rows = new LongAdder();
 builder
   .proxyResultSet()
   .eachResultRow(ctx -> {
       if (!ctx.isGeneratedKeys()) {
-          rowCounts.put(ctx.getResultSet(), ctx.getRowNumber());
+          rows.increment();
       }
   })
   .build();
 ```
 
-To pick the `ResultSetProxyLogic` by query text (for example, repeatable read only for `INSERT ... RETURNING`), see the
-`ResultSetProxyLogicFactory` recipe in the migration guide (<<migration-2.0.adoc#,2.0 migration>>, ResultSet).
+`ctx.getResultSet()` is the proxy. If you keep per-`ResultSet` state, key it by identity (for example, an
+`IdentityHashMap`) and remove it on `ResultSet#close` via `afterMethod`.
 
 [[repeatable-read-resultset]]
 ==== Repeatable read ResultSet
@@ -277,3 +277,17 @@ builder
 The `proxyResultSet` and `autoRetrieveGeneratedKeys` methods on the `ProxyDataSourceBuilder` can take a `ResultSetProxyLogicFactory` factory implementation. If you want to provide custom logic for handling the `ResultSet` object, you can provide a custom implementation by providing a custom factory implementation.
 
 For example, https://github.com/jdbc-observations/datasource-proxy/pull/98/files[this code in the datasource-proxy pull request #98] provides a Spring's `SqlRowSet` based `ResultSet` proxy implementation.
+
+For example, to use the repeatable-read logic only for `INSERT ... RETURNING` (databases such as PostgreSQL return the
+generated values through a normal result set), select the logic by query text:
+
+```java
+Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
+ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyConfig) -> {
+    boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
+    return match
+            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)
+            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+};
+builder.proxyResultSet(factory);
+```
