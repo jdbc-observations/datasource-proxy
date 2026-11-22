@@ -1,0 +1,79 @@
+package net.ttddyy.dsproxy.listener;
+
+import org.jspecify.annotations.Nullable;
+
+import net.ttddyy.dsproxy.QueryInfo;
+import net.ttddyy.dsproxy.proxy.ProxyConfig;
+
+import java.sql.ResultSet;
+import java.util.List;
+
+/**
+ * Context passed to {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
+ *
+ * @author Tadaya Tsuyukubo
+ * @see ProxyDataSourceListener#eachResultRow(ResultRowContext)
+ * @since 2.0
+ */
+public final class ResultRowContext {
+
+    private final ResultSet resultSet;
+    private final int rowNumber;
+    private final List<QueryInfo> queries;
+    private final boolean generatedKeys;
+    private final @Nullable String dataSourceName;
+    private final @Nullable String connectionId;
+    private final ProxyConfig proxyConfig;
+
+    public ResultRowContext(ResultSet resultSet, int rowNumber, List<QueryInfo> queries, boolean generatedKeys,
+                            @Nullable String dataSourceName, @Nullable String connectionId, ProxyConfig proxyConfig) {
+        this.resultSet = resultSet;
+        this.rowNumber = rowNumber;
+        this.queries = queries;
+        this.generatedKeys = generatedKeys;
+        this.dataSourceName = dataSourceName;
+        this.connectionId = connectionId;
+        this.proxyConfig = proxyConfig;
+    }
+
+    /**
+     * The proxied {@link ResultSet} the application is reading.
+     */
+    public ResultSet getResultSet() {
+        return this.resultSet;
+    }
+
+    /**
+     * One-based number of the row just read.
+     */
+    public int getRowNumber() {
+        return this.rowNumber;
+    }
+
+    /**
+     * Queries that produced the result set.
+     */
+    public List<QueryInfo> getQueries() {
+        return this.queries;
+    }
+
+    /**
+     * Whether the result set is a generated-keys result set.
+     */
+    public boolean isGeneratedKeys() {
+        return this.generatedKeys;
+    }
+
+    public @Nullable String getDataSourceName() {
+        return this.dataSourceName;
+    }
+
+    public @Nullable String getConnectionId() {
+        return this.connectionId;
+    }
+
+    public ProxyConfig getProxyConfig() {
+        return this.proxyConfig;
+    }
+
+}

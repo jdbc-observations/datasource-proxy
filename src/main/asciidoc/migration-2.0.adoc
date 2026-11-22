@@ -224,6 +224,9 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |adds `queries(List<QueryInfo>)` and `generatedKeys(boolean)`
 |===
 
+*Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
+`afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
+
 *Repeatable read only for `INSERT ... RETURNING` (#114).* Databases such as PostgreSQL return the generated values of an
 `INSERT ... RETURNING` through a normal result set. Select the repeatable-read logic by query text:
 

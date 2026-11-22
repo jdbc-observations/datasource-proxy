@@ -240,6 +240,16 @@ class ProxyDataSourceBuilderTest {
     }
 
     @Test
+    void consumerShortcutForEachResultRow() {
+        final AtomicBoolean called = new AtomicBoolean();
+        ProxyDataSource ds = ProxyDataSourceBuilder.create()
+                .eachResultRow(ctx -> called.set(true))
+                .build();
+        ds.getProxyConfig().getListener().eachResultRow(null);
+        assertThat(called).isTrue();
+    }
+
+    @Test
     void consumerShortcutsForQuery() {
         final AtomicBoolean before = new AtomicBoolean();
         final AtomicBoolean after = new AtomicBoolean();

@@ -10,6 +10,7 @@ import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.listener.QueryTypeDetector;
 import net.ttddyy.dsproxy.listener.QueryUtils;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 import net.ttddyy.dsproxy.listener.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
 import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
@@ -563,6 +564,23 @@ public class ProxyDataSourceBuilder {
         this.registeredListeners.add(new ProxyDataSourceListener() {
             @Override
             public void afterMethod(MethodExecutionContext context) {
+                callback.accept(context);
+            }
+        });
+        return this;
+    }
+
+    /**
+     * Add a listener that performs given lambda on {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
+     *
+     * @param callback a lambda function executed on {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}
+     * @return builder
+     * @since 2.0
+     */
+    public ProxyDataSourceBuilder eachResultRow(final Consumer<ResultRowContext> callback) {
+        this.registeredListeners.add(new ProxyDataSourceListener() {
+            @Override
+            public void eachResultRow(ResultRowContext context) {
                 callback.accept(context);
             }
         });

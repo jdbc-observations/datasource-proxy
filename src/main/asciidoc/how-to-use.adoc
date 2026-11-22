@@ -237,6 +237,26 @@ interacting with `ResultSet`. Default logic is no-op.
 NOTE: This proxying does NOT apply to the `ResultSet` from `getGeneratedKeys()`. To proxy the result of
 `getGeneratedKeys()`, see <<proxying-generated-keys>>.
 
+==== Counting rows
+
+`ProxyDataSourceListener#eachResultRow` is called once per row read, with a one-based row number. For example, to count
+rows per `ResultSet`:
+
+```java
+Map<ResultSet, Integer> rowCounts = new ConcurrentHashMap<>();
+builder
+  .proxyResultSet()
+  .eachResultRow(ctx -> {
+      if (!ctx.isGeneratedKeys()) {
+          rowCounts.put(ctx.getResultSet(), ctx.getRowNumber());
+      }
+  })
+  .build();
+```
+
+To pick the `ResultSetProxyLogic` by query text (for example, repeatable read only for `INSERT ... RETURNING`), see the
+`ResultSetProxyLogicFactory` recipe in the migration guide (<<migration-2.0.adoc#,2.0 migration>>, ResultSet).
+
 [[repeatable-read-resultset]]
 ==== Repeatable read ResultSet
 

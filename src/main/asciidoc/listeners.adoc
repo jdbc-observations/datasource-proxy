@@ -23,7 +23,12 @@ default void afterQuery(QueryExecutionContext context) {}
 default void beforeMethod(MethodExecutionContext context) {}
 
 default void afterMethod(MethodExecutionContext context) {}
+
+default void eachResultRow(ResultRowContext context) {}
 ```
+
+`eachResultRow` is called once per row read from the database, after `afterMethod` for the `ResultSet#next()` call. It
+fires only when `ResultSet` or generated-keys proxying is enabled (`proxyResultSet()` / `proxyGeneratedKeys()`).
 
 `QueryExecutionContext` contains contextual information about query execution (statement type, batch, connection ID,
 and so on), and `QueryExecutionContext#getQueries()` returns `QueryInfo` objects with the actual query strings and

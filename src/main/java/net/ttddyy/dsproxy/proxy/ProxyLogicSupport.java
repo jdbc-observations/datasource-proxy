@@ -3,14 +3,18 @@ package net.ttddyy.dsproxy.proxy;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Wrapper;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -122,6 +126,14 @@ public abstract class ProxyLogicSupport {
         return result;
     }
 
+    /**
+     * Builds a {@link ResultRowContext} and invokes {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
+     */
+    protected void fireEachResultRow(ProxyConfig proxyConfig, ResultSet proxy, int rowNumber, List<QueryInfo> queries,
+                                     boolean generatedKeys, ConnectionInfo connectionInfo) {
+        proxyConfig.getListener().eachResultRow(new ResultRowContext(proxy, rowNumber, queries, generatedKeys,
+                connectionInfo.getDataSourceName(), connectionInfo.getConnectionId(), proxyConfig));
+    }
 
     protected abstract @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args,
                                                 MethodExecutionContext methodContext) throws Throwable;

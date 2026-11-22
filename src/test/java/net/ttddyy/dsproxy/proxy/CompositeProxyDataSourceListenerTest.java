@@ -2,6 +2,7 @@ package net.ttddyy.dsproxy.proxy;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +33,25 @@ class CompositeProxyDataSourceListenerTest {
                 "a.afterQuery", "b.afterQuery", "a.afterQuery",
                 "a.beforeMethod", "b.beforeMethod", "a.beforeMethod",
                 "a.afterMethod", "b.afterMethod", "a.afterMethod");
+    }
+
+    @Test
+    void eachResultRowCalledInRegistrationOrder() {
+        List<String> calls = new ArrayList<>();
+        ProxyDataSourceListener a = new ProxyDataSourceListener() {
+            @Override
+            public void eachResultRow(ResultRowContext c) {
+                calls.add("a");
+            }
+        };
+        ProxyDataSourceListener b = new ProxyDataSourceListener() {
+            @Override
+            public void eachResultRow(ResultRowContext c) {
+                calls.add("b");
+            }
+        };
+        new CompositeProxyDataSourceListener(List.of(a, b)).eachResultRow(null);
+        assertThat(calls).containsExactly("a", "b");
     }
 
     @Test

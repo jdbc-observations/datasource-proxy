@@ -2,6 +2,7 @@ package net.ttddyy.dsproxy.proxy;
 
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 
 import java.util.Collections;
@@ -61,6 +62,13 @@ public class CompositeProxyDataSourceListener implements ProxyDataSourceListener
     public void afterMethod(MethodExecutionContext context) {
         for (ProxyDataSourceListener listener : this.listeners) {
             listener.afterMethod(context);
+        }
+    }
+
+    @Override
+    public void eachResultRow(ResultRowContext context) {
+        for (ProxyDataSourceListener listener : this.listeners) {
+            listener.eachResultRow(context);
         }
     }
 

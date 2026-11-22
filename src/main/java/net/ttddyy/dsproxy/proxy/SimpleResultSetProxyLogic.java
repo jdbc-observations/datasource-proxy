@@ -23,6 +23,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     private final boolean generatedKeys;
     private final ConnectionInfo connectionInfo;
     private final ProxyConfig proxyConfig;
+    private int rowCount;
 
     public SimpleResultSetProxyLogic(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
         this.resultSet = resultSet;
@@ -34,7 +35,11 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        return proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        if ("next".equals(method.getName()) && Boolean.TRUE.equals(result)) {
+            fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
+        }
+        return result;
     }
 
     @Override

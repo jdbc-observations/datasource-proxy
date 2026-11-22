@@ -42,4 +42,17 @@ public interface ProxyDataSourceListener {
     default void afterMethod(MethodExecutionContext context) {
     }
 
+    /**
+     * Called after each row is read from the database, i.e. after a {@code ResultSet#next()} call that returned
+     * {@code true} and after {@link #afterMethod(MethodExecutionContext)} for that call.
+     *
+     * <p>Fires only when ResultSet or generated-keys proxying is enabled
+     * ({@code proxyResultSet()} / {@code proxyGeneratedKeys()}), once per row read from the database.
+     * An exception thrown here propagates out of {@code next()}.
+     *
+     * @param context row context
+     */
+    default void eachResultRow(ResultRowContext context) {
+    }
+
 }
