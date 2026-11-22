@@ -199,3 +199,41 @@ Output changes:
   listener formats a copy of the context with the elapsed time at the check.
 
 == ResultSet
+
+`ResultSetProxyLogic` creation now receives the queries that produced the result set and whether it is the generated keys.
+The `queries` list is unmodifiable; it is empty when unknown (for example `getGeneratedKeys()` before any execution). For
+`getResultSet()` and `getGeneratedKeys()` it holds the previous execution's queries.
+
+[cols="2,3"]
+|===
+|1.x |2.0
+
+|`ResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`
+|`create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+
+|`JdbcProxyFactory.createResultSet(resultSet, connectionInfo, proxyConfig)`, `createGeneratedKeys(...)`
+|`createResultSet(resultSet, queries, connectionInfo, proxyConfig)`, `createGeneratedKeys(resultSet, queries, connectionInfo, proxyConfig)`
+
+|`new ResultSetInvocationHandler(factory, resultSet, connectionInfo, proxyConfig)`
+|`new ResultSetInvocationHandler(factory, resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+
+|`new SimpleResultSetProxyLogic(resultSet, connectionInfo, proxyConfig)`
+|`new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+
+|`RepeatableReadResultSetProxyLogic.Builder`
+|adds `queries(List<QueryInfo>)` and `generatedKeys(boolean)`
+|===
+
+*Repeatable read only for `INSERT ... RETURNING` (#114).* Databases such as PostgreSQL return the generated values of an
+`INSERT ... RETURNING` through a normal result set. Select the repeatable-read logic by query text:
+
+[source,java]
+----
+Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
+ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyConfig) -> {
+    boolean match = queries.stream().anyMatch(q -> returning.matcher(q.getQuery()).find());
+    return match
+            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)
+            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+};
+----

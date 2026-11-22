@@ -115,6 +115,8 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     private Connection proxyConnection;
     private ProxyConfig proxyConfig;
     private ResultSet generatedKeys;
+    // queries of the latest execution; handed to the ResultSet logic, also for getResultSet()/getGeneratedKeys()
+    private List<QueryInfo> lastQueries = List.of();
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
 
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
@@ -260,6 +262,10 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             queries.add(queryInfo);
         }
 
+        if (isBatchExecution || StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
+            this.lastQueries = List.copyOf(queries);
+        }
+
         final boolean isGetGeneratedKeysMethod = GET_GENERATED_KEYS_METHOD.equals(methodName);
 
         // For "getGeneratedKeys()", if auto retrieval is enabled and retrieved resultset is still open, return it from
@@ -309,9 +315,9 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
             // create proxy for returned ResultSet
             if (isCreateGeneratedKeysProxy) {
-                retVal = proxyFactory.createGeneratedKeys((ResultSet) retVal, this.connectionInfo, this.proxyConfig);
+                retVal = proxyFactory.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, this.proxyConfig);
             } else if (isCreateResultSetProxy) {
-                retVal = proxyFactory.createResultSet((ResultSet) retVal, this.connectionInfo, this.proxyConfig);
+                retVal = proxyFactory.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, this.proxyConfig);
             }
 
 
@@ -351,7 +357,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                         if (retrieveGeneratedKey) {
                             ResultSet generatedKeysResultSet = this.statement.getGeneratedKeys();  // auto retrieve generated-keys
                             if (this.proxyConfig.isGeneratedKeysProxyEnabled()) {
-                                generatedKeysResultSet = proxyFactory.createGeneratedKeys(generatedKeysResultSet, this.connectionInfo, this.proxyConfig);
+                                generatedKeysResultSet = proxyFactory.createGeneratedKeys(generatedKeysResultSet, this.lastQueries, this.connectionInfo, this.proxyConfig);
                             }
                             this.generatedKeys = generatedKeysResultSet;  // cache generated-keys
                         }

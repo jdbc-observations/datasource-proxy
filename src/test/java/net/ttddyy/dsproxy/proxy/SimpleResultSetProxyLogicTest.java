@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
+import java.util.List;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
@@ -21,7 +22,7 @@ class SimpleResultSetProxyLogicTest {
     void testToString() throws Throwable {
 
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, new ConnectionInfo(), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), ProxyConfig.Builder.create().build());
 
         when(rs.toString()).thenReturn("my rs");
 
@@ -34,7 +35,7 @@ class SimpleResultSetProxyLogicTest {
     @Test
     void testHashCode() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, new ConnectionInfo(), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("hashCode");
         Object result = logic.invoke(null, method, null);
@@ -45,7 +46,7 @@ class SimpleResultSetProxyLogicTest {
     @Test
     void equals() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, new ConnectionInfo(), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("equals", Object.class);
 
@@ -65,7 +66,7 @@ class SimpleResultSetProxyLogicTest {
         ResultSet rs = mock(ResultSet.class);
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, connectionInfo, proxyConfig);
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, connectionInfo, proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         logic.invoke(null, method, new Object[]{});
@@ -84,7 +85,7 @@ class SimpleResultSetProxyLogicTest {
     void proxyConfig() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, null, proxyConfig);
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, null, proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = logic.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);

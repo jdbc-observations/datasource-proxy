@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
+import java.util.List;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
@@ -244,7 +245,7 @@ class CachedRowSetResultSetProxyLogicTest {
 
     private CachedRowSetResultSetProxyLogic createProxyLogic(ResultSet resultSet) {
         CachedRowSetResultSetProxyLogicFactory factory = new CachedRowSetResultSetProxyLogicFactory();
-        return (CachedRowSetResultSetProxyLogic) factory.create(resultSet, new ConnectionInfo(), ProxyConfig.Builder.create().build());
+        return (CachedRowSetResultSetProxyLogic) factory.create(resultSet, List.of(), false, new ConnectionInfo(), ProxyConfig.Builder.create().build());
     }
 
     private void consumeResultSetAndCallBeforeFirst(CachedRowSetResultSetProxyLogic resultSetProxyLogic) throws Throwable {
@@ -356,7 +357,7 @@ class CachedRowSetResultSetProxyLogicTest {
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
         CachedRowSetResultSetProxyLogicFactory factory = new CachedRowSetResultSetProxyLogicFactory();
-        CachedRowSetResultSetProxyLogic logic = (CachedRowSetResultSetProxyLogic) factory.create(rs, connectionInfo, proxyConfig);
+        CachedRowSetResultSetProxyLogic logic = (CachedRowSetResultSetProxyLogic) factory.create(rs, List.of(), false, connectionInfo, proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         logic.invoke(null, method, new Object[]{});
@@ -376,7 +377,7 @@ class CachedRowSetResultSetProxyLogicTest {
         ResultSet rs = exampleResultSet();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
         CachedRowSetResultSetProxyLogicFactory factory = new CachedRowSetResultSetProxyLogicFactory();
-        CachedRowSetResultSetProxyLogic logic = (CachedRowSetResultSetProxyLogic) factory.create(rs, null, proxyConfig);
+        CachedRowSetResultSetProxyLogic logic = (CachedRowSetResultSetProxyLogic) factory.create(rs, List.of(), false, null, proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = logic.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);

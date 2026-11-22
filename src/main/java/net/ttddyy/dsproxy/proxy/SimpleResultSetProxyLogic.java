@@ -3,10 +3,12 @@ package net.ttddyy.dsproxy.proxy;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
+import java.util.List;
 
 /**
  * Simply delegates method calls to the actual {@link ResultSet}.
@@ -17,11 +19,15 @@ import java.sql.ResultSet;
 public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements ResultSetProxyLogic {
 
     private final ResultSet resultSet;
+    private final List<QueryInfo> queries;
+    private final boolean generatedKeys;
     private final ConnectionInfo connectionInfo;
     private final ProxyConfig proxyConfig;
 
-    public SimpleResultSetProxyLogic(ResultSet resultSet, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+    public SimpleResultSetProxyLogic(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
         this.resultSet = resultSet;
+        this.queries = queries;
+        this.generatedKeys = generatedKeys;
         this.connectionInfo = connectionInfo;
         this.proxyConfig = proxyConfig;
     }

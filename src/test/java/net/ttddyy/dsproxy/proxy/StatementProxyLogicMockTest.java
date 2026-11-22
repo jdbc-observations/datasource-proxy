@@ -407,6 +407,38 @@ class StatementProxyLogicMockTest {
     }
 
 
+    @Test
+    void getGeneratedKeysBeforeExecutionGetsEmptyQueries() throws Throwable {
+        Statement stat = mock(Statement.class);
+        when(stat.getGeneratedKeys()).thenReturn(mock(ResultSet.class));
+
+        List<List<QueryInfo>> receivedQueries = new java.util.ArrayList<>();
+        List<Boolean> receivedFlags = new java.util.ArrayList<>();
+        ResultSetProxyLogicFactory factory = (rs, queries, generatedKeys, ci, pc) -> {
+            receivedQueries.add(queries);
+            receivedFlags.add(generatedKeys);
+            return ResultSetProxyLogicFactory.DEFAULT.create(rs, queries, generatedKeys, ci, pc);
+        };
+
+        ConnectionInfo connectionInfo = new ConnectionInfo();
+        connectionInfo.setDataSourceName(DS_NAME);
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create()
+                .listener(new ProxyDataSourceListener() { })
+                .generatedKeysProxyLogicFactory(factory)
+                .build();
+        StatementProxyLogic logic = StatementProxyLogic.Builder.create()
+                .statement(stat, StatementType.STATEMENT)
+                .connectionInfo(connectionInfo)
+                .proxyConfig(proxyConfig)
+                .build();
+
+        logic.invoke(null, Statement.class.getMethod("getGeneratedKeys"), new Object[]{});
+
+        assertThat(receivedQueries).hasSize(1);
+        assertThat(receivedQueries.get(0)).isEmpty();
+        assertThat(receivedFlags).containsExactly(true);
+    }
+
     private StatementProxyLogic getProxyLogic(Statement statement, ProxyDataSourceListener listener, Connection proxyConnection) {
         return getProxyLogic(statement, listener, proxyConnection, false, false);
     }

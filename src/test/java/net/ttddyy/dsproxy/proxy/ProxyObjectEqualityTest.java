@@ -108,9 +108,9 @@ public class ProxyObjectEqualityTest {
         assertThat(rs1).isNotEqualTo(rs2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
-        ResultSet proxy1 = proxyFactory.createResultSet(rs1, null, proxyConfig);
-        ResultSet proxy2 = proxyFactory.createResultSet(rs1, null, proxyConfig);
-        ResultSet proxy3 = proxyFactory.createResultSet(rs2, null, proxyConfig);
+        ResultSet proxy1 = proxyFactory.createResultSet(rs1, List.of(), null, proxyConfig);
+        ResultSet proxy2 = proxyFactory.createResultSet(rs1, List.of(), null, proxyConfig);
+        ResultSet proxy3 = proxyFactory.createResultSet(rs2, List.of(), null, proxyConfig);
 
         return new Object[]{"ResultSet", proxy1, proxy2, proxy3, rs1, rs2};
     }

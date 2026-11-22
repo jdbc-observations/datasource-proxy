@@ -3,6 +3,7 @@ package net.ttddyy.dsproxy.proxy;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import java.lang.reflect.InvocationTargetException;
@@ -44,6 +45,8 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
     public static class Builder {
         private ResultSet resultSet;
+        private List<QueryInfo> queries = List.of();
+        private boolean generatedKeys;
         private ConnectionInfo connectionInfo;
         private ProxyConfig proxyConfig;
         private Map<String, Integer> columnNameToIndex;
@@ -54,7 +57,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
 
         public RepeatableReadResultSetProxyLogic build() {
-            RepeatableReadResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogic();
+            RepeatableReadResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogic(this.queries, this.generatedKeys);
             logic.resultSet = this.resultSet;
             logic.connectionInfo = this.connectionInfo;
             logic.proxyConfig = this.proxyConfig;
@@ -65,6 +68,16 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
         public Builder resultSet(ResultSet resultSet) {
             this.resultSet = resultSet;
+            return this;
+        }
+
+        public Builder queries(List<QueryInfo> queries) {
+            this.queries = queries;
+            return this;
+        }
+
+        public Builder generatedKeys(boolean generatedKeys) {
+            this.generatedKeys = generatedKeys;
             return this;
         }
 
@@ -89,6 +102,8 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
+    private final List<QueryInfo> queries;
+    private final boolean generatedKeys;
     private Map<String, Integer> columnNameToIndex;
     private ResultSet resultSet;
     private ConnectionInfo connectionInfo;
@@ -102,6 +117,11 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     private final List<Object[]> cachedResults = new ArrayList<Object[]>();
 
     private boolean wasNull;
+
+    private RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
+        this.queries = queries;
+        this.generatedKeys = generatedKeys;
+    }
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {

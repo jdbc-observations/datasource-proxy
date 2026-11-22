@@ -1,8 +1,10 @@
 package net.ttddyy.dsproxy.proxy;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.QueryInfo;
 
 import java.sql.ResultSet;
+import java.util.List;
 
 /**
  * Factory for creating {@link ResultSetProxyLogic}.
@@ -14,5 +16,16 @@ public interface ResultSetProxyLogicFactory {
 
     ResultSetProxyLogicFactory DEFAULT = new SimpleResultSetProxyLogicFactory();
 
-    ResultSetProxyLogic create(ResultSet resultSet, ConnectionInfo connectionInfo, ProxyConfig proxyConfig);
+    /**
+     * Create a logic for the given {@link ResultSet}.
+     *
+     * @param resultSet      actual result set
+     * @param queries        queries that produced the result set; empty when unknown (e.g. {@code getGeneratedKeys()}
+     *                       called before any execution). Unmodifiable.
+     * @param generatedKeys  {@code true} when the result set is the generated keys of the queries
+     * @param connectionInfo connection info
+     * @param proxyConfig    proxy config
+     * @return logic
+     */
+    ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig);
 }
