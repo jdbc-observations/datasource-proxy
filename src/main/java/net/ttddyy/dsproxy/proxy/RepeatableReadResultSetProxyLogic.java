@@ -10,12 +10,12 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 import static java.lang.Boolean.TRUE;
@@ -31,11 +31,13 @@ import static java.lang.String.format;
  */
 public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport implements ResultSetProxyLogic {
 
-    private static final Set<String> METHODS_TO_INTERCEPT = Stream.concat(
-            // getDeclaredMethods does NOT include parent class methods(e.g: Wrapper#unwrap()"
-            Arrays.stream(ResultSet.class.getDeclaredMethods()).map(Method::getName),
-            Stream.of("toString", "getTarget", "getProxyConfig")  // getTarget/getProxyConfig from ProxyJdbcObject
-    ).collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> POSITION_METHODS = Set.of("getRow", "isBeforeFirst", "isAfterLast", "isFirst", "isLast");
+
+    // cursor moves and row modifications (plus "update*") cannot be replayed from the cache
+    private static final Set<String> UNSUPPORTED_METHODS = Set.of(
+            "absolute", "relative", "previous", "first", "last", "afterLast",
+            "insertRow", "refreshRow", "cancelRowUpdates", "moveToInsertRow", "moveToCurrentRow",
+            "rowUpdated", "rowInserted", "rowDeleted", "deleteRow");
 
     private static final Map<String, Method> NUMBER_X_VALUE_METHOD_PER_NUMERIC_TYPE = Arrays.stream(Number.class.getDeclaredMethods())
             .filter(method -> method.getName().endsWith("Value"))
@@ -110,6 +112,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     private int columnCount;
     private ProxyConfig proxyConfig;
 
+    private int rowCount;
     private int resultPointer;
     private boolean resultSetConsumed;
     private boolean closed;
@@ -125,25 +128,33 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        return proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        boolean consumedBefore = this.resultSetConsumed;
+        Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        // no row hook on replay
+        if (!consumedBefore && isNextMethod(method) && TRUE.equals(result)) {
+            fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
+        }
+        return result;
     }
 
     @Override
     protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
-        if (!METHODS_TO_INTERCEPT.contains(methodName)) {
-            return proceedExecution(method, this.resultSet, args);
-        }
-
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);
-        } else if (methodName.equals("getMetaData")) {
-            return proceedExecution(method, this.resultSet, args);
         } else if (methodName.equals("close")) {
             this.closed = true;
             return proceedExecution(method, this.resultSet, args);
-        } else if (methodName.equals("isClosed")) {
+        }
+
+        if (UNSUPPORTED_METHODS.contains(methodName) || methodName.startsWith("update")) {
+            throw new SQLFeatureNotSupportedException(format("Method '%s' is not supported by this proxy", method));
+        }
+
+        boolean intercepted = isGetMethod(method) || isWasNullMethod(method) || isNextMethod(method)
+                || isBeforeFirstMethod(method) || POSITION_METHODS.contains(methodName);
+        if (!intercepted) {
             return proceedExecution(method, this.resultSet, args);
         }
 
@@ -160,6 +171,12 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             if (isNextMethod(method)) {
                 return handleNextMethodUsingCache();
             }
+            if (isBeforeFirstMethod(method)) {
+                this.resultPointer = -1;
+                this.currentResult = null;
+                return null;
+            }
+            return handlePositionMethodUsingCache(methodName);
         } else {
             if (isWasNullMethod(method)) {
                 return proceedExecution(method, this.resultSet, args);
@@ -167,22 +184,30 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             if (isGetMethod(method)) {
                 return handleGetMethodByDelegating(method, args);
             }
+            if (POSITION_METHODS.contains(methodName)) {
+                return proceedExecution(method, this.resultSet, args);
+            }
 
             boolean isNextMethod = isNextMethod(method);
-
-            if (isNextMethod || isBeforeFirstMethod(method)) {
-                beforeNextOrBeforeFirst();
-            }
+            beforeNextOrBeforeFirst();
             if (isNextMethod) {
                 return handleNextMethodByDelegating(method, args);
             }
-            if (isBeforeFirstMethod(method)) {
-                resultPointer = -1;
-                resultSetConsumed = true;
-                return null;
-            }
+            resultPointer = -1;
+            resultSetConsumed = true;
+            return null;
         }
-        throw new UnsupportedOperationException(format("Method '%s' is not supported by this proxy", method));
+    }
+
+    private Object handlePositionMethodUsingCache(String methodName) {
+        int size = this.cachedResults.size();
+        return switch (methodName) {
+            case "getRow" -> this.resultPointer >= 0 && this.resultPointer < size ? this.resultPointer + 1 : 0;
+            case "isBeforeFirst" -> this.resultPointer == -1 && size > 0;
+            case "isAfterLast" -> this.resultPointer >= size && size > 0;
+            case "isFirst" -> this.resultPointer == 0;
+            default -> this.resultPointer == size - 1; // isLast
+        };
     }
 
     private void beforeNextOrBeforeFirst() throws SQLException {

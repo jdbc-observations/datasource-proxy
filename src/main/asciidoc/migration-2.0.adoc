@@ -227,6 +227,12 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 *Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
 `afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
 
+*Repeatable-read `ResultSet` (#85).* The repeatable-read logic now delegates non-cursor methods (`getStatement`, `findColumn`,
+`getFetchSize`, `getWarnings`, ...), which previously threw `UnsupportedOperationException`. Unsupported cursor moves
+(`absolute`, `relative`, `previous`, `first`, `last`, `afterLast`) and the update/insert/delete methods now throw
+`SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay
+position. `eachResultRow` fires only while reading from the database, not on replay.
+
 *Repeatable read only for `INSERT ... RETURNING` (#114).* Databases such as PostgreSQL return the generated values of an
 `INSERT ... RETURNING` through a normal result set. Select the repeatable-read logic by query text:
 

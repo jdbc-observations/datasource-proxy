@@ -131,6 +131,22 @@ class EachResultRowTest {
     }
 
     @Test
+    void replayDoesNotFireEachResultRow() throws Exception {
+        DataSource ds = builder().repeatableReadResultSet().listener(this.recorder).build();
+        try (Connection c = ds.getConnection(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(SELECT)) {
+            assertThat(rs.next()).isTrue();
+            assertThat(rs.next()).isTrue();
+            rs.beforeFirst();
+            while (rs.next()) {
+            }
+            rs.beforeFirst();
+            while (rs.next()) {
+            }
+        }
+        assertThat(this.contexts).extracting(ResultRowContext::getRowNumber).containsExactly(1, 2);
+    }
+
+    @Test
     void generatedKeysRowsAreMarked() throws Exception {
         DataSource ds = builder().proxyGeneratedKeys().listener(this.recorder).build();
         try (Connection c = ds.getConnection();

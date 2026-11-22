@@ -7,7 +7,13 @@ import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
 
+import net.ttddyy.dsproxy.TestUtils;
+
+import javax.sql.DataSource;
 import java.lang.reflect.Method;
+import java.sql.Connection;
+import java.sql.SQLFeatureNotSupportedException;
+import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -30,18 +36,73 @@ class RepeatableReadResultSetProxyLogicTest {
     private static final Timestamp COLUMN_3_VALUE = new Timestamp(2312413L);
 
     @Test
-    void unsupportedMethodsThrowUnsupportedOperationException() throws Throwable {
-        ResultSet resultSet = exampleResultSet();
-        final RepeatableReadResultSetProxyLogic resultSetProxyLogic = createProxyLogic(resultSet);
+    void nonCursorMethodsDelegate() throws Throwable {
+        DataSource ds = TestUtils.getDataSourceWithData();
+        try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
+            RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
+            assertThat(invoke(logic, "getStatement")).isSameAs(rs.getStatement());
+            assertThat(invoke(logic, "findColumn", new Class<?>[]{String.class}, "ID")).isEqualTo(1);
+            assertThat(invoke(logic, "getFetchSize")).isEqualTo(rs.getFetchSize());
+            invoke(logic, "getWarnings");
+        } finally {
+            TestUtils.shutdown(ds);
+        }
+    }
 
-        final Method getCursorName = ResultSet.class.getMethod("getCursorName");
-
-        assertThatThrownBy(new ThrowableAssert.ThrowingCallable() {
-            @Override
-            public void call() throws Throwable {
-                resultSetProxyLogic.invoke(null, getCursorName, null);
+    @Test
+    void positionMethodsFollowReplay() throws Throwable {
+        DataSource ds = TestUtils.getDataSourceWithData();
+        try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
+            RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
+            while (invokeNext(logic)) {
             }
-        }).isInstanceOf(UnsupportedOperationException.class).hasMessage("Method 'public abstract java.lang.String java.sql.ResultSet.getCursorName() throws java.sql.SQLException' is not supported by this proxy");
+            invokeBeforeFirst(logic);
+            assertThat(invoke(logic, "isBeforeFirst")).isEqualTo(true);
+            assertThat(invoke(logic, "getRow")).isEqualTo(0);
+            assertThat(invokeNext(logic)).isTrue();
+            assertThat(invoke(logic, "isFirst")).isEqualTo(true);
+            assertThat(invoke(logic, "getRow")).isEqualTo(1);
+            assertThat(invokeNext(logic)).isTrue();
+            assertThat(invoke(logic, "isLast")).isEqualTo(true);
+            assertThat(invoke(logic, "getRow")).isEqualTo(2);
+            assertThat(invokeNext(logic)).isFalse();
+            assertThat(invoke(logic, "isAfterLast")).isEqualTo(true);
+            assertThat(invoke(logic, "getRow")).isEqualTo(0);
+        } finally {
+            TestUtils.shutdown(ds);
+        }
+    }
+
+    @Test
+    void cursorMovesNotSupported() throws Throwable {
+        RepeatableReadResultSetProxyLogic logic = createProxyLogic(exampleResultSet());
+        assertThatThrownBy(() -> invoke(logic, "absolute", new Class<?>[]{int.class}, 1)).isInstanceOf(SQLFeatureNotSupportedException.class);
+        assertThatThrownBy(() -> invoke(logic, "previous")).isInstanceOf(SQLFeatureNotSupportedException.class);
+        assertThatThrownBy(() -> invoke(logic, "last")).isInstanceOf(SQLFeatureNotSupportedException.class);
+    }
+
+    @Test
+    void updateMethodsNotSupported() throws Throwable {
+        ResultSet resultSet = exampleResultSet();
+        RepeatableReadResultSetProxyLogic logic = createProxyLogic(resultSet);
+        assertUpdatesNotSupported(logic);
+        consumeResultSetAndCallBeforeFirst(resultSet, logic);
+        invokeNext(logic);
+        assertUpdatesNotSupported(logic);
+    }
+
+    private void assertUpdatesNotSupported(RepeatableReadResultSetProxyLogic logic) {
+        assertThatThrownBy(() -> invoke(logic, "updateInt", new Class<?>[]{int.class, int.class}, 1, 5)).isInstanceOf(SQLFeatureNotSupportedException.class);
+        assertThatThrownBy(() -> invoke(logic, "insertRow")).isInstanceOf(SQLFeatureNotSupportedException.class);
+        assertThatThrownBy(() -> invoke(logic, "deleteRow")).isInstanceOf(SQLFeatureNotSupportedException.class);
+    }
+
+    private Object invoke(RepeatableReadResultSetProxyLogic logic, String name) throws Throwable {
+        return invoke(logic, name, new Class<?>[0]);
+    }
+
+    private Object invoke(RepeatableReadResultSetProxyLogic logic, String name, Class<?>[] types, Object... args) throws Throwable {
+        return logic.invoke(null, ResultSet.class.getMethod(name, types), args.length == 0 ? null : args);
     }
 
     @Test
