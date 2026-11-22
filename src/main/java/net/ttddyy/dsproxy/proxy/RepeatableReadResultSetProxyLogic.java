@@ -206,7 +206,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             case "isBeforeFirst" -> this.resultPointer == -1 && size > 0;
             case "isAfterLast" -> this.resultPointer >= size && size > 0;
             case "isFirst" -> this.resultPointer == 0;
-            default -> this.resultPointer == size - 1; // isLast
+            default -> size > 0 && this.resultPointer == size - 1; // isLast
         };
     }
 

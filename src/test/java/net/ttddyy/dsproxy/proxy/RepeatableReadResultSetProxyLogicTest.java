@@ -74,6 +74,23 @@ class RepeatableReadResultSetProxyLogicTest {
     }
 
     @Test
+    void positionMethodsOnEmptyReplay() throws Throwable {
+        DataSource ds = TestUtils.getDataSourceWithData();
+        try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp where id = -1")) {
+            RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
+            assertThat(invokeNext(logic)).isFalse();
+            invokeBeforeFirst(logic);
+            assertThat(invoke(logic, "isLast")).isEqualTo(false);
+            assertThat(invoke(logic, "isFirst")).isEqualTo(false);
+            assertThat(invoke(logic, "isBeforeFirst")).isEqualTo(false);
+            assertThat(invoke(logic, "isAfterLast")).isEqualTo(false);
+            assertThat(invoke(logic, "getRow")).isEqualTo(0);
+        } finally {
+            TestUtils.shutdown(ds);
+        }
+    }
+
+    @Test
     void cursorMovesNotSupported() throws Throwable {
         RepeatableReadResultSetProxyLogic logic = createProxyLogic(exampleResultSet());
         assertThatThrownBy(() -> invoke(logic, "absolute", new Class<?>[]{int.class}, 1)).isInstanceOf(SQLFeatureNotSupportedException.class);
