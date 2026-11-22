@@ -222,7 +222,13 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 
 |`RepeatableReadResultSetProxyLogic.Builder`
 |adds `queries(List<QueryInfo>)` and `generatedKeys(boolean)`
+
+|`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
+|`RepeatableReadResultSetProxyLogicFactory` or `repeatableReadResultSet()` on the builder
 |===
+
+*CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
+(HSQLDB, MySQL), and does not support `getObject(int, Class)`. Use the repeatable-read logic above instead.
 
 *Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
 `afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
