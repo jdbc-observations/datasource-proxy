@@ -19,15 +19,15 @@ No logging library is needed; logs go to `System.Logger`.
 
 ==== Snapshot
 
-Snapshots are available from the {oss-snapshot-repository}[OSS Sonatype snapshot repository].
+Snapshots are available from the {oss-snapshot-repository}[Central Portal snapshot repository].
 
-To download snapshot JARs, enable the Sonatype snapshot repository:
+To download snapshot JARs, enable the Central Portal snapshot repository:
 
 ```xml
 <repositories>
   <repository>
-    <id>sonatype-snapshots-repo</id>
-    <url>https://oss.sonatype.org/content/repositories/snapshots</url>
+    <id>central-portal-snapshots</id>
+    <url>https://central.sonatype.com/repository/maven-snapshots/</url>
     <releases>
       <enabled>false</enabled>
     </releases>

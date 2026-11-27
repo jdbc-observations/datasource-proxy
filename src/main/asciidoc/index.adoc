@@ -14,7 +14,7 @@ ifdef::insert-analytics[]
 :docinfo: private-head
 endif::[]
 //
-:oss-snapshot-repository:           https://oss.sonatype.org/content/repositories/snapshots/net/ttddyy/datasource-proxy/
+:oss-snapshot-repository:           https://central.sonatype.com/repository/maven-snapshots/
 :datasource-proxy:                  https://github.com/jdbc-observations/datasource-proxy
 :datasource-proxy-examples:         https://github.com/ttddyy/datasource-proxy-examples
 
