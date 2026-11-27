@@ -78,7 +78,9 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         } else if (isCloseMethod) {
             connectionInfo.setClosed(true);
             String connId = connectionInfo.getConnectionId();
-            ConnectionProxyLogic.this.proxyConfig.getConnectionIdManager().addClosedId(connId);
+            if (connId != null) {  // a hand-built ConnectionInfo may have no id; concurrent sets reject null
+                ConnectionProxyLogic.this.proxyConfig.getConnectionIdManager().addClosedId(connId);
+            }
         }
 
         // Return a proxy when this is a call to createStatement, prepareStatement, or prepareCall.
