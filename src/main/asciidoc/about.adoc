@@ -58,6 +58,12 @@ Intercept JDBC API interactions such as obtaining a connection, creating prepare
 parameters, and executing queries.
 
 
+[[upgrading]]
+=== Upgrading from 1.x
+
+2.0 removes and changes several 1.x APIs. See the <<migration-2.0, migration guide>> for the old to new mapping.
+
+
 === Jakarta Namespace
 
 The `javax.sql.*` classes are part of the Java SE APIs, so they are not affected by the namespace change in
@@ -86,26 +92,23 @@ Params:[(id=100,name=foo),(id=200,name=bar)]
 JSON output:
 
 ```json
-{"name":"MyProxy", "connection":1, "time":1, "success":true, "type":"Statement", "batch":false, "querySize":1, "batchSize":0, "query":["CREATE TABLE users(id INT, name VARCHAR(255))"], "params":[]}
-{"name":"MyProxy", "connection":2, "time":0, "success":true, "type":"Prepared", "batch":true, "querySize":1, "batchSize":3, "query":["INSERT INTO users (id, name) VALUES (?, ?)"], "params":[["1","foo"],["2","bar"],["3","baz"]]}
+{"name":"MyProxy", "connection":"1", "time":1, "success":true, "type":"Statement", "batch":false, "querySize":1, "batchSize":0, "query":["CREATE TABLE users(id INT, name VARCHAR(255))"], "params":[]}
+{"name":"MyProxy", "connection":"2", "time":0, "success":true, "type":"Prepared", "batch":true, "querySize":1, "batchSize":3, "query":["INSERT INTO users (id, name) VALUES (?, ?)"], "params":[["1","foo"],["2","bar"],["3","baz"]]}
 ```
 
-Query metrics:
+Query metrics (`QueryCount` record, as printed by `toString()`):
 
 ```
-Name:"MyProxy", Time:6, Total:1, Success:1, Failure:0, Select:1, Insert:0, Update:0, Delete:0, Other:0
-```
-
-```json
-// JSON output
-{"name":"MyProxy", "time":10, "total":3, "success":3, "failure":0, "select":1, "insert":2, "update":0, "delete":0, "other":0}
+QueryCount[select=0, insert=1, update=0, delete=0, other=1, statement=1, prepared=1, callable=0, total=2, success=2, failure=0, time=PT0.000089833S]
 ```
 
 Method tracing:
 
+The class names are those of the proxied JDBC objects; here the driver is HSQLDB.
+
 .Output:
 ```
-[1][success][0ms][conn=1] ProxyDataSource#getConnection()
+[1][success][0ms][conn=1] JDBCDataSource#getConnection()
 [2][success][1ms][conn=1] JDBCConnection#prepareStatement("INSERT INTO users (id, name) VALUES (?, ?)")
 [3][success][0ms][conn=1] JDBCPreparedStatement#setString(2,"FOO")
 [4][success][0ms][conn=1] JDBCPreparedStatement#setInt(1,100)

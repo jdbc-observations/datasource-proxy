@@ -40,5 +40,6 @@ To download snapshot JARs, enable the Sonatype snapshot repository:
 
 === Supported Java Versions
 
-`datasource-proxy` works with Java 6 or later. +
-Java 8 (_JDBC 4.2_) works well, and support for Java 9 (_JDBC 4.3_) specific features is planned.
+`datasource-proxy` 2.0 requires Java 17 or later. +
+It is a Java module (`net.ttddyy.dsproxy`); it also works on the classpath. See <<migration-jpms, JPMS>> in the migration guide.
+For older Java versions, use 1.x.

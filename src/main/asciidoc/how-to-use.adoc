@@ -3,6 +3,7 @@
 
 `ProxyDataSourceBuilder` wraps your `javax.sql.DataSource` in a proxy `DataSource`, the entry point for all
 interceptor logic. Pass the proxy to your application as its datasource.
+Migrating from 1.x: see <<migration-datasource-proxy, DataSource proxy>> and <<migration-resultset, ResultSet>> in the migration guide.
 
 
 [[creating-proxydatasource]]
@@ -80,8 +81,8 @@ ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                              // configure more
                             .build();
 
-JdbcProxyFactory jdbcProxyFactory = new JdkJdbcProxyFactory();
-Connection proxyConnection = jdbcProxyFactory.createConnection(realConnection, proxyConfig);
+JdbcProxyFactory jdbcProxyFactory = JdbcProxyFactory.DEFAULT;
+Connection proxyConnection = jdbcProxyFactory.createConnection(realConnection, new ConnectionInfo(), proxyConfig);
 ...
 ```
 
@@ -200,9 +201,9 @@ To allow multiple reads, you can proxy the generated-keys' `ResultSet` with `Rep
 ```java
 builder
    // specify proxy factory for generated-keys' result-set
-  .autoRetrieveGeneratedKeys(false, new RepeatableReadResultSetProxyLogicFactory());
+  .autoRetrieveGeneratedKeys(false, new RepeatableReadResultSetProxyLogicFactory())
   // equivalent of above
-  //   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false);
+  //   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
   .build();
 ```
 

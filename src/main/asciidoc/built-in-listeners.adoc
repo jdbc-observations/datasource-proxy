@@ -1,6 +1,8 @@
 [[built-in-listeners]]
 == Built-in Listeners
 
+Migrating from 1.x: see <<migration-logging, logging>> and <<migration-query-counting, query counting>> in the migration guide.
+
 [[query-logging-listener]]
 === Query Logging Listener
 
@@ -398,7 +400,7 @@ Sample JDBC interaction using HSQL:
 
 .Code:
 ```java
-Connection conn = dataSource.getConnection()
+Connection conn = dataSource.getConnection();
 PreparedStatement ps = conn.prepareStatement("INSERT INTO users (id, name) VALUES (?, ?)");
 ps.setString(2, "FOO");
 ps.setInt(1, 100);
@@ -413,7 +415,7 @@ conn.close();
 
 .Output:
 ```
-[1][success][0ms][conn=1] ProxyDataSource#getConnection()
+[1][success][0ms][conn=1] JDBCDataSource#getConnection()
 [2][success][1ms][conn=1] JDBCConnection#prepareStatement("INSERT INTO users (id, name) VALUES (?, ?)")
 [3][success][0ms][conn=1] JDBCPreparedStatement#setString(2,"FOO")
 [4][success][0ms][conn=1] JDBCPreparedStatement#setInt(1,100)

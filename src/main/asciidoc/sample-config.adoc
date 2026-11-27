@@ -14,7 +14,7 @@ Install `datasource-proxy`. No logging library is needed.
 <dependency>
   <groupId>net.ttddyy</groupId>
   <artifactId>datasource-proxy</artifactId>
-  <version>[LATEST-VERSION]</version>
+  <version>[LATEST_VERSION]</version>
 </dependency>
 ```
 
@@ -70,7 +70,7 @@ public class MyController {
 
 ```sh
 > curl http://localhost:8080
-{"select":1,"insert":0,"update":0,"delete":0,"other":0,"total":1,"failure":0,"success":1,"time":6}
+{"select":1,"insert":0,"update":0,"delete":0,"other":0,"statement":1,"prepared":0,"callable":0,"total":1,"success":1,"failure":0,"time":"PT0.006S"}
 ```
 
 === More examples

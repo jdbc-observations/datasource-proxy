@@ -1,6 +1,8 @@
 [[listeners]]
 == Listeners
 
+Migrating from 1.x: see <<migration-listeners, listeners>> in the migration guide.
+
 Currently, datasource-proxy provides the following listeners:
 
 - `ProxyDataSourceListener`
