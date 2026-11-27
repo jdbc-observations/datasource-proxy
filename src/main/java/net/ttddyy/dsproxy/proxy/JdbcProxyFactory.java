@@ -19,7 +19,9 @@ import java.util.List;
  * <p>A custom factory creates the proxy object with its own mechanism and forwards every call on it to the matching
  * proxy logic: {@link DataSourceProxyLogic}, {@link ConnectionProxyLogic}, {@link StatementProxyLogic}, or the
  * {@link ResultSetProxyLogic} from {@code proxyConfig.getResultSetProxyLogicFactory()} /
- * {@code getGeneratedKeysProxyLogicFactory()}. The contract:
+ * {@code getGeneratedKeysProxyLogicFactory()}. For a {@code ResultSet}, call {@code factory.create(...)} with
+ * {@code generatedKeys = false} from {@link #createResultSet} and {@code true} from {@link #createGeneratedKeys}; the
+ * flag is what {@code ResultRowContext.isGeneratedKeys()} reports. The contract:
  * <ol>
  *   <li>Pass the proxy object itself as {@code proxy}, not the target. The logic hands it to child objects, for
  *       example as the connection {@code Statement.getConnection()} returns.</li>
