@@ -1,10 +1,13 @@
-= Migrating to 2.0
+[[migration-2.0]]
+== Migrating to 2.0
 
-== Baseline
+[[migration-baseline]]
+=== Baseline
 
 Java 17 is required; stay on 1.x for Java 6–16.
 
-== Removed integrations
+[[migration-removed-integrations]]
+=== Removed integrations
 
 The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 
@@ -15,7 +18,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 * Spring XML (`ProxyConfigSpringXmlSupport`, `ProxyConnectionAdvice`, `BeanNameProxyDataSource`,
   `DataSourceProxyNativeJdbcExtractor`): use Java config with `ProxyDataSourceBuilder`.
 
-== Listeners
+[[migration-listeners]]
+=== Listeners
 
 * `ProxyConfig.Builder.queryListener(...)` and `methodListener(...)` are replaced by
   `ProxyConfig.Builder.listener(ProxyDataSourceListener)`, which can be called repeatedly and appends.
@@ -55,7 +59,7 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   callback has a no-op default.
 * Lifecycle listeners: register with `listener(JdbcLifecycleEventListener.asListener(myLifecycle))`.
   `JdbcLifecycleEventListener.beforeQuery` / `afterQuery` now take a `QueryExecutionContext`.
-* `ProxyDataSource.addListener(...)` / `setListener(...)`: `ProxyDataSource` is removed; see <<DataSource proxy>>.
+* `ProxyDataSource.addListener(...)` / `setListener(...)`: `ProxyDataSource` is removed; see <<migration-datasource-proxy>>.
 * Built-in listeners (`DataSourceQueryCountListener`, `SlowQueryListener`, the query-logging and slow-query-logging
   listeners, `TracingMethodListener`) now implement `ProxyDataSourceListener`. Subclass hooks change accordingly:
   `SlowQueryListener.onSlowQuery(QueryExecutionContext, Duration)` (the `Duration` is the elapsed time at the check and replaces the start time in milliseconds), `getExecutionInfoKey(QueryExecutionContext)`.
@@ -85,7 +89,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 
 Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext`.
 
-== Query counting
+[[migration-query-counting]]
+=== Query counting
 
 * `QueryCountHolder.get(name)` / `getGrandTotal()` (per thread) → open a scope with `QueryCounter.start()` and read
   `scope.count(name)` / `scope.count()`. `QueryCountHolder.clear()` → close the scope.
@@ -99,7 +104,8 @@ Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.
 * Custom query classification, for example counting `WITH ...` as a select (#76) → `builder.queryTypeDetector(...)`.
 * New in 2.0: `QueryCounter` only sees DataSources built with `countQuery()`. A scope around any other DataSource counts 0.
 
-== Logging
+[[migration-logging]]
+=== Logging
 
 The per-library logging listeners are replaced by `QueryLoggingListener` and `SlowQueryLoggingListener`, which write to
 a `System.Logger`, a sink or `System.out`. `commons-logging`, `slf4j-api` and `log4j` are no longer used by the library.
@@ -197,7 +203,8 @@ Output changes:
 * A custom `SlowQueryListener.onSlowQuery`: `ctx.getElapsedTime()` is now zero; use the `Duration` argument. The logging
   listener formats a copy of the context with the elapsed time at the check.
 
-== ResultSet
+[[migration-resultset]]
+=== ResultSet
 
 `ResultSetProxyLogic` creation now receives the queries that produced the result set and whether it is the generated keys.
 The `queries` list is unmodifiable; it is empty when unknown (for example `getGeneratedKeys()` before any execution). For
@@ -243,7 +250,8 @@ position. `eachResultRow` fires only while reading from the database, not on rep
 *Repeatable read only for `INSERT ... RETURNING` (#114).* Select the logic by query text with a custom
 `ResultSetProxyLogicFactory`; see "Using a custom ResultSet proxy" in the user guide.
 
-== DataSource proxy
+[[migration-datasource-proxy]]
+=== DataSource proxy
 
 `ProxyDataSource` is removed (#61). `ProxyDataSourceBuilder.build()` returns a proxy `DataSource`, like every other
 JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
@@ -266,7 +274,8 @@ JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
 
 `build()` now requires a `DataSource` (`create(ds)` or `dataSource(ds)`) and throws `IllegalStateException` without one.
 
-== Integrations
+[[migration-integrations]]
+=== Integrations
 
 For libraries that create the proxies themselves (a custom `JdbcProxyFactory`), such as datasource-micrometer and
 spring-boot-data-source-decorator.
@@ -293,12 +302,13 @@ return createProxy(connection, logic::invoke, Connection.class);
   `ProxyDataSourceBuilder`. With 2.0 on the classpath, a condition on `ProxyDataSource` is silently false.
 * Row tracking by watching `ResultSet#next` in `afterMethod` becomes `ProxyDataSourceListener#eachResultRow`.
 
-== JPMS
+[[migration-jpms]]
+=== JPMS
 
 The jar now has a `module-info`. The module name is unchanged (`net.ttddyy.dsproxy`, previously the
 `Automatic-Module-Name`); use `requires net.ttddyy.dsproxy;`. It `requires transitive java.sql` and
 `org.jspecify`.
 
-* `net.ttddyy.dsproxy.proxy.jdk` is not exported; see <<Integrations>>.
+* `net.ttddyy.dsproxy.proxy.jdk` is not exported; see <<migration-integrations>>.
 * `ObjectArrayUtils` and `GeneratedKeysUtils` moved to the non-exported `net.ttddyy.dsproxy.internal` package, and
   `ReflectionUtils` and `ParameterKeyUtils` are removed. They were internal helpers; there is no replacement.

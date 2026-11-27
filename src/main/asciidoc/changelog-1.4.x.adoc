@@ -28,7 +28,7 @@ Thanks _wuwen (https://github.com/wuwen5)_ for this contribution!!
 
 * Added `CachedRowSetResultSetProxyLogic` to provide repeatable read on `ResultSet` using
 `javax.sql.rowset.CachedRowSet` as its underlying implementation.  +
-See details on <<repeatable-read-resultset-with-cachedrowsetresultsetproxylogic>>.
+See details on <<repeatable-read-resultset>>.
 
 
 
