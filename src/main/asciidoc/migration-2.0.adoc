@@ -286,7 +286,7 @@ JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
 | `getDataSourceName()` | `((ProxyJdbcObject) ds).getProxyConfig().getDataSourceName()`
 | `new ProxyDataSource(ds)` and its setters (`setDataSource`, `setProxyConfig`, `setDataSourceName`, `setConnectionIdManager`, `setListener`) | `ProxyDataSourceBuilder`
 | `addListener(l)` after build | register on the builder; to add one later: `((CompositeProxyDataSourceListener) ((ProxyJdbcObject) ds).getProxyConfig().getListener()).add(l)` (open connections see it)
-| `close()` | unchanged (`Closeable`, no listener callbacks)
+| `close()` | still `Closeable`, no listener callbacks; but `build()` returns `DataSource`, so code that called `close()` on a `ProxyDataSource`-typed variable now needs `((Closeable) ds).close()`
 | only `getConnection` reached listeners | every `DataSource` method reaches `beforeMethod` / `afterMethod` (`getLoginTimeout`, `getLogWriter`, `unwrap`, and `ProxyJdbcObject` methods such as `getProxyConfig()`), as for other JDBC proxies
 | `equals` / `hashCode` by identity | delegate to the target, as for other JDBC proxies
 | `unwrap(X)` / `isWrapperFor(X)` answered for `ProxyDataSource` itself | delegate to the target (`unwrap(Closeable.class)` returns the pool)
