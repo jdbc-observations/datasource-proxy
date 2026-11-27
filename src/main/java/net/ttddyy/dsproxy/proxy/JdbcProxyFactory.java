@@ -32,6 +32,9 @@ import java.util.List;
  *   <li>{@code args} may be {@code null} or an empty array for a no-arg method.</li>
  *   <li>Child objects are created through {@code proxyConfig.getJdbcProxyFactory()}, so one factory proxies the whole
  *       tree from {@code DataSource} down to {@code ResultSet}.</li>
+ *   <li>{@link DataSourceProxyLogic} treats any no-arg method named {@code close} as {@code Closeable.close()}: it
+ *       closes the target without listener callbacks. A factory that adds another interface with its own
+ *       {@code close()} to the {@code DataSource} proxy gets the same handling for it.</li>
  * </ol>
  *
  * <p>Example with Spring's {@code ProxyFactory}:
@@ -45,6 +48,9 @@ import java.util.List;
  *     return (Connection) factory.getProxy(ProxyJdbcObject.class.getClassLoader());
  * }
  * }</pre>
+ *
+ * <p>Spring AOP answers {@code equals} and {@code hashCode} itself, so they do not reach {@code logic.invoke}; the
+ * proxy compares by Spring's rules, not by the target.
  *
  * @author Tadaya Tsuyukubo
  */

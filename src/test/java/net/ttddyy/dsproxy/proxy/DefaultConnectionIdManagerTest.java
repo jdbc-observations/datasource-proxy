@@ -63,6 +63,7 @@ class DefaultConnectionIdManagerTest {
     }
 
     // Many tasks open and close ids while another thread keeps reading the open ids.
+    // Probabilistic: a pass means no race showed up in this run, not that none exists.
     static void assertConcurrentOpenCloseAndRead(ConnectionIdManager manager) throws Exception {
         int tasks = 10_000;
         Connection connection = mock(Connection.class);

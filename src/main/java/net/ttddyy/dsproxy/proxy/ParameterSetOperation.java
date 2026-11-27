@@ -8,7 +8,7 @@ import java.lang.reflect.Method;
  * Keeps a method and its arguments when a parameter-setting method is called.
  *
  * @author Tadaya Tsuyukubo
- * @see net.ttddyy.dsproxy.proxy.jdk.PreparedStatementInvocationHandler
+ * @see StatementProxyLogic
  * @since 1.2
  */
 public class ParameterSetOperation {
