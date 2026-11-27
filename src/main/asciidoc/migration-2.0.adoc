@@ -120,7 +120,7 @@ Common 1.x snippets:
 |`DataSourceQueryCounter counter = new DataSourceQueryCounter();` `countQuery(counter)`, then `counter.snapshot().select()`.
 
 |`create(ds).name("ds").listener(l).countQuery().logQueryBySlf4j().multiline().logSlowQueryBySlf4j(1, TimeUnit.SECONDS).afterQuery(...).beforeQuery(...).proxyResultSet()`
-|`create(ds).name("ds").listener(l).countQuery().logQuery(System.getLogger("q"), Level.DEBUG).queryLogFormatter(QueryLogFormatter.multiline()).logSlowQuery(Duration.ofSeconds(1), sink, enabled).afterQuery(ctx -> ...).beforeQuery(ctx -> ...).proxyResultSet().build()`
+|`create(ds).name("ds").listener(l).countQuery().logQuery(System.getLogger("q"), Level.DEBUG).queryLogFormatter(QueryLogFormatter.multiline()).logSlowQuery(Duration.ofSeconds(1), System.getLogger("q"), Level.WARN).afterQuery(ctx -> ...).beforeQuery(ctx -> ...).proxyResultSet().build()`
 |===
 
 [[migration-query-counting]]
@@ -155,6 +155,10 @@ try (QueryCounter.Scope scope = QueryCounter.start()) {
 ----
 * Custom query classification, for example counting `WITH ...` as a select (#76) → `builder.queryTypeDetector(...)`.
 * New in 2.0: `QueryCounter` only sees DataSources built with `countQuery()`. A scope around any other DataSource counts 0.
+* A scope counts only queries run on the thread that opened it, and it must be closed on that thread. To carry the scope
+  into async work, wrap the task: `QueryCounter.wrap(Runnable)`, `wrap(Callable<T>)`, `wrap(Executor)` or
+  `wrap(ExecutorService)` (the last two return an executor that wraps every submitted task). A wrapped task counts into the scope
+  that was open when it was wrapped; without a scope, `wrap` returns the task unchanged.
 
 [[migration-logging]]
 === Logging
@@ -204,18 +208,6 @@ To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logg
 
 Subclasses of the 1.x log entry creators and listeners:
 
-For example, a `DefaultQueryLogEntryCreator` subclass that upper-cases the SQL (`formatQuery`) and changes how parameters
-are written (`writeParamsEntry`) becomes:
-
-[source,java]
-----
-QueryLogFormatter formatter = QueryLogFormatter.builder()
-        .sqlFormatter(sql -> sql.toUpperCase())
-        .parameterRenderer(p -> "<" + p.value() + ">")
-        .build();
-ProxyDataSourceBuilder.create(ds).logQuery(log::debug, log::isDebugEnabled).queryLogFormatter(formatter).build();
-----
-
 [cols="2,3"]
 |===
 |1.x override |2.0 replacement
@@ -253,6 +245,18 @@ ProxyDataSourceBuilder.create(ds).logQuery(log::debug, log::isDebugEnabled).quer
 |`setWriteDataSourceName` / `setWriteConnectionId` / `setWriteIsolation`
 |`without(Field.DATASOURCE)` / `without(Field.CONNECTION)` / `fields(... Field.ISOLATION ...)`
 |===
+
+For example, a `DefaultQueryLogEntryCreator` subclass that upper-cases the SQL (`formatQuery`) and changes how parameters
+are written (`writeParamsEntry`) becomes:
+
+[source,java]
+----
+QueryLogFormatter formatter = QueryLogFormatter.builder()
+        .sqlFormatter(sql -> sql.toUpperCase())
+        .parameterRenderer(p -> "<" + p.value() + ">")
+        .build();
+ProxyDataSourceBuilder.create(ds).logQuery(log::debug, log::isDebugEnabled).queryLogFormatter(formatter).build();
+----
 
 Output changes:
 
