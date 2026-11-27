@@ -468,7 +468,7 @@ When you create a custom `ProxyDataSourceListener`, register it via `listener()`
 ```
 
 
-Also, with Java8 lambda, builder provides simple methods to inline listener definitions.
+Also, with a lambda, builder provides simple methods to inline listener definitions.
 
 - `beforeQuery()` and `afterQuery()` to register a query callback
 - `beforeMethod()` and `afterMethod()` to register a method callback

@@ -12,7 +12,7 @@ Java 17 is required; stay on 1.x for Java 6–16.
 The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 
 * Servlet / interceptor query counting (`*QueryCountLoggingServletFilter`, `*QueryCountLoggingRequestListener`,
-  `*QueryCountLoggingHandlerInterceptor`, `QueryCounterClear*`): call `QueryCounter.start()` around the request (Phase 3).
+  `*QueryCountLoggingHandlerInterceptor`, `QueryCounterClear*`): call `QueryCounter.start()` around the request.
 * The query-count logging classes are removed with them: `AbstractQueryCountLoggingServletFilter`,
   `AbstractQueryCountLoggingRequestListener`, `AbstractQueryCountLoggingHandlerInterceptor`, the `Commons*`, `SLF4J*`, `JUL*`,
   `Log4j*` and `SystemOut*` variants of `QueryCountLoggingServletFilter`, `QueryCountLoggingRequestListener` and
@@ -72,8 +72,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   `CallableStatementMethodCallbacks` and `ResultSetMethodCallbacks` interfaces is now a `default` no-op method instead of
   abstract. Existing implementations still compile; callers are unaffected.
 * `ProxyDataSource.addListener(...)` / `setListener(...)`: `ProxyDataSource` is removed; see <<migration-datasource-proxy>>.
-* Built-in listeners (`DataSourceQueryCountListener`, `SlowQueryListener`, the query-logging and slow-query-logging
-  listeners, `TracingMethodListener`) now implement `ProxyDataSourceListener`. Subclass hooks change accordingly:
+* Built-in listeners (`QueryCountListener`, `SlowQueryListener` and its subclass `SlowQueryLoggingListener`, `QueryLoggingListener`,
+  `TracingMethodListener`) implement `ProxyDataSourceListener`; `DataSourceQueryCountListener` is removed. Subclass hooks change accordingly:
   `SlowQueryListener.onSlowQuery(QueryExecutionContext, Duration)` (the `Duration` is the elapsed time at the check and replaces the start time in milliseconds), `getExecutionInfoKey(QueryExecutionContext)`.
   The query-logging classes are replaced; see the Logging section below.
 
@@ -194,7 +194,11 @@ To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logg
   `queryLogFormatter(QueryLogFormatter.json())`,
   `queryLogFormatter(QueryLogFormatter.builder().sqlFormatter(cb::format).build())`. One formatter applies to both the
   query and the slow query listener. `FormatQueryCallback` is removed.
-* `loggingFilter(f)` -> `listener(QueryLoggingListener.builder().filter(f::shouldLog)....build())`; `LoggingFilter` is removed.
+* `loggingFilter(f)` -> a `QueryLoggingListener` with a `filter(Predicate<QueryExecutionContext>)`, registered with `listener(...)`
+  INSTEAD of `logQuery...` (the builder's `queryLogFormatter` applies only to listeners it creates itself, and keeping
+  `logQuery...` as well would add a second, unfiltered logger). Set the target and the format on the listener builder:
+  `listener(QueryLoggingListener.builder().logger(System.getLogger(name), Level.DEBUG).formatter(QueryLogFormatter.multiline()).filter(ctx -> ctx.getQueries().size() > 1).build())`.
+  `LoggingFilter` is removed; its `shouldLog(ExecutionInfo, List<QueryInfo>)` becomes a `Predicate<QueryExecutionContext>` (queries via `ctx.getQueries()`).
 * `writeIsolation()` -> add `Field.ISOLATION` with `queryLogFormatter(QueryLogFormatter.builder().fields(...))`; keep
   `retrieveIsolation()`.
 * `LoggingCondition` -> implicit with `System.Logger` (`isLoggable`); an explicit `BooleanSupplier` with a sink.
