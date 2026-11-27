@@ -65,10 +65,12 @@ public interface DataSourceMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeCreateConnectionBuilder(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeCreateShardingKeyBuilder(MethodExecutionContext executionContext) {
 
     }
@@ -77,10 +79,12 @@ public interface DataSourceMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterCreateConnectionBuilder(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void afterCreateShardingKeyBuilder(MethodExecutionContext executionContext) {
 
     }

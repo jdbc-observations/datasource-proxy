@@ -32,7 +32,7 @@ import java.util.function.UnaryOperator;
  * and size fields are numbers or booleans.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 public final class QueryLogFormatter implements Function<QueryExecutionContext, String> {
 

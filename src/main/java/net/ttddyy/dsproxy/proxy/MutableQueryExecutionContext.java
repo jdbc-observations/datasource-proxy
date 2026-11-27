@@ -18,7 +18,7 @@ import java.util.Map;
  * Mutable {@link QueryExecutionContext} used by the proxy logic to populate values.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 public class MutableQueryExecutionContext implements QueryExecutionContext {
 

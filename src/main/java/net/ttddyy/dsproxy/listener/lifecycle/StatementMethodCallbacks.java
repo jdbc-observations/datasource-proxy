@@ -34,14 +34,17 @@ public interface StatementMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeEnquoteIdentifier(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeEnquoteLiteral(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeEnquoteNCharLiteral(MethodExecutionContext executionContext) {
 
     }
@@ -150,6 +153,7 @@ public interface StatementMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeIsSimpleIdentifier(MethodExecutionContext executionContext) {
 
     }
@@ -210,14 +214,17 @@ public interface StatementMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterEnquoteIdentifier(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void afterEnquoteLiteral(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void afterEnquoteNCharLiteral(MethodExecutionContext executionContext) {
 
     }
@@ -326,6 +333,7 @@ public interface StatementMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterIsSimpleIdentifier(MethodExecutionContext executionContext) {
 
     }

@@ -16,7 +16,7 @@ import java.util.Map;
  * Helpers shared by the log field writers.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 final class LogFields {
 

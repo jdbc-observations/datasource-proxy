@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
  * {@code ProxyDataSourceBuilder.queryTypeDetector(...)}. Implementations must be thread-safe.
  *
  * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 @FunctionalInterface
 public interface QueryTypeDetector {

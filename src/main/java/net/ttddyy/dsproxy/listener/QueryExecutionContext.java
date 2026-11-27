@@ -15,7 +15,7 @@ import java.util.List;
  * Read-only view of a query execution, passed to {@link ProxyDataSourceListener}.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 public interface QueryExecutionContext {
 

@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * <p>Returning {@code null} writes {@code null} in text output and JSON {@code null} in JSON output.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 @FunctionalInterface
 public interface ParameterRenderer {

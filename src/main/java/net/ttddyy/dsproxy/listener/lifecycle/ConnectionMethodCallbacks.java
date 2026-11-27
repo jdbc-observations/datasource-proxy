@@ -18,6 +18,7 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeBeginRequest(MethodExecutionContext executionContext) {
 
     }
@@ -62,6 +63,7 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeEndRequest(MethodExecutionContext executionContext) {
 
     }
@@ -170,10 +172,12 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeSetShardingKey(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void beforeSetShardingKeyIfValid(MethodExecutionContext executionContext) {
 
     }
@@ -190,6 +194,7 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterBeginRequest(MethodExecutionContext executionContext) {
 
     }
@@ -234,6 +239,7 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterEndRequest(MethodExecutionContext executionContext) {
 
     }
@@ -342,10 +348,12 @@ public interface ConnectionMethodCallbacks {
 
     }
 
+    /** @since 2.0.0 */
     default void afterSetShardingKey(MethodExecutionContext executionContext) {
 
     }
 
+    /** @since 2.0.0 */
     default void afterSetShardingKeyIfValid(MethodExecutionContext executionContext) {
 
     }

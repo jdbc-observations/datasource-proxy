@@ -14,6 +14,7 @@ import java.util.Objects;
  *
  * @author Tadaya Tsuyukubo
  * @see DataSourceQueryCounter
+ * @since 2.0.0
  */
 public final class QueryCountListener implements ProxyDataSourceListener {
 

@@ -15,7 +15,7 @@ import java.util.List;
  *
  * @author Tadaya Tsuyukubo
  * @see ProxyDataSourceListener#eachResultRow(ResultRowContext)
- * @since 2.0
+ * @since 2.0.0
  */
 public final class ResultRowContext {
 

@@ -93,7 +93,7 @@ public class ProxyConfig {
          *
          * @param listener listener
          * @return builder
-         * @since 2.0
+         * @since 2.0.0
          */
         public Builder listener(ProxyDataSourceListener listener) {
             this.listeners.add(listener);
@@ -180,7 +180,7 @@ public class ProxyConfig {
 
     /**
      * @return composite of the registered listeners
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceListener getListener() {
         return this.listener;

@@ -20,7 +20,7 @@ import java.util.function.Predicate;
  * has no result or success status, and {@link QueryLogFormatter.Field#OUT_PARAMETERS} is written empty.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  * @see SlowQueryListener
  */
 public final class SlowQueryLoggingListener extends SlowQueryListener {

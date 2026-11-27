@@ -15,7 +15,7 @@ import java.util.function.Predicate;
  * <p>Nothing is filtered or formatted when the target is disabled. Create one with {@link #builder()}.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 public final class QueryLoggingListener implements ProxyDataSourceListener {
 

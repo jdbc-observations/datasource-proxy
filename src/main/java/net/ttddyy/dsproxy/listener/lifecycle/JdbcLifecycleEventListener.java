@@ -31,7 +31,7 @@ public interface JdbcLifecycleEventListener extends WrapperMethodCallbacks, Data
      *
      * @param listener lifecycle listener
      * @return a listener to register with {@code ProxyDataSourceBuilder.listener(...)}
-     * @since 2.0
+     * @since 2.0.0
      */
     static ProxyDataSourceListener asListener(JdbcLifecycleEventListener listener) {
         return new JdbcLifecycleEventExecutionListener(listener);

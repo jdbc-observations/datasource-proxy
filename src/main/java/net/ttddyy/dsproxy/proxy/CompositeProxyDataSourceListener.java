@@ -14,7 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * An exception from a listener propagates and stops the later listeners.
  *
  * @author Tadaya Tsuyukubo
- * @since 2.0
+ * @since 2.0.0
  */
 public class CompositeProxyDataSourceListener implements ProxyDataSourceListener {
 

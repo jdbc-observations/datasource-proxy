@@ -112,7 +112,7 @@ public class ProxyDataSourceBuilder {
      * Calling any {@code logQuery*} method again replaces the earlier target.
      *
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logQuery() {
         this.queryLogging = QueryLoggingListener.builder();
@@ -125,7 +125,7 @@ public class ProxyDataSourceBuilder {
      * @param logger logger to write to
      * @param level  level to log at; nothing is formatted when the logger is not loggable at it
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logQuery(System.Logger logger, System.Logger.Level level) {
         this.queryLogging = QueryLoggingListener.builder().logger(logger, level);
@@ -138,7 +138,7 @@ public class ProxyDataSourceBuilder {
      * @param sink    receives each formatted entry
      * @param enabled checked before filtering and formatting; give a real check so disabled logging formats nothing
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logQuery(Consumer<String> sink, BooleanSupplier enabled) {
         this.queryLogging = QueryLoggingListener.builder().sink(sink, enabled);
@@ -149,7 +149,7 @@ public class ProxyDataSourceBuilder {
      * Log each executed query to {@code System.out}.
      *
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logQueryToSysOut() {
         this.queryLogging = QueryLoggingListener.builder().systemOut();
@@ -164,7 +164,7 @@ public class ProxyDataSourceBuilder {
      * @param threshold time after which a still-running query is reported; must be positive
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logSlowQuery(Duration threshold) {
         this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold);
@@ -179,7 +179,7 @@ public class ProxyDataSourceBuilder {
      * @param level     level to log at
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logSlowQuery(Duration threshold, System.Logger logger, System.Logger.Level level) {
         this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).logger(logger, level);
@@ -194,7 +194,7 @@ public class ProxyDataSourceBuilder {
      * @param enabled   checked before filtering and formatting
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logSlowQuery(Duration threshold, Consumer<String> sink, BooleanSupplier enabled) {
         this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).sink(sink, enabled);
@@ -207,7 +207,7 @@ public class ProxyDataSourceBuilder {
      * @param threshold time after which a still-running query is reported; must be positive
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder logSlowQueryToSysOut(Duration threshold) {
         this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).systemOut();
@@ -221,7 +221,7 @@ public class ProxyDataSourceBuilder {
      *
      * @param formatter formatter to use
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder queryLogFormatter(QueryLogFormatter formatter) {
         this.queryLogFormatter = Objects.requireNonNull(formatter, "formatter");
@@ -258,6 +258,7 @@ public class ProxyDataSourceBuilder {
      *
      * @param queryTypeDetector detector
      * @return builder
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder queryTypeDetector(QueryTypeDetector queryTypeDetector) {
         this.queryTypeDetector = queryTypeDetector;
@@ -575,7 +576,7 @@ public class ProxyDataSourceBuilder {
      *
      * @param callback a lambda function executed on {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}
      * @return builder
-     * @since 2.0
+     * @since 2.0.0
      */
     public ProxyDataSourceBuilder eachResultRow(final Consumer<ResultRowContext> callback) {
         this.registeredListeners.add(new ProxyDataSourceListener() {

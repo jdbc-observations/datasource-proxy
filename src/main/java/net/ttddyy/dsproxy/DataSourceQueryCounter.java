@@ -19,6 +19,7 @@ import java.util.List;
  *
  * @author Tadaya Tsuyukubo
  * @see QueryCounter
+ * @since 2.0.0
  */
 public final class DataSourceQueryCounter {
 
