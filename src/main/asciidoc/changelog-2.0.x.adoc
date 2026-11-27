@@ -1,0 +1,7 @@
+[[changelog-2.0.0-M1]]
+=== 2.0.0-M1
+
+Requires Java 17. This release introduces a unified listener model, scoped and instance query counting, logging via `System.Logger`, `eachResultRow` for result-set traversal, a `DataSource` proxy, and a `module-info` descriptor.
+This is the first milestone; the API may still change before GA.
+See <<migration-2.0>> for upgrading from 1.x.
+

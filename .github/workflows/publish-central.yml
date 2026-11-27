@@ -2,7 +2,7 @@ name: Release to Maven Central (Deploy Snapshot)
 
 on:
   push:
-    branches: [main, release]
+    branches: [main, release, release-2.x]
 
 jobs:
   release:

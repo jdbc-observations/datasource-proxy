@@ -3,6 +3,8 @@
 
 :numbered!:
 
+include::changelog-2.0.x.adoc[]
+
 include::changelog-1.11.x.adoc[]
 
 include::changelog-1.10.x.adoc[]
