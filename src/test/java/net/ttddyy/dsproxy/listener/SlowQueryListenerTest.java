@@ -4,7 +4,6 @@ import static net.ttddyy.dsproxy.QueryExecutionContextBuilder.withQueries;
 import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.TestUtils;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -124,7 +123,7 @@ public class SlowQueryListenerTest {
         this.slowListener = listener;
 
         this.jdbcDataSource = TestUtils.getDataSourceWithData();
-        ProxyDataSource pds = ProxyDataSourceBuilder.create(jdbcDataSource).listener(listener).build();
+        DataSource pds = ProxyDataSourceBuilder.create(jdbcDataSource).listener(listener).build();
 
         String funcSleep = "CREATE FUNCTION funcSleep()" +
                 " RETURNS INTEGER" +

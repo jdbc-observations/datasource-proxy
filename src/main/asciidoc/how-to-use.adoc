@@ -1,15 +1,14 @@
 [[how-to-use]]
 == How to use
 
-`ProxyDataSource` implements `javax.sql.DataSource` and serves as the entry point for all interceptor logic.
-You can directly instantiate `ProxyDataSource`, or use the `ProxyDataSourceBuilder` builder class to create it. +
-Once `ProxyDataSource` is set up, you can pass it to your application as a datasource.
+`ProxyDataSourceBuilder` wraps your `javax.sql.DataSource` in a proxy `DataSource`, the entry point for all
+interceptor logic. Pass the proxy to your application as its datasource.
 
 
 [[creating-proxydatasource]]
-=== Creating ProxyDataSource
+=== Creating the proxy DataSource
 
-`ProxyDataSourceBuilder` provides a fluent API for constructing a `ProxyDataSource` instance.
+`ProxyDataSourceBuilder` provides a fluent API for constructing the proxy `DataSource`.
 It also provides builder methods for registering built-in and custom listeners.
 
 [source,java]
@@ -24,27 +23,18 @@ DataSource dataSource =
         .afterMethod(executionContext -> {    // register a custom listener with lambda
             ...
         })
-        .build();  // returns a ProxyDataSource instance
+        .build();  // returns the proxy DataSource
 ----
 
 [[creating-a-proxied-datasource]]
-==== Creating a proxied DataSource
-Starting from datasource-proxy v1.10, the new `buildProxy()` method returns a pure `DataSource` proxy instance.
+==== The proxy DataSource
+`build()` returns a `java.lang.reflect.Proxy` (or whatever your `JdbcProxyFactory` creates) that implements
+`DataSource`, `ProxyJdbcObject` and `java.io.Closeable`:
 
-The difference between the `ProxyDataSource` returned by `build()` and the `DataSource` proxy returned by
-`buildProxy()` is as follows:
-
-* `ProxyDataSource` is a concrete implementation class.
-  This class provides method callbacks only for the `getConnection` methods.
-* The `DataSource` proxy is a pure proxy instance. It provides method callbacks for all methods.
-
-[source,java]
-----
-DataSource dataSource =
-    ProxyDataSourceBuilder.create(actualDataSource)  // pass the original datasource
-        ...
-        .buildProxy();  // returns DataSource
-----
+* Every `DataSource` method reaches `beforeMethod` / `afterMethod`.
+* `close()` closes the original datasource (or what it wraps) when it is closeable, without listener callbacks, so
+  frameworks that close beans on shutdown still close your pool.
+* `equals`, `hashCode`, `unwrap` and `isWrapperFor` delegate to the original datasource.
 
 [[retrieving-the-original-jdbc-object]]
 ==== Retrieving the original JDBC object
@@ -79,7 +69,7 @@ the type you ask for.
 ==== DriverManager and Connection Support
 
 From an instance of `java.sql.Connection`, you can create a proxy that behaves the same way as the one
-returned by `ProxyDataSource`.
+returned by the proxy `DataSource`.
 
 ```java
 // obtain a connection

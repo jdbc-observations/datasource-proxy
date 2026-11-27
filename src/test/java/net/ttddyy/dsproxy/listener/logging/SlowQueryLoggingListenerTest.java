@@ -2,7 +2,6 @@ package net.ttddyy.dsproxy.listener.logging;
 
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,7 @@ public class SlowQueryLoggingListenerTest {
     }
 
     private Connection connect(ProxyDataSourceBuilder builder) throws Exception {
-        ProxyDataSource pds = builder.build();
+        DataSource pds = builder.build();
         Connection conn = pds.getConnection();
         conn.createStatement().execute("CREATE FUNCTION funcSleep()" +
                 " RETURNS INTEGER" +

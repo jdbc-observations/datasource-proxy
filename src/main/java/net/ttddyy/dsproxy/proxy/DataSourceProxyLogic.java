@@ -7,6 +7,8 @@ import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import javax.sql.DataSource;
+import java.io.Closeable;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.sql.Connection;
 
@@ -27,6 +29,11 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
     }
 
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        // Closeable/AutoCloseable#close: forwarded to the target without listener callbacks, as in 1.x
+        if ("close".equals(method.getName()) && method.getParameterCount() == 0) {
+            close();
+            return null;
+        }
         return proceedMethodExecution(this.proxyConfig, this.dataSource, null, proxy, method, args);
     }
 
@@ -59,6 +66,20 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
         }
 
         return retVal;
+    }
+
+    private void close() throws IOException {
+        try {
+            if (this.dataSource instanceof AutoCloseable closeable) {  // Closeable extends AutoCloseable
+                closeable.close();
+            } else if (this.dataSource.isWrapperFor(Closeable.class)) {
+                this.dataSource.unwrap(Closeable.class).close();
+            } else if (this.dataSource.isWrapperFor(AutoCloseable.class)) {
+                this.dataSource.unwrap(AutoCloseable.class).close();
+            }
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
     }
 
 }

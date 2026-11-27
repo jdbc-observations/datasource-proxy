@@ -33,7 +33,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Builder for {@link net.ttddyy.dsproxy.support.ProxyDataSource}.
+ * Builder for a proxy {@link DataSource}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.3
@@ -649,44 +649,21 @@ public class ProxyDataSourceBuilder {
     /**
      * Create a proxy {@link DataSource}.
      *
-     * <p>The difference between {@link #build()} and this method is that the former returns a {@link ProxyDataSource}
-     * instance, while the latter (this method) returns a pure proxy {@link DataSource} instance.
-     * The {@link ProxyDataSource} instance is a concrete {@link DataSource} implementation that provides method
-     * callbacks only for the {@code getConnection} methods.
-     * On the other hand, the {@link DataSource} returned by this method is a pure proxy instance that triggers
-     * method callbacks on all of its methods.
+     * <p>Every {@link DataSource} method reaches the listeners' {@code beforeMethod} / {@code afterMethod}, except
+     * {@code close()}, which is forwarded to the target (or what it wraps) without callbacks.
+     * The returned object also implements {@link net.ttddyy.dsproxy.proxy.ProxyJdbcObject} and
+     * {@link java.io.Closeable}.
      *
      * @return a proxy {@link DataSource}
+     * @throws IllegalStateException if no {@link DataSource} was given
      * @see net.ttddyy.dsproxy.proxy.DataSourceProxyLogic
-     * @see ProxyDataSource
-     * @since 1.10
      */
-    public DataSource buildProxy() {
+    public DataSource build() {
+        if (this.dataSource == null) {
+            throw new IllegalStateException("dataSource is required");
+        }
         ProxyConfig proxyConfig = buildProxyConfig();
         return proxyConfig.getJdbcProxyFactory().createDataSource(this.dataSource, proxyConfig);
-    }
-
-    /**
-     * Create a {@link ProxyDataSource}.
-     *
-     * <p>The returned {@link ProxyDataSource} is a concrete {@link DataSource} implementation that provides method
-     * callbacks only for {@code getConnection} methods.
-     * <p>Starting from v1.10, the newly added {@link #buildProxy()} method returns a pure {@link DataSource} proxy
-     * that invokes method callbacks on all methods.
-     *
-     * @return a {@link ProxyDataSource}
-     * @see #buildProxy()
-     */
-    public ProxyDataSource build() {
-        ProxyConfig proxyConfig = buildProxyConfig();
-
-        // build ProxyDataSource
-        ProxyDataSource proxyDataSource = new ProxyDataSource();
-        if (this.dataSource != null) {
-            proxyDataSource.setDataSource(dataSource);
-        }
-        proxyDataSource.setProxyConfig(proxyConfig);
-        return proxyDataSource;
     }
 
     private ProxyConfig buildProxyConfig() {

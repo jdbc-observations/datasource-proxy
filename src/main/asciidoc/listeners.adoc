@@ -58,7 +58,7 @@ The number of queries and parameters depends on the type of query execution.
 
 - `Connection`, `Statement`, `PreparedStatement`, and `CallableStatement`: all methods
 - `ResultSet`: all methods when the result set proxy is enabled
-- `ProxyDataSource`: `getConnection()` method
+- `DataSource`: all methods except `close()`
 
 
 [[replace-invoking-method-and-parameters]]

@@ -19,7 +19,7 @@ Name:MyProxy, Connection:2, Time:5, Success:True, Type:Prepared, Batch:True, Que
 |===
 | Key           | Value
 
-| Name          | Name of `ProxyDataSource`
+| Name          | Name of the proxy `DataSource`
 | Connection    | Connection ID
 | Isolation     | Transaction isolation level (not in the default fields; requires `retrieveIsolation()`)
 | Time          | How long the query took to execute, in milliseconds

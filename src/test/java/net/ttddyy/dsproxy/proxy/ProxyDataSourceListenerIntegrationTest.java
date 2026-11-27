@@ -5,7 +5,6 @@ import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,8 +45,7 @@ class ProxyDataSourceListenerIntegrationTest {
         for (ProxyDataSourceListener listener : listeners) {
             builder.listener(listener);
         }
-        ProxyDataSource proxyDataSource = new ProxyDataSource(this.actualDataSource);
-        proxyDataSource.setProxyConfig(builder.build());
+        DataSource proxyDataSource = JdbcProxyFactory.DEFAULT.createDataSource(this.actualDataSource, builder.build());
         return proxyDataSource;
     }
 

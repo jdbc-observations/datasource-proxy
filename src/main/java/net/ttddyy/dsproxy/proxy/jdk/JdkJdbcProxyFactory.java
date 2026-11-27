@@ -8,6 +8,7 @@ import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
 import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
 
 import javax.sql.DataSource;
+import java.io.Closeable;
 import java.lang.reflect.Proxy;
 import java.sql.CallableStatement;
 import java.sql.Connection;
@@ -27,7 +28,7 @@ public class JdkJdbcProxyFactory implements JdbcProxyFactory {
     @Override
     public DataSource createDataSource(DataSource dataSource, ProxyConfig proxyConfig) {
         return (DataSource) Proxy.newProxyInstance(ProxyJdbcObject.class.getClassLoader(),
-                new Class[]{ProxyJdbcObject.class, DataSource.class},
+                new Class[]{ProxyJdbcObject.class, DataSource.class, Closeable.class},
                 new DataSourceInvocationHandler(dataSource, proxyConfig));
     }
 

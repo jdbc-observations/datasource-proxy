@@ -37,66 +37,76 @@ import java.lang.System.Logger.Level;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 /**
  * @author Tadaya Tsuyukubo
  */
 class ProxyDataSourceBuilderTest {
 
+    // build() needs a target; these tests only inspect the resulting config
+    private static final DataSource DS = mock(DataSource.class);
+
+    private static ProxyConfig config(DataSource ds) {
+        return ((ProxyJdbcObject) ds).getProxyConfig();
+    }
+
+
 
     private final MutableQueryExecutionContext ctx = LogFixtures.prepared();
 
     @Test
     void logQueryVariants() {
-        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery().build(), QueryLoggingListener.class);
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQuery().build(), QueryLoggingListener.class);
         assertThat(l.getFormatter().apply(ctx)).isEqualTo(QueryLogFormatter.defaults().format(ctx));
 
         List<String> out = new ArrayList<>();
-        l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(out::add, () -> true).build(), QueryLoggingListener.class);
+        l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQuery(out::add, () -> true).build(), QueryLoggingListener.class);
         l.afterQuery(ctx);
         assertThat(out).hasSize(1);
 
         RecordingSystemLogger rec = new RecordingSystemLogger("q", Level.TRACE);
-        l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(rec, Level.INFO).build(), QueryLoggingListener.class);
+        l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQuery(rec, Level.INFO).build(), QueryLoggingListener.class);
         l.afterQuery(ctx);
         assertThat(rec.messages).singleElement().asString().startsWith("INFO Name:");
 
-        getAndVerifyListener(ProxyDataSourceBuilder.create().logQueryToSysOut().build(), QueryLoggingListener.class);
+        getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQueryToSysOut().build(), QueryLoggingListener.class);
     }
 
     @Test
     void logSlowQueryVariants() {
         Duration threshold = Duration.ofSeconds(2);
-        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold).build(), SlowQueryLoggingListener.class);
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold, new RecordingSystemLogger("s", Level.TRACE), Level.WARNING).build(), SlowQueryLoggingListener.class);
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, new RecordingSystemLogger("s", Level.TRACE), Level.WARNING).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(threshold);
 
         List<String> out = new ArrayList<>();
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(threshold, out::add, () -> true).build(), SlowQueryLoggingListener.class);
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, out::add, () -> true).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQueryToSysOut(threshold).build(), SlowQueryLoggingListener.class);
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryToSysOut(threshold).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        assertThatThrownBy(() -> ProxyDataSourceBuilder.create().logSlowQuery(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ProxyDataSourceBuilder.create(DS).logSlowQuery(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void queryLogFormatterAppliesToBoth() {
         QueryLogFormatter json = QueryLogFormatter.json();
 
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().queryLogFormatter(json).logQuery().logSlowQuery(Duration.ofSeconds(1)).build();
+        DataSource ds = ProxyDataSourceBuilder.create(DS).queryLogFormatter(json).logQuery().logSlowQuery(Duration.ofSeconds(1)).build();
         assertBothUse(ds, json);
 
         // order of calls does not matter
-        ds = ProxyDataSourceBuilder.create().logQuery().logSlowQuery(Duration.ofSeconds(1)).queryLogFormatter(json).build();
+        ds = ProxyDataSourceBuilder.create(DS).logQuery().logSlowQuery(Duration.ofSeconds(1)).queryLogFormatter(json).build();
         assertBothUse(ds, json);
     }
 
-    private static void assertBothUse(ProxyDataSource ds, QueryLogFormatter expected) {
-        List<ProxyDataSourceListener> listeners = listeners(ds.getProxyConfig());
+    private static void assertBothUse(DataSource ds, QueryLogFormatter expected) {
+        List<ProxyDataSourceListener> listeners = listeners(config(ds));
         assertThat(listeners).hasSize(2);
         assertThat(((QueryLoggingListener) listeners.get(0)).getFormatter()).isSameAs(expected);
         assertThat(((SlowQueryLoggingListener) listeners.get(1)).getFormatter()).isSameAs(expected);
@@ -105,11 +115,11 @@ class ProxyDataSourceBuilderTest {
     @Test
     void secondLogCallReplacesFirst() {
         List<String> first = new ArrayList<>();
-        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create().logQuery(first::add, () -> true).logQueryToSysOut().build(), QueryLoggingListener.class);
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQuery(first::add, () -> true).logQueryToSysOut().build(), QueryLoggingListener.class);
         l.afterQuery(ctx);
         assertThat(first).isEmpty();
 
-        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create().logSlowQuery(Duration.ofSeconds(1)).logSlowQuery(Duration.ofSeconds(5)).build(), SlowQueryLoggingListener.class);
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(Duration.ofSeconds(1)).logSlowQuery(Duration.ofSeconds(5)).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(Duration.ofSeconds(5));
     }
 
@@ -119,8 +129,8 @@ class ProxyDataSourceBuilderTest {
     }
 
     @SuppressWarnings("unchecked")
-    private <T extends ProxyDataSourceListener> T getAndVerifyListener(ProxyDataSource ds, Class<T> listenerClass) {
-        List<ProxyDataSourceListener> listeners = listeners(ds.getProxyConfig());
+    private <T extends ProxyDataSourceListener> T getAndVerifyListener(DataSource ds, Class<T> listenerClass) {
+        List<ProxyDataSourceListener> listeners = listeners(config(ds));
         assertThat(listeners).hasSize(1);
 
         ProxyDataSourceListener target = listeners.get(0);
@@ -131,36 +141,38 @@ class ProxyDataSourceBuilderTest {
 
     @Test
     void jdbcProxyFactory() {
-        ProxyDataSource ds;
+        DataSource ds;
 
-        ds = ProxyDataSourceBuilder.create().build();
-        assertThat(ds.getProxyConfig().getJdbcProxyFactory()).as("Default one should be used").isSameAs(JdbcProxyFactory.DEFAULT);
+        ds = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds).getJdbcProxyFactory()).as("Default one should be used").isSameAs(JdbcProxyFactory.DEFAULT);
 
         JdbcProxyFactory proxyFactory = mock(JdbcProxyFactory.class);
-        ds = ProxyDataSourceBuilder.create().jdbcProxyFactory(proxyFactory).build();
-        assertThat(ds.getProxyConfig().getJdbcProxyFactory()).isSameAs(proxyFactory);
+        when(proxyFactory.createDataSource(any(), any()))
+                .thenAnswer(inv -> JdbcProxyFactory.DEFAULT.createDataSource(inv.getArgument(0), inv.getArgument(1)));
+        ds = ProxyDataSourceBuilder.create(DS).jdbcProxyFactory(proxyFactory).build();
+        assertThat(config(ds).getJdbcProxyFactory()).isSameAs(proxyFactory);
     }
 
     @Test
     void connectionIdManager() {
-        ProxyDataSource ds1 = ProxyDataSourceBuilder.create().build();
-        ProxyDataSource ds2 = ProxyDataSourceBuilder.create().build();
-        assertThat(ds1.getConnectionIdManager()).as("new instance should be created").isNotSameAs(ds2.getConnectionIdManager());
+        DataSource ds1 = ProxyDataSourceBuilder.create(DS).build();
+        DataSource ds2 = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds1).getConnectionIdManager()).as("new instance should be created").isNotSameAs(config(ds2).getConnectionIdManager());
 
         ConnectionIdManager connectionIdManager = mock(ConnectionIdManager.class);
-        ProxyDataSource ds = ProxyDataSourceBuilder.create().connectionIdManager(connectionIdManager).build();
-        assertThat(ds.getProxyConfig().getConnectionIdManager()).isSameAs(connectionIdManager);
+        DataSource ds = ProxyDataSourceBuilder.create(DS).connectionIdManager(connectionIdManager).build();
+        assertThat(config(ds).getConnectionIdManager()).isSameAs(connectionIdManager);
     }
 
     @Test
     void countListener() {
-        QueryCountListener listener = getAndVerifyListener(ProxyDataSourceBuilder.create().countQuery().build(), QueryCountListener.class);
+        QueryCountListener listener = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).countQuery().build(), QueryCountListener.class);
         assertThat(listener.getCounter()).isNull();
         assertThat(listener.getQueryTypeDetector().detect("select 1")).isEqualTo(QueryType.SELECT);
 
         DataSourceQueryCounter counter = new DataSourceQueryCounter();
         QueryTypeDetector detector = q -> QueryType.OTHER;
-        listener = getAndVerifyListener(ProxyDataSourceBuilder.create().countQuery(counter).queryTypeDetector(detector).build(), QueryCountListener.class);
+        listener = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).countQuery(counter).queryTypeDetector(detector).build(), QueryCountListener.class);
         assertThat(listener.getCounter()).isSameAs(counter);
         assertThat(listener.getQueryTypeDetector()).isSameAs(detector);
     }
@@ -168,11 +180,11 @@ class ProxyDataSourceBuilderTest {
     @Test
     void tracingListener() {
 
-        ProxyDataSource ds;
+        DataSource ds;
         TracingMethodListener listener;
 
         // default strategy
-        ds = ProxyDataSourceBuilder.create().traceMethods().build();
+        ds = ProxyDataSourceBuilder.create(DS).traceMethods().build();
         listener = getAndVerifyListener(ds, TracingMethodListener.class);
 
         assertThat(listener).as("default tracing listener").isNotNull();
@@ -180,7 +192,7 @@ class ProxyDataSourceBuilderTest {
         // with message consumer
         TracingMethodListener.TracingMessageConsumer consumer = mock(TracingMethodListener.TracingMessageConsumer.class);
 
-        ds = ProxyDataSourceBuilder.create().traceMethods(consumer).build();
+        ds = ProxyDataSourceBuilder.create(DS).traceMethods(consumer).build();
         listener = getAndVerifyListener(ds, TracingMethodListener.class);
         assertThat(listener.getTracingMessageConsumer()).as("tracing listener with message consumer")
                 .isNotNull()
@@ -189,14 +201,14 @@ class ProxyDataSourceBuilderTest {
         // with tracing condition
         TracingMethodListener.TracingCondition condition = mock(TracingMethodListener.TracingCondition.class);
 
-        ds = ProxyDataSourceBuilder.create().traceMethodsWhen(condition).build();
+        ds = ProxyDataSourceBuilder.create(DS).traceMethodsWhen(condition).build();
         listener = getAndVerifyListener(ds, TracingMethodListener.class);
         assertThat(listener.getTracingCondition()).as("tracing listener with tracing condition")
                 .isNotNull()
                 .isSameAs(condition);
 
         // with message consumer and tracing condition
-        ds = ProxyDataSourceBuilder.create().traceMethodsWhen(condition, consumer).build();
+        ds = ProxyDataSourceBuilder.create(DS).traceMethodsWhen(condition, consumer).build();
         listener = getAndVerifyListener(ds, TracingMethodListener.class);
         assertThat(listener.getTracingMessageConsumer()).as("tracing listener with tracing condition and message consumer")
                 .isNotNull()
@@ -209,29 +221,32 @@ class ProxyDataSourceBuilderTest {
 
     @Test
     void buildListener() {
-        ProxyDataSource ds;
+        DataSource ds;
 
         ProxyDataSourceListener listener1 = mock(ProxyDataSourceListener.class);
         ProxyDataSourceListener listener2 = mock(ProxyDataSourceListener.class);
 
         // single listener
-        ds = ProxyDataSourceBuilder.create().listener(listener1).build();
-        assertThat(listeners(ds.getProxyConfig())).containsExactly(listener1);
+        ds = ProxyDataSourceBuilder.create(DS).listener(listener1).build();
+        assertThat(listeners(config(ds))).containsExactly(listener1);
 
         // multiple listeners, in registration order
-        ds = ProxyDataSourceBuilder.create().listener(listener1).listener(listener2).build();
-        assertThat(listeners(ds.getProxyConfig())).containsExactly(listener1, listener2);
+        ds = ProxyDataSourceBuilder.create(DS).listener(listener1).listener(listener2).build();
+        assertThat(listeners(config(ds))).containsExactly(listener1, listener2);
     }
 
     @Test
     void consumerShortcutsForMethod() {
         final AtomicBoolean before = new AtomicBoolean();
         final AtomicBoolean after = new AtomicBoolean();
-        ProxyDataSource ds = ProxyDataSourceBuilder.create()
+        DataSource ds = ProxyDataSourceBuilder.create(DS)
                 .beforeMethod(ctx -> before.set(true))
                 .afterMethod(ctx -> after.set(true))
                 .build();
-        ProxyDataSourceListener listener = ds.getProxyConfig().getListener();
+        ProxyDataSourceListener listener = config(ds).getListener();
+        // getProxyConfig() on the DataSource proxy is itself a proxied call and fires both shortcuts
+        before.set(false);
+        after.set(false);
         listener.beforeMethod(null);
         assertThat(before).isTrue();
         assertThat(after).isFalse();
@@ -242,10 +257,10 @@ class ProxyDataSourceBuilderTest {
     @Test
     void consumerShortcutForEachResultRow() {
         final AtomicBoolean called = new AtomicBoolean();
-        ProxyDataSource ds = ProxyDataSourceBuilder.create()
+        DataSource ds = ProxyDataSourceBuilder.create(DS)
                 .eachResultRow(ctx -> called.set(true))
                 .build();
-        ds.getProxyConfig().getListener().eachResultRow(null);
+        config(ds).getListener().eachResultRow(null);
         assertThat(called).isTrue();
     }
 
@@ -253,11 +268,11 @@ class ProxyDataSourceBuilderTest {
     void consumerShortcutsForQuery() {
         final AtomicBoolean before = new AtomicBoolean();
         final AtomicBoolean after = new AtomicBoolean();
-        ProxyDataSource ds = ProxyDataSourceBuilder.create()
+        DataSource ds = ProxyDataSourceBuilder.create(DS)
                 .beforeQuery(ctx -> before.set(true))
                 .afterQuery(ctx -> after.set(true))
                 .build();
-        ProxyDataSourceListener listener = ds.getProxyConfig().getListener();
+        ProxyDataSourceListener listener = config(ds).getListener();
         listener.beforeQuery(null);
         assertThat(before).isTrue();
         assertThat(after).isFalse();
@@ -267,11 +282,11 @@ class ProxyDataSourceBuilderTest {
 
     @Test
     void buildJdbcLifecycleEventListener() {
-        ProxyDataSource ds;
+        DataSource ds;
 
         JdbcLifecycleEventListener listener = mock(JdbcLifecycleEventListener.class);
 
-        ds = ProxyDataSourceBuilder.create().listener(JdbcLifecycleEventListener.asListener(listener)).build();
+        ds = ProxyDataSourceBuilder.create(DS).listener(JdbcLifecycleEventListener.asListener(listener)).build();
         JdbcLifecycleEventExecutionListener executionListener = getAndVerifyListener(ds, JdbcLifecycleEventExecutionListener.class);
 
         JdbcLifecycleEventListener eventListener = executionListener.getDelegate();
@@ -281,142 +296,142 @@ class ProxyDataSourceBuilderTest {
 
     @Test
     void proxyResultSet() {
-        ProxyDataSource ds;
+        DataSource ds;
         ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
 
         // default
-        ds = ProxyDataSourceBuilder.create().build();
-        assertThat(ds.getProxyConfig().isResultSetProxyEnabled()).isFalse();
+        ds = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds).isResultSetProxyEnabled()).isFalse();
 
         // with default proxy logic factory
-        ds = ProxyDataSourceBuilder.create().proxyResultSet().build();
-        assertThat(ds.getProxyConfig().isResultSetProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getResultSetProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
+        ds = ProxyDataSourceBuilder.create(DS).proxyResultSet().build();
+        assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
+        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
 
         // with proxy factory
-        ds = ProxyDataSourceBuilder.create().proxyResultSet(factory).build();
-        assertThat(ds.getProxyConfig().isResultSetProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getResultSetProxyLogicFactory()).isSameAs(factory);
+        ds = ProxyDataSourceBuilder.create(DS).proxyResultSet(factory).build();
+        assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
+        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
-        ds = ProxyDataSourceBuilder.create().repeatableReadResultSet().build();
-        assertThat(ds.getProxyConfig().isResultSetProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getResultSetProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        ds = ProxyDataSourceBuilder.create(DS).repeatableReadResultSet().build();
+        assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
+        assertThat(config(ds).getResultSetProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
 
     }
 
     @Test
     void proxyGeneratedKeys() {
-        ProxyDataSource ds;
+        DataSource ds;
         ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
 
         // default
-        ds = ProxyDataSourceBuilder.create().build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isFalse();
+        ds = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
         // with default proxy logic factory
-        ds = ProxyDataSourceBuilder.create().proxyGeneratedKeys().build();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
+        ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys().build();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
 
         // with proxy factory
-        ds = ProxyDataSourceBuilder.create().proxyGeneratedKeys(factory).build();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys(factory).build();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
-        ds = ProxyDataSourceBuilder.create().repeatableReadGeneratedKeys().build();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        ds = ProxyDataSourceBuilder.create(DS).repeatableReadGeneratedKeys().build();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
 
     }
 
     @Test
     void autoRetrievalGeneratedKeys() {
-        ProxyDataSource ds;
+        DataSource ds;
         ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
 
         // default
-        ds = ProxyDataSourceBuilder.create().build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isFalse();
+        ds = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
         // set true
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeys(true).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isFalse();
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(true).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
         // set false
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeys(false).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isFalse();
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(false).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
 
         // with proxy factory
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeys(true, factory).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(true, factory).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
 
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeys(false, factory).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(false, factory).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeysWithRepeatableReadProxy(true).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(true).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
 
-        ds = ProxyDataSourceBuilder.create().autoRetrieveGeneratedKeysWithRepeatableReadProxy(false).build();
-        assertThat(ds.getProxyConfig().isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(ds.getProxyConfig().isAutoCloseGeneratedKeys()).isFalse();
-        assertThat(ds.getProxyConfig().isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(ds.getProxyConfig().getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(false).build();
+        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
+        assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
+        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
 
     }
 
     @Test
     void autoRetrievalGeneratedKeysForBatch() {
-        ProxyDataSource ds;
+        DataSource ds;
 
         // default
-        ds = ProxyDataSourceBuilder.create().build();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchStatement()).isFalse();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isTrue();
+        ds = ProxyDataSourceBuilder.create(DS).build();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchStatement()).isFalse();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isTrue();
 
         // set true
-        ds = ProxyDataSourceBuilder.create()
+        ds = ProxyDataSourceBuilder.create(DS)
                 .retrieveGeneratedKeysForBatch(true, true)
                 .build();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchStatement()).isTrue();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isTrue();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchStatement()).isTrue();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isTrue();
 
 
         // set false
-        ds = ProxyDataSourceBuilder.create()
+        ds = ProxyDataSourceBuilder.create(DS)
                 .retrieveGeneratedKeysForBatch(false, false)
                 .build();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchStatement()).isFalse();
-        assertThat(ds.getProxyConfig().isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isFalse();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchStatement()).isFalse();
+        assertThat(config(ds).isRetrieveGeneratedKeysForBatchPreparedOrCallable()).isFalse();
 
     }
 
     @Test
-    void buildProxy() {
+    void buildReturnsProxyCarryingConfig() {
         DataSource original = mock(DataSource.class);
-        DataSource proxy = ProxyDataSourceBuilder.create(original).buildProxy();
+        DataSource proxy = ProxyDataSourceBuilder.create(original).build();
         assertThat(proxy).isInstanceOf(ProxyJdbcObject.class);
         Object target = ((ProxyJdbcObject) proxy).getTarget();
         assertThat(target).isInstanceOf(DataSource.class).isSameAs(original);
@@ -424,12 +439,12 @@ class ProxyDataSourceBuilderTest {
 
     @Test
     void isolationRetrieval() {
-        DataSource proxy = ProxyDataSourceBuilder.create().buildProxy();
+        DataSource proxy = ProxyDataSourceBuilder.create(DS).build();
         assertThat(proxy).isInstanceOf(ProxyJdbcObject.class);
         ProxyConfig proxyConfig = ((ProxyJdbcObject) proxy).getProxyConfig();
         assertThat(proxyConfig.isRetrieveIsolationLevel()).as("Default isolation retrieval").isFalse();
 
-        proxy = ProxyDataSourceBuilder.create().retrieveIsolation().buildProxy();
+        proxy = ProxyDataSourceBuilder.create(DS).retrieveIsolation().build();
         proxyConfig = ((ProxyJdbcObject) proxy).getProxyConfig();
         assertThat(proxyConfig.isRetrieveIsolationLevel()).isTrue();
     }

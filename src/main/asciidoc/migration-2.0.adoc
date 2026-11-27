@@ -55,8 +55,7 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   callback has a no-op default.
 * Lifecycle listeners: register with `listener(JdbcLifecycleEventListener.asListener(myLifecycle))`.
   `JdbcLifecycleEventListener.beforeQuery` / `afterQuery` now take a `QueryExecutionContext`.
-* `ProxyDataSource.addListener(...)` and the deprecated `setListener(...)` take a `ProxyDataSourceListener`
-  instead of a `QueryExecutionListener`.
+* `ProxyDataSource.addListener(...)` / `setListener(...)`: `ProxyDataSource` is removed; see <<DataSource proxy>>.
 * Built-in listeners (`DataSourceQueryCountListener`, `SlowQueryListener`, the query-logging and slow-query-logging
   listeners, `TracingMethodListener`) now implement `ProxyDataSourceListener`. Subclass hooks change accordingly:
   `SlowQueryListener.onSlowQuery(QueryExecutionContext, Duration)` (the `Duration` is the elapsed time at the check and replaces the start time in milliseconds), `getExecutionInfoKey(QueryExecutionContext)`.
@@ -243,3 +242,26 @@ position. `eachResultRow` fires only while reading from the database, not on rep
 
 *Repeatable read only for `INSERT ... RETURNING` (#114).* Select the logic by query text with a custom
 `ResultSetProxyLogicFactory`; see "Using a custom ResultSet proxy" in the user guide.
+
+== DataSource proxy
+
+`ProxyDataSource` is removed (#61). `ProxyDataSourceBuilder.build()` returns a proxy `DataSource`, like every other
+JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
+
+|===
+| 1.x | 2.0
+
+| `ProxyDataSource` type / `build()` return type | `DataSource`; check `instanceof ProxyJdbcObject` to detect a proxy
+| `buildProxy()` | `build()`
+| `getDataSource()` | `((ProxyJdbcObject) ds).getTarget()` or `ds.unwrap(...)`
+| `getProxyConfig()` | `((ProxyJdbcObject) ds).getProxyConfig()`
+| `getDataSourceName()` | `((ProxyJdbcObject) ds).getProxyConfig().getDataSourceName()`
+| `new ProxyDataSource(ds)` and its setters (`setDataSource`, `setProxyConfig`, `setDataSourceName`, `setConnectionIdManager`, `setListener`) | `ProxyDataSourceBuilder`
+| `addListener(l)` after build | register on the builder; to add one later: `((CompositeProxyDataSourceListener) ((ProxyJdbcObject) ds).getProxyConfig().getListener()).add(l)` (open connections see it)
+| `close()` | unchanged (`Closeable`, no listener callbacks)
+| only `getConnection` reached listeners | every `DataSource` method reaches `beforeMethod` / `afterMethod` (`getLoginTimeout`, `getLogWriter`, `unwrap`, and `ProxyJdbcObject` methods such as `getProxyConfig()`), as for other JDBC proxies
+| `equals` / `hashCode` by identity | delegate to the target, as for other JDBC proxies
+| `unwrap(X)` / `isWrapperFor(X)` answered for `ProxyDataSource` itself | delegate to the target (`unwrap(Closeable.class)` returns the pool)
+|===
+
+`build()` now requires a `DataSource` (`create(ds)` or `dataSource(ds)`) and throws `IllegalStateException` without one.

@@ -3,7 +3,6 @@ package net.ttddyy.dsproxy;
 import net.ttddyy.dsproxy.proxy.ProxyConfig;
 import net.ttddyy.dsproxy.proxy.ResultSetProxyLogic;
 import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +48,7 @@ class ResultSetQueriesTest {
     }
 
     private final RecordingFactory factory = new RecordingFactory();
-    private ProxyDataSource ds;
+    private DataSource ds;
     private DataSource actual;
 
     @BeforeEach

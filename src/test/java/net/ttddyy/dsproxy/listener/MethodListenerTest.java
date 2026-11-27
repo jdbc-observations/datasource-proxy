@@ -1,7 +1,6 @@
 package net.ttddyy.dsproxy.listener;
 
 import net.ttddyy.dsproxy.TestUtils;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +50,7 @@ class MethodListenerTest {
             }
         };
 
-        ProxyDataSource ds = ProxyDataSourceBuilder.create(this.jdbcDataSource).listener(methodListener).build();
+        DataSource ds = ProxyDataSourceBuilder.create(this.jdbcDataSource).listener(methodListener).build();
         Connection conn = ds.getConnection();
         Statement statement = conn.createStatement();
         ResultSet rs = statement.executeQuery("select * from emp where id=1");

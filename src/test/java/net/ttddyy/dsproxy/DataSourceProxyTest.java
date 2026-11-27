@@ -4,8 +4,9 @@ import java.io.Closeable;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
-import net.ttddyy.dsproxy.support.ProxyDataSource;
+import net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener;
+import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
+import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.assertj.core.api.ThrowableAssert;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
 import javax.sql.XADataSource;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.CallableStatement;
 import java.sql.Connection;
@@ -23,7 +25,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,10 +40,10 @@ import static org.mockito.Mockito.withSettings;
  * @author Tadaya Tsuyukubo
  * @author Réda Housni Alaoui
  */
-public class ProxyDataSourceTest {
+public class DataSourceProxyTest {
 
     private DataSource originalDataSource;
-    private ProxyDataSource proxyDataSource;
+    private DataSource proxyDataSource;
     private TestListener listener;
     private CallCheckMethodListener methodListener;
 
@@ -50,14 +54,10 @@ public class ProxyDataSourceTest {
         this.listener = new TestListener();
         this.methodListener = new CallCheckMethodListener();
 
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create()
+        this.proxyDataSource = ProxyDataSourceBuilder.create(this.originalDataSource)
                 .listener(this.listener)
                 .listener(this.methodListener)
                 .build();
-
-        this.proxyDataSource = new ProxyDataSource();
-        this.proxyDataSource.setDataSource(this.originalDataSource);
-        this.proxyDataSource.setProxyConfig(proxyConfig);
     }
 
     @AfterEach
@@ -77,10 +77,10 @@ public class ProxyDataSourceTest {
     }
 
     @Test
-    void addListenerIsVisibleToAlreadyOpenConnection() throws Exception {
-        Connection conn = this.proxyDataSource.getConnection();  // opened before addListener
+    void lateListenerIsVisibleToOpenConnection() throws Exception {
+        Connection conn = this.proxyDataSource.getConnection();  // opened before the listener is added
         TestListener added = new TestListener();
-        this.proxyDataSource.addListener(added);
+        ((CompositeProxyDataSourceListener) ((ProxyJdbcObject) this.proxyDataSource).getProxyConfig().getListener()).add(added);
 
         Statement st = conn.createStatement();
         st.executeQuery("select * from emp;");
@@ -190,38 +190,38 @@ public class ProxyDataSourceTest {
 
         this.methodListener.reset();
 
-        // for now, only getConnection is supported for method execution listener
-
-        proxyDataSource.close();
+        ((Closeable) proxyDataSource).close();
         assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should NOT be called for close").isFalse();
         assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should NOT be called for close").isFalse();
 
         this.methodListener.reset();
 
         proxyDataSource.getLoginTimeout();
-        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should NOT be called for getLoginTimeout").isFalse();
-        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should NOT be called for getLoginTimeout").isFalse();
+        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should be called for getLoginTimeout").isTrue();
+        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should be called for getLoginTimeout").isTrue();
 
         this.methodListener.reset();
 
         proxyDataSource.setLoginTimeout(100);
-        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should NOT be called for setLoginTimeout").isFalse();
-        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should NOT be called for setLoginTimeout").isFalse();
+        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should be called for setLoginTimeout").isTrue();
+        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should be called for setLoginTimeout").isTrue();
 
         this.methodListener.reset();
 
         PrintWriter writer = proxyDataSource.getLogWriter();
-        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should NOT be called for getLogWriter").isFalse();
-        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should NOT be called for getLogWriter").isFalse();
+        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should be called for getLogWriter").isTrue();
+        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should be called for getLogWriter").isTrue();
+
+        this.methodListener.reset();
 
         proxyDataSource.setLogWriter(writer);
-        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should NOT be called for setLogWriter").isFalse();
-        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should NOT be called for setLogWriter").isFalse();
+        assertThat(this.methodListener.isBeforeMethodCalled()).withFailMessage("methodListener should be called for setLogWriter").isTrue();
+        assertThat(this.methodListener.isAfterMethodCalled()).withFailMessage("methodListener should be called for setLogWriter").isTrue();
     }
 
     @Test
     void connectionClose() throws Exception {
-        ConnectionIdManager connIdManager = proxyDataSource.getConnectionIdManager();
+        ConnectionIdManager connIdManager = ((ProxyJdbcObject) proxyDataSource).getProxyConfig().getConnectionIdManager();
         Connection conn = proxyDataSource.getConnection();
         Statement st = conn.createStatement();
 
@@ -267,9 +267,7 @@ public class ProxyDataSourceTest {
     void autoCloseable() throws Exception {
         // DS that implements AutoCloseable but not Closeable
         DataSource ds = mock(DataSource.class, withSettings().extraInterfaces(AutoCloseable.class));
-        ProxyDataSource proxyDS = new ProxyDataSource(ds);
-
-        proxyDS.close();
+        ((Closeable) ProxyDataSourceBuilder.create(ds).build()).close();
 
         verify((AutoCloseable) ds).close();
     }
@@ -283,7 +281,7 @@ public class ProxyDataSourceTest {
 		AutoCloseable autoCloseable = () -> closed.set(true);
 		when(ds.unwrap(AutoCloseable.class)).thenReturn(autoCloseable);
 
-		new ProxyDataSource(ds).close();
+		((Closeable) ProxyDataSourceBuilder.create(ds).build()).close();
 		assertThat(closed).isTrue();
 	}
 
@@ -296,7 +294,7 @@ public class ProxyDataSourceTest {
 		Closeable closeable = () -> closed.set(true);
 		when(ds.unwrap(Closeable.class)).thenReturn(closeable);
 
-		new ProxyDataSource(ds).close();
+		((Closeable) ProxyDataSourceBuilder.create(ds).build()).close();
 		assertThat(closed).isTrue();
 	}
 
@@ -309,7 +307,7 @@ public class ProxyDataSourceTest {
 		AutoCloseable autoCloseable = () -> closed.set(true);
 		when(ds.unwrap(AutoCloseable.class)).thenReturn(autoCloseable);
 
-		new ProxyDataSource(ds).unwrap(AutoCloseable.class).close();
+		ProxyDataSourceBuilder.create(ds).build().unwrap(AutoCloseable.class).close();
 		assertThat(closed).isTrue();
 	}
 
@@ -322,20 +320,58 @@ public class ProxyDataSourceTest {
 		Closeable closeable = () -> closed.set(true);
 		when(ds.unwrap(Closeable.class)).thenReturn(closeable);
 
-		new ProxyDataSource(ds).unwrap(Closeable.class).close();
+		ProxyDataSourceBuilder.create(ds).build().unwrap(Closeable.class).close();
 		assertThat(closed).isTrue();
 	}
 
     @Test
-    void getDataSource() {
+    void getTarget() {
         DataSource original = mock(DataSource.class);
-        ProxyDataSource proxyDataSource = new ProxyDataSource(original);
-        assertThat(proxyDataSource.getDataSource()).isSameAs(original);
+        DataSource proxy = ProxyDataSourceBuilder.create(original).build();
+        assertThat(((ProxyJdbcObject) proxy).getTarget()).isSameAs(original);
+    }
+
+    @Test
+    void buildReturnsClosableProxy() {
+        assertThat(this.proxyDataSource).isInstanceOf(ProxyJdbcObject.class).isInstanceOf(Closeable.class);
+        assertThat(((ProxyJdbcObject) this.proxyDataSource).getTarget()).isSameAs(this.originalDataSource);
+    }
+
+    @Test
+    void closeIsNoOpForPlainDataSource() {
+        DataSource ds = mock(DataSource.class);  // isWrapperFor returns false
+        DataSource proxy = ProxyDataSourceBuilder.create(ds).build();
+        assertThatCode(() -> ((Closeable) proxy).close()).doesNotThrowAnyException();
+    }
+
+    @Test
+    void closeWrapsTargetExceptionAndSkipsListeners() throws Exception {
+        DataSource ds = mock(DataSource.class, withSettings().extraInterfaces(AutoCloseable.class));
+        doThrow(new Exception("boom")).when((AutoCloseable) ds).close();
+        CallCheckMethodListener listener = new CallCheckMethodListener();
+        DataSource proxy = ProxyDataSourceBuilder.create(ds).listener(listener).build();
+
+        assertThatThrownBy(() -> ((Closeable) proxy).close())
+                .isInstanceOf(IOException.class).hasRootCauseMessage("boom");
+        assertThat(listener.isBeforeMethodCalled()).isFalse();
+        assertThat(listener.isAfterMethodCalled()).isFalse();
+    }
+
+    @Test
+    void buildWithoutDataSourceFails() {
+        assertThatThrownBy(() -> ProxyDataSourceBuilder.create().build())
+                .isInstanceOf(IllegalStateException.class).hasMessage("dataSource is required");
+    }
+
+    @Test
+    void nonConnectionMethodsReachListeners() throws Exception {
+        this.proxyDataSource.getLoginTimeout();
+        assertThat(this.methodListener.isBeforeMethodCalled()).isTrue();
+        assertThat(this.methodListener.getAfterMethodContext().getMethod().getName()).isEqualTo("getLoginTimeout");
     }
 
     @Test
     void isWrapperFor() throws Exception {
-        assertThat(this.proxyDataSource.isWrapperFor(ProxyDataSource.class)).isTrue();
         assertThat(this.proxyDataSource.isWrapperFor(JDBCDataSource.class)).isTrue();
         assertThat(this.proxyDataSource.isWrapperFor(DataSource.class)).isTrue();
 
@@ -344,14 +380,13 @@ public class ProxyDataSourceTest {
 
     @Test
     void unwrap() throws Exception {
-        assertThat(this.proxyDataSource.unwrap(ProxyDataSource.class)).isSameAs(this.proxyDataSource);
         assertThat(this.proxyDataSource.unwrap(JDBCDataSource.class)).isSameAs(this.originalDataSource);
-        assertThat(this.proxyDataSource.unwrap(DataSource.class)).isSameAs(this.proxyDataSource);
+        assertThat(this.proxyDataSource.unwrap(DataSource.class)).isSameAs(this.originalDataSource);  // delegates to the target
 
         assertThatThrownBy(new ThrowableAssert.ThrowingCallable() {
             @Override
             public void call() throws Throwable {
-                ProxyDataSourceTest.this.proxyDataSource.unwrap(XADataSource.class);
+                DataSourceProxyTest.this.proxyDataSource.unwrap(XADataSource.class);
             }
         }).isInstanceOf(SQLException.class);
     }
