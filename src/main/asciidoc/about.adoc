@@ -18,7 +18,7 @@ Query and Parameter Logging::
 +
 You can log executed database queries and parameters through `System.Logger` (no logging library is required;
 frameworks with a `System.Logger` backend such as SLF4J or Log4j 2 work), to `System.out`, or to your own sink.
-`QueryCount` is a record, so you can serialize it yourself (for example with Jackson).
+The output can be formatted as JSON.
 
 
 Slow Query Detection and Logging::
