@@ -27,6 +27,7 @@ public class JdkJdbcProxyFactory implements JdbcProxyFactory {
 
     @Override
     public DataSource createDataSource(DataSource dataSource, ProxyConfig proxyConfig) {
+        // DataSource has no close(); Closeable lets Spring's shutdown and try-with-resources close the pool (see DataSourceProxyLogic)
         return (DataSource) Proxy.newProxyInstance(ProxyJdbcObject.class.getClassLoader(),
                 new Class[]{ProxyJdbcObject.class, DataSource.class, Closeable.class},
                 new DataSourceInvocationHandler(dataSource, proxyConfig));

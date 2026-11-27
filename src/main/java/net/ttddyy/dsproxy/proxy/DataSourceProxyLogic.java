@@ -19,6 +19,13 @@ import java.sql.Connection;
  * connection proxy made by {@code proxyConfig.getJdbcProxyFactory()}; {@code close()} closes the target (or what it
  * wraps) without listener callbacks.
  *
+ * <p>Why the {@code DataSource} proxy implements {@link java.io.Closeable}: {@code close()} on {@code Connection},
+ * {@code Statement} and {@code ResultSet} is part of the JDBC interface, but {@link DataSource} has no {@code close()}
+ * at all. The proxy adds one by implementing {@code Closeable}, so that Spring's shutdown and try-with-resources can
+ * close the pool behind it. Because the target may not be closeable itself, {@code close()} closes the target if it
+ * is {@code Closeable} / {@code AutoCloseable}, otherwise what it wraps ({@code isWrapperFor} + {@code unwrap}), and
+ * otherwise does nothing.
+ *
  * @author Tadaya Tsuyukubo
  * @since 1.2
  */
