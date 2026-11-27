@@ -5,6 +5,7 @@ import net.ttddyy.dsproxy.ConnectionIdManager;
 import java.sql.Connection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -17,29 +18,25 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class DefaultConnectionIdManager implements ConnectionIdManager {
 
-    private AtomicLong idCounter = new AtomicLong(0);
+    private final AtomicLong idCounter = new AtomicLong(0);
 
-    private Set<String> openIds = new HashSet<String>();
+    private final Set<String> openIds = ConcurrentHashMap.newKeySet();
 
     @Override
     public String getId(Connection connection) {
         String id = String.valueOf(this.idCounter.incrementAndGet());
-        synchronized (this) {
-            this.openIds.add(id);
-        }
+        this.openIds.add(id);
         return id;
     }
 
     @Override
     public void addClosedId(String closedId) {
-        synchronized (this) {
-            this.openIds.remove(closedId);
-        }
+        this.openIds.remove(closedId);
     }
 
     @Override
     public Set<String> getOpenConnectionIds() {
-        return new HashSet<String>(this.openIds);
+        return new HashSet<>(this.openIds);
     }
 
 }

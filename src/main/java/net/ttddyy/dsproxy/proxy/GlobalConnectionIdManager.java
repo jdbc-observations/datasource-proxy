@@ -4,8 +4,8 @@ import net.ttddyy.dsproxy.ConnectionIdManager;
 
 import java.sql.Connection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -19,7 +19,7 @@ public class GlobalConnectionIdManager implements ConnectionIdManager {
 
     private static AtomicLong ID_COUNTER = new AtomicLong(0);
 
-    private Set<String> openIds = Collections.synchronizedSet(new HashSet<String>());
+    private final Set<String> openIds = ConcurrentHashMap.newKeySet();
 
     /**
      * Reset internal id counter.

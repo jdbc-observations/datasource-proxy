@@ -53,4 +53,9 @@ class GlobalConnectionIdManagerTest {
         assertThat(idManager.getOpenConnectionIds()).isEmpty();
     }
 
+    @Test
+    void concurrentOpenCloseAndRead() throws Exception {
+        DefaultConnectionIdManagerTest.assertConcurrentOpenCloseAndRead(new GlobalConnectionIdManager());
+    }
+
 }
