@@ -31,7 +31,14 @@ import static net.ttddyy.dsproxy.proxy.StatementMethodNames.GET_RESULTSET_METHOD
 import static net.ttddyy.dsproxy.proxy.StatementMethodNames.METHODS_TO_RETURN_RESULTSET;
 
 /**
- * Shared proxy logic for {@link Statement}, {@link PreparedStatement} and {@link CallableStatement} invocation.
+ * Proxy logic for {@link Statement}, {@link PreparedStatement} and {@link CallableStatement}: part of the extension
+ * point (see {@link JdbcProxyFactory}).
+ *
+ * <p>Create one per proxy with {@link Builder}: {@code statement(target, StatementType)}, {@code query(sql)} for
+ * prepared and callable statements, {@code connectionInfo}, {@code proxyConnection} (the proxy the statement's
+ * {@code getConnection()} returns), {@code proxyConfig} and {@code generateKey}. It fires {@code beforeQuery} /
+ * {@code afterQuery} around executions and proxies returned {@code ResultSet}s through
+ * {@code proxyConfig.getJdbcProxyFactory()}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.2
@@ -119,7 +126,17 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     private List<QueryInfo> lastQueries = List.of();
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
 
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    /**
+     * Handles one call on the proxy {@code Statement}. A {@link JdbcProxyFactory} forwards every call here, for example by
+     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     *
+     * @param proxy the proxy object the call was made on (not the target)
+     * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
+     * @param args the call's arguments; {@code null} or empty for a no-arg method
+     * @return the value to return from the proxy
+     * @throws Throwable what the target or a listener threw
+     */
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return proceedMethodExecution(this.proxyConfig, this.statement, this.connectionInfo, proxy, method, args);
     }
 

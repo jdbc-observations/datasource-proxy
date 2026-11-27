@@ -11,7 +11,11 @@ import java.sql.ResultSet;
 import java.util.List;
 
 /**
- * Simply delegates method calls to the actual {@link ResultSet}.
+ * Default {@link ResultSetProxyLogic}: delegates every call to the actual {@link ResultSet} and fires
+ * {@code eachResultRow} for each row read. Part of the extension point (see {@link JdbcProxyFactory}).
+ *
+ * <p>Usually created by {@link ResultSetProxyLogicFactory#DEFAULT}; the constructor takes the same arguments as
+ * {@link ResultSetProxyLogicFactory#create}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
@@ -34,7 +38,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     }
 
     @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
         // checks the method as called, not a beforeMethod replacement (intentional)
         if ("next".equals(method.getName()) && Boolean.TRUE.equals(result)) {

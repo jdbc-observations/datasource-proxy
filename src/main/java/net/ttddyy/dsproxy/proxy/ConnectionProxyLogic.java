@@ -14,7 +14,10 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 
 /**
- * Proxy Logic implementation for {@link Connection} methods.
+ * Proxy logic for {@link Connection}: part of the extension point (see {@link JdbcProxyFactory}).
+ *
+ * <p>Create one per proxy with {@link #ConnectionProxyLogic(Connection, ConnectionInfo, ProxyConfig)}. Statements it
+ * creates are proxied through {@code proxyConfig.getJdbcProxyFactory()}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.2
@@ -31,7 +34,17 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         this.proxyConfig = proxyConfig;
     }
 
-    public Object invoke(Object proxyConnection, Method method, Object[] args) throws Throwable {
+    /**
+     * Handles one call on the proxy {@code Connection}. A {@link JdbcProxyFactory} forwards every call here, for example by
+     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     *
+     * @param proxyConnection the proxy object the call was made on (not the target)
+     * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
+     * @param args the call's arguments; {@code null} or empty for a no-arg method
+     * @return the value to return from the proxy
+     * @throws Throwable what the target or a listener threw
+     */
+    public @Nullable Object invoke(Object proxyConnection, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return proceedMethodExecution(this.proxyConfig, this.connection, this.connectionInfo, proxyConnection, method, args);
     }
 

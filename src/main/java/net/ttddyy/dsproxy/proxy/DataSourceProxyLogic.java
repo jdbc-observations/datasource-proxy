@@ -13,7 +13,11 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 
 /**
- * Proxy logic implementation for {@link DataSource} methods.
+ * Proxy logic for {@link DataSource}: part of the extension point (see {@link JdbcProxyFactory}).
+ *
+ * <p>Create one per proxy with {@link #DataSourceProxyLogic(DataSource, ProxyConfig)}. {@code getConnection} returns a
+ * connection proxy made by {@code proxyConfig.getJdbcProxyFactory()}; {@code close()} closes the target (or what it
+ * wraps) without listener callbacks.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.2
@@ -28,7 +32,17 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
         this.proxyConfig = proxyConfig;
     }
 
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    /**
+     * Handles one call on the proxy {@code DataSource}. A {@link JdbcProxyFactory} forwards every call here, for example by
+     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     *
+     * @param proxy the proxy object the call was made on (not the target)
+     * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
+     * @param args the call's arguments; {@code null} or empty for a no-arg method
+     * @return the value to return from the proxy
+     * @throws Throwable what the target or a listener threw
+     */
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         // Closeable/AutoCloseable#close: forwarded to the target without listener callbacks, as in 1.x
         if ("close".equals(method.getName()) && method.getParameterCount() == 0) {
             close();

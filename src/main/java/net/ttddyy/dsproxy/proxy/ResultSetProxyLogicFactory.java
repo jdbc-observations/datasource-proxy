@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
+import org.jspecify.annotations.Nullable;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
 
@@ -7,7 +8,9 @@ import java.sql.ResultSet;
 import java.util.List;
 
 /**
- * Factory for creating {@link ResultSetProxyLogic}.
+ * Factory for creating {@link ResultSetProxyLogic}. A {@link JdbcProxyFactory} gets the configured one from
+ * {@code proxyConfig.getResultSetProxyLogicFactory()} (or {@code getGeneratedKeysProxyLogicFactory()}) and forwards
+ * calls on its {@code ResultSet} proxy to {@code factory.create(...)::invoke}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3

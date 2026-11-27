@@ -13,7 +13,36 @@ import java.sql.Statement;
 import java.util.List;
 
 /**
- * Factory interface for creating proxies with invocation handlers used by datasource-proxy.
+ * Creates the proxies for JDBC objects: the extension point for plugging in another proxy mechanism (Spring
+ * {@code ProxyFactory}, ByteBuddy, ...). {@link #DEFAULT} uses {@link java.lang.reflect.Proxy}.
+ *
+ * <p>A custom factory creates the proxy object with its own mechanism and forwards every call on it to the matching
+ * proxy logic: {@link DataSourceProxyLogic}, {@link ConnectionProxyLogic}, {@link StatementProxyLogic}, or the
+ * {@link ResultSetProxyLogic} from {@code proxyConfig.getResultSetProxyLogicFactory()} /
+ * {@code getGeneratedKeysProxyLogicFactory()}. The contract:
+ * <ol>
+ *   <li>Pass the proxy object itself as {@code proxy}, not the target. The logic hands it to child objects, for
+ *       example as the connection {@code Statement.getConnection()} returns.</li>
+ *   <li>Pass a {@link java.lang.reflect.Method} that can be invoked on the real JDBC object, normally the
+ *       {@code java.sql} / {@code javax.sql} interface method; the logic calls {@code method.invoke(target, args)}.</li>
+ *   <li>Make the proxy implement {@link ProxyJdbcObject} as well as the JDBC interface. The {@code DataSource} proxy
+ *       also implements {@link java.io.Closeable}.</li>
+ *   <li>{@code args} may be {@code null} or an empty array for a no-arg method.</li>
+ *   <li>Child objects are created through {@code proxyConfig.getJdbcProxyFactory()}, so one factory proxies the whole
+ *       tree from {@code DataSource} down to {@code ResultSet}.</li>
+ * </ol>
+ *
+ * <p>Example with Spring's {@code ProxyFactory}:
+ * <pre>{@code
+ * public Connection createConnection(Connection connection, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+ *     ConnectionProxyLogic logic = new ConnectionProxyLogic(connection, connectionInfo, proxyConfig);
+ *     ProxyFactory factory = new ProxyFactory(ProxyJdbcObject.class, Connection.class);
+ *     factory.setTarget(connection);
+ *     factory.addAdvice((MethodInterceptor) invocation -> logic.invoke(
+ *             ((ProxyMethodInvocation) invocation).getProxy(), invocation.getMethod(), invocation.getArguments()));
+ *     return (Connection) factory.getProxy(ProxyJdbcObject.class.getClassLoader());
+ * }
+ * }</pre>
  *
  * @author Tadaya Tsuyukubo
  */

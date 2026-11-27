@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Parent class for all proxy logic.
+ * Parent class of the built-in proxy logic classes: runs {@code beforeMethod} / {@code afterMethod} around each call
+ * and answers the {@link ProxyJdbcObject} and {@link java.sql.Wrapper} methods. Integrations use the concrete logic
+ * classes through {@link JdbcProxyFactory}; subclassing this class is not needed for that.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.10

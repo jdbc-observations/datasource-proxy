@@ -3,15 +3,11 @@ package net.ttddyy.dsproxy.proxy;
 /**
  * Provide a method to unwrap the original jdbc object from proxy object.
  *
- * <p>Proxy object created by {@link JdbcProxyFactory} implements this interface.
+ * <p>Every proxy a {@link JdbcProxyFactory} creates implements this interface besides its JDBC interface. The proxy
+ * logic classes answer its methods, so a factory only has to add it to the proxied interfaces.
  *
  * @author Tadaya Tsuyukubo
  * @see JdbcProxyFactory
- * @see net.ttddyy.dsproxy.proxy.jdk.ConnectionInvocationHandler
- * @see net.ttddyy.dsproxy.proxy.jdk.StatementInvocationHandler
- * @see net.ttddyy.dsproxy.proxy.jdk.PreparedStatementInvocationHandler
- * @see net.ttddyy.dsproxy.proxy.jdk.CallableStatementInvocationHandler
- * @see net.ttddyy.dsproxy.proxy.jdk.ResultSetInvocationHandler
  */
 public interface ProxyJdbcObject {
 

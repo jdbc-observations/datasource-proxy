@@ -23,11 +23,13 @@ import static java.lang.Boolean.TRUE;
 import static java.lang.String.format;
 
 /**
- * Allows {@link java.sql.ResultSet} to be consumed more than once.
+ * {@link ResultSetProxyLogic} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
+ * reads. Part of the extension point (see {@link JdbcProxyFactory}).
+ *
+ * <p>Usually created by {@link RepeatableReadResultSetProxyLogicFactory}; otherwise use {@link Builder}.
  *
  * @author Liam Williams
  * @author Réda Housni Alaoui
- * @see net.ttddyy.dsproxy.proxy.jdk.ResultSetInvocationHandler
  * @since 1.4
  */
 public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport implements ResultSetProxyLogic {
@@ -128,7 +130,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     }
 
     @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         boolean consumedBefore = this.resultSetConsumed;
         Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
         // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)

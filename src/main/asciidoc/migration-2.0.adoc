@@ -265,3 +265,30 @@ JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
 |===
 
 `build()` now requires a `DataSource` (`create(ds)` or `dataSource(ds)`) and throws `IllegalStateException` without one.
+
+== Integrations
+
+For libraries that create the proxies themselves (a custom `JdbcProxyFactory`), such as datasource-micrometer and
+spring-boot-data-source-decorator.
+
+* The `net.ttddyy.dsproxy.proxy.jdk` handlers (`ConnectionInvocationHandler`, `StatementInvocationHandler`, ...) are not
+  exported from the module. Use the matching proxy logic (`DataSourceProxyLogic`, `ConnectionProxyLogic`,
+  `StatementProxyLogic.Builder`, `ResultSetProxyLogicFactory.create(...)`) and forward calls to its `invoke` method.
+  The contract is in the `JdbcProxyFactory` Javadoc.
++
+[source,java]
+----
+// 1.x
+ConnectionInvocationHandler handler = new ConnectionInvocationHandler(connection, connectionInfo, proxyConfig);
+return createProxy(connection, handler, Connection.class);
+
+// 2.0
+ConnectionProxyLogic logic = new ConnectionProxyLogic(connection, connectionInfo, proxyConfig);
+return createProxy(connection, logic::invoke, Connection.class);
+----
+* A custom `createDataSource` must add `java.io.Closeable` to the proxied interfaces, so `close()` on the proxy
+  reaches the pool.
+* Checks for `ProxyDataSource` (`instanceof`, Spring's `@ConditionalOnClass(ProxyDataSource.class)`, as in
+  spring-boot-data-source-decorator's `DataSourceProxyConfiguration`) must change to `ProxyJdbcObject` /
+  `ProxyDataSourceBuilder`. With 2.0 on the classpath, a condition on `ProxyDataSource` is silently false.
+* Row tracking by watching `ResultSet#next` in `afterMethod` becomes `ProxyDataSourceListener#eachResultRow`.
