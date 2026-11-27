@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy.internal;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;

@@ -136,6 +136,18 @@
         <configuration>
           <release>17</release>
         </configuration>
+        <executions>
+          <execution>
+            <id>default-testCompile</id>
+            <configuration>
+              <!-- tests are patched into the module; HSQLDB's JDBCDataSource implements javax.naming.Referenceable -->
+              <compilerArgs>
+                <arg>--add-modules=java.naming</arg>
+                <arg>--add-reads=net.ttddyy.dsproxy=java.naming</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
 
       <plugin>
@@ -180,13 +192,6 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
         <version>3.3.0</version>
-        <configuration>
-          <archive>
-            <manifestEntries>
-              <Automatic-Module-Name>net.ttddyy.dsproxy</Automatic-Module-Name>
-            </manifestEntries>
-          </archive>
-        </configuration>
       </plugin>
 
       <plugin>

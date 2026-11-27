@@ -292,3 +292,13 @@ return createProxy(connection, logic::invoke, Connection.class);
   spring-boot-data-source-decorator's `DataSourceProxyConfiguration`) must change to `ProxyJdbcObject` /
   `ProxyDataSourceBuilder`. With 2.0 on the classpath, a condition on `ProxyDataSource` is silently false.
 * Row tracking by watching `ResultSet#next` in `afterMethod` becomes `ProxyDataSourceListener#eachResultRow`.
+
+== JPMS
+
+The jar now has a `module-info`. The module name is unchanged (`net.ttddyy.dsproxy`, previously the
+`Automatic-Module-Name`); use `requires net.ttddyy.dsproxy;`. It `requires transitive java.sql` and
+`org.jspecify`.
+
+* `net.ttddyy.dsproxy.proxy.jdk` is not exported; see <<Integrations>>.
+* `ObjectArrayUtils` and `GeneratedKeysUtils` moved to the non-exported `net.ttddyy.dsproxy.internal` package, and
+  `ReflectionUtils` and `ParameterKeyUtils` are removed. They were internal helpers; there is no replacement.

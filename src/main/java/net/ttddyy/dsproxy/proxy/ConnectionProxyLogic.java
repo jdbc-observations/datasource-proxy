@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.internal.ObjectArrayUtils;
+import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;

@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy.internal;
 
 import java.lang.reflect.Method;
 import java.sql.Connection;
@@ -9,7 +9,11 @@ import java.util.Set;
  * @author Tadaya Tsuyukubo
  * @since 1.4.6
  */
-public class GeneratedKeysUtils {
+public final class GeneratedKeysUtils {
+
+    private GeneratedKeysUtils() {
+    }
+
 
     private static final Set<String> METHOD_NAMES_TO_CHECK = Set.of(
             "prepareStatement", "execute", "executeUpdate", "executeLargeUpdate",

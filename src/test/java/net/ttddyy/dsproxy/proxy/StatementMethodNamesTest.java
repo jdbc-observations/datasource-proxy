@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import net.ttddyy.dsproxy.listener.lifecycle.JdbcLifecycleEventListenerUtils;
 import org.junit.jupiter.api.Test;
 
