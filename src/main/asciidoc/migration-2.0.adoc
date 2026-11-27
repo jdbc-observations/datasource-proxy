@@ -13,7 +13,13 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 
 * Servlet / interceptor query counting (`*QueryCountLoggingServletFilter`, `*QueryCountLoggingRequestListener`,
   `*QueryCountLoggingHandlerInterceptor`, `QueryCounterClear*`): call `QueryCounter.start()` around the request (Phase 3).
-* Taglib (`<dsp:metrics/>`): no replacement.
+* The query-count logging classes are removed with them: `AbstractQueryCountLoggingServletFilter`,
+  `AbstractQueryCountLoggingRequestListener`, `AbstractQueryCountLoggingHandlerInterceptor`, the `Commons*`, `SLF4J*`, `JUL*`,
+  `Log4j*` and `SystemOut*` variants of `QueryCountLoggingServletFilter`, `QueryCountLoggingRequestListener` and
+  `QueryCountLoggingHandlerInterceptor`, `QueryCounterClearFilter`, `QueryCounterClearServletRequestListener`,
+  `QueryCounterClearHandlerInterceptor`, `QueryCountLoggerBuilder`, `QueryCountLogEntryCreator` and
+  `DefaultQueryCountLogEntryCreator`. Log `QueryCount` from a `QueryCounter` scope yourself.
+* Taglib (`<dsp:metrics/>`, `MetricsTag`): no replacement.
 * JNDI (`ProxyDataSourceObjectFactory`): construct the datasource with `ProxyDataSourceBuilder`.
 * Spring XML (`ProxyConfigSpringXmlSupport`, `ProxyConnectionAdvice`, `BeanNameProxyDataSource`,
   `DataSourceProxyNativeJdbcExtractor`): use Java config with `ProxyDataSourceBuilder`.
@@ -36,13 +42,13 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   reported as `Duration`. `TracingMethodListener` prints milliseconds.
 * `NativeJdbcExtractUtils` is now a `final` class with a private constructor; call its static methods directly.
 * `SlowQueryListener.setThreshold(long)` + `setThresholdTimeUnit(TimeUnit)` -> `setThreshold(Duration)`; `getThreshold()`
-  returns `Duration`; `getThresholdTimeUnit()` is removed. The threshold must be positive: `0` (which in 1.x reported every
+  returns `Duration`; `getThresholdTimeUnit()` and the protected `threshold` (`long`) and `thresholdTimeUnit` fields are removed (`threshold` is now a
+  nullable `Duration`). The threshold must be positive: `0` (which in 1.x reported every
   query as slow) and negative values are rejected with `IllegalArgumentException`, and using the listener without a
   threshold throws `IllegalStateException`.
-  The `ProxyDataSourceBuilder.logSlowQueryBy*(0, unit)` methods accept the value but `build()` throws
-  `IllegalArgumentException`.
 * `SlowQueryListener.RunningQueryContext` (for subclasses): the constructor is now `(QueryExecutionContext, long startNanos)`;
-  the `startTimeInMills` and `stopwatch` fields are replaced by `startNanos`, and its fields are `final`.
+  the `startTimeInMills` and `stopwatch` fields are replaced by `startNanos`, `executionInfo` / `queryInfoList` are replaced
+  by `queryExecutionContext`, and its fields are `final`.
 * datasource-proxy now depends on `org.jspecify:jspecify` and every package is `@NullMarked`. Values that can be null are
   marked `@Nullable` (for example `QueryExecutionContext.getThrowable()`, `getCustomValue(...)`). Kotlin callers see
   these as nullable types instead of platform types, and NullAway or similar checkers will flag unchecked uses.
@@ -59,6 +65,12 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   callback has a no-op default.
 * Lifecycle listeners: register with `listener(JdbcLifecycleEventListener.asListener(myLifecycle))`.
   `JdbcLifecycleEventListener.beforeQuery` / `afterQuery` now take a `QueryExecutionContext`.
+  `JdbcLifecycleEventExecutionListener` (the adapter behind `asListener`) now implements `ProxyDataSourceListener` instead of
+  `MethodExecutionListener` and `QueryExecutionListener`; its query callbacks take a `QueryExecutionContext`.
+* Every callback of `JdbcLifecycleEventListener` and of the `WrapperMethodCallbacks`, `DataSourceMethodCallbacks`,
+  `ConnectionMethodCallbacks`, `StatementMethodCallbacks`, `PreparedStatementMethodCallbacks`,
+  `CallableStatementMethodCallbacks` and `ResultSetMethodCallbacks` interfaces is now a `default` no-op method instead of
+  abstract. Existing implementations still compile; callers are unaffected.
 * `ProxyDataSource.addListener(...)` / `setListener(...)`: `ProxyDataSource` is removed; see <<migration-datasource-proxy>>.
 * Built-in listeners (`DataSourceQueryCountListener`, `SlowQueryListener`, the query-logging and slow-query-logging
   listeners, `TracingMethodListener`) now implement `ProxyDataSourceListener`. Subclass hooks change accordingly:
@@ -99,8 +111,10 @@ Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.
 * `countQuery(QueryCountStrategy)`, `QueryCountStrategy`, `ThreadQueryCountHolder`, `SingleQueryCountHolder` and
   `DataSourceQueryCountListener` are removed. Use `countQuery()` or `countQuery(DataSourceQueryCounter)`; the builder adds
   `QueryCountListener`.
-* `QueryCount` is now an immutable record: `getSelect()` → `select()` and so on; the `setX` / `incrementX` methods are
-  gone. `getTime()` (`long` milliseconds) → `time()` (`Duration`).
+* `QueryCount` is now an immutable record: `getSelect()` → `select()` and so on (`getInsert`, `getUpdate`, `getDelete`,
+  `getOther`, `getCallable`, `getStatement`, `getPrepared`, `getSuccess`, `getFailure`, `getTotal`); the `setX` /
+  `incrementX` methods (`setSelect`, `incrementSelect`, `increment(QueryType)`, `increment(StatementType)`, ...) are
+  gone, and the public constructor takes all values. `getTime()` (`long` milliseconds) → `time()` (`Duration`).
 * Custom query classification, for example counting `WITH ...` as a select (#76) → `builder.queryTypeDetector(...)`.
 * New in 2.0: `QueryCounter` only sees DataSources built with `countQuery()`. A scope around any other DataSource counts 0.
 
@@ -127,9 +141,9 @@ To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logg
 
 `ProxyDataSourceBuilder`:
 
-* `logQueryBy{Commons,Slf4j,JUL,Log4j}(level?, name?)` -> `logQuery(System.getLogger(name), level)` with the JDK bridge, or
+* `logQueryByCommons`, `logQueryBySlf4j`, `logQueryByJUL`, `logQueryByLog4j` (`(level?, name?)`) -> `logQuery(System.getLogger(name), level)` with the JDK bridge, or
   `logQuery(log::debug, log::isDebugEnabled)`. `logQueryToSysOut()` is unchanged.
-* `logSlowQueryBy*(long, TimeUnit, ...)` -> `logSlowQuery(Duration, ...)`, `logSlowQuery(Duration, System.Logger, Level)` or
+* `logSlowQueryByCommons`, `logSlowQueryBySlf4j`, `logSlowQueryByJUL`, `logSlowQueryByLog4j` (`(long, TimeUnit, ...)`) -> `logSlowQuery(Duration, ...)`, `logSlowQuery(Duration, System.Logger, Level)` or
   `logSlowQuery(Duration, Consumer<String>, BooleanSupplier)`; `logSlowQueryToSysOut(long, TimeUnit)` ->
   `logSlowQueryToSysOut(Duration)`. A zero or negative threshold now fails at the call.
 * Using two logging libraries at once -> one `logQuery...` call plus `listener(QueryLoggingListener.builder()...build())`.
@@ -144,8 +158,8 @@ To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logg
 * `LoggingCondition` -> implicit with `System.Logger` (`isLoggable`); an explicit `BooleanSupplier` with a sink.
 * `CommonsLogLevel`, `SLF4JLogLevel` and `Log4jLogLevel` -> `System.Logger.Level`; the `java.util.logging.Level` taken by
   `logQueryByJUL(Level, ...)` also becomes `System.Logger.Level`.
-* Removed classes: `AbstractQueryLoggingListener`, `AbstractSlowQueryLoggingListener`, the `Commons*`, `SLF4J*`, `JUL*`,
-  `Log4j*` and `SystemOut*` listeners, `QueryLogEntryCreator`, `AbstractQueryLogEntryCreator`,
+* Removed classes (`StringAsIntegerComparator` was the nested helper of `AbstractQueryLogEntryCreator`): `AbstractQueryLoggingListener`, `AbstractSlowQueryLoggingListener`, the `Commons*`, `SLF4J*`, `JUL*`,
+  `Log4j*` and `SystemOut*` listeners (`SystemOutQueryLoggingListener`, `SystemOutSlowQueryListener`), `QueryLogEntryCreator`, `AbstractQueryLogEntryCreator`,
   `DefaultQueryLogEntryCreator`, `DefaultJsonQueryLogEntryCreator`, `OutputParameterLogEntryCreator`,
   `OutputParameterJsonLogEntryCreator`, `ParameterValueConverter`, `SetNullParameterValueConverter`,
   `RegisterOutParameterValueConverter`, `CommonsLogUtils`, `SLF4JLogUtils` and `Log4jLogUtils`.
@@ -223,8 +237,14 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |`new ResultSetInvocationHandler(factory, resultSet, connectionInfo, proxyConfig)`
 |`new ResultSetInvocationHandler(factory, resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
 
+|`SimpleResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`, `RepeatableReadResultSetProxyLogicFactory.create(...)`
+|`create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+
 |`new SimpleResultSetProxyLogic(resultSet, connectionInfo, proxyConfig)`
 |`new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+
+|`new RepeatableReadResultSetProxyLogic()` (public no-arg constructor)
+|`RepeatableReadResultSetProxyLogic.Builder`; the constructor is `protected` and takes `(queries, generatedKeys)`
 
 |`RepeatableReadResultSetProxyLogic.Builder`
 |adds `queries(List<QueryInfo>)` and `generatedKeys(boolean)`
@@ -280,8 +300,10 @@ JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
 For libraries that create the proxies themselves (a custom `JdbcProxyFactory`), such as datasource-micrometer and
 spring-boot-data-source-decorator.
 
-* The `net.ttddyy.dsproxy.proxy.jdk` handlers (`ConnectionInvocationHandler`, `StatementInvocationHandler`, ...) are not
-  exported from the module. Use the matching proxy logic (`DataSourceProxyLogic`, `ConnectionProxyLogic`,
+* The `net.ttddyy.dsproxy.proxy.jdk` classes (`ConnectionInvocationHandler`, `DataSourceInvocationHandler`,
+  `StatementInvocationHandler`, `PreparedStatementInvocationHandler`, `CallableStatementInvocationHandler`,
+  `ResultSetInvocationHandler` and `JdkJdbcProxyFactory`) are not exported from the module. `JdbcProxyFactory.DEFAULT`
+  replaces direct use of `JdkJdbcProxyFactory`. Use the matching proxy logic (`DataSourceProxyLogic`, `ConnectionProxyLogic`,
   `StatementProxyLogic.Builder`, `ResultSetProxyLogicFactory.create(...)`) and forward calls to its `invoke` method.
   The contract is in the `JdbcProxyFactory` Javadoc.
 +
