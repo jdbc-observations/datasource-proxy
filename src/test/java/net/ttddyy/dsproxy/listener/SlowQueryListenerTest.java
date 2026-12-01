@@ -17,6 +17,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -84,6 +85,49 @@ public class SlowQueryListenerTest {
         // calling immediately after
         listener.beforeQuery(executionInfo, queryInfo);
         listener.afterQuery(executionInfo, queryInfo);
+    }
+
+    @Test
+    public void scheduledTaskCancelledAndRemovedOnAfterQuery() {
+
+        SlowQueryListener listener = new SlowQueryListener();
+        listener.setThreshold(5);
+        listener.setThresholdTimeUnit(TimeUnit.MINUTES);
+
+        assertThat(listener.getExecutor()).isInstanceOf(ScheduledThreadPoolExecutor.class);
+        ScheduledThreadPoolExecutor executor = (ScheduledThreadPoolExecutor) listener.getExecutor();
+        assertThat(executor.getRemoveOnCancelPolicy()).isTrue();
+
+        ExecutionInfo executionInfo = new ExecutionInfo();
+        List<QueryInfo> queryInfo = new ArrayList<QueryInfo>();
+
+        listener.beforeQuery(executionInfo, queryInfo);
+        assertThat(executor.getQueue()).hasSize(1);
+        assertThat(listener.inExecution).hasSize(1);
+
+        listener.afterQuery(executionInfo, queryInfo);
+        assertThat(executor.getQueue()).isEmpty();
+        assertThat(listener.inExecution).isEmpty();
+    }
+
+    @Test
+    public void multipleFastQueriesDoNotAccumulateScheduledTasks() {
+
+        SlowQueryListener listener = new SlowQueryListener();
+        listener.setThreshold(5);
+        listener.setThresholdTimeUnit(TimeUnit.MINUTES);
+
+        ScheduledThreadPoolExecutor executor = (ScheduledThreadPoolExecutor) listener.getExecutor();
+        List<QueryInfo> queryInfo = new ArrayList<QueryInfo>();
+
+        for (int i = 0; i < 1000; i++) {
+            ExecutionInfo executionInfo = new ExecutionInfo();
+            listener.beforeQuery(executionInfo, queryInfo);
+            listener.afterQuery(executionInfo, queryInfo);
+        }
+
+        assertThat(executor.getQueue()).isEmpty();
+        assertThat(listener.inExecution).isEmpty();
     }
 
 
