@@ -5,12 +5,15 @@ import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.proxy.Stopwatch;
 import net.ttddyy.dsproxy.proxy.StopwatchFactory;
 import net.ttddyy.dsproxy.proxy.SystemStopwatchFactory;
+import org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement;
 
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 
@@ -69,6 +72,7 @@ public class SlowQueryListener implements QueryExecutionListener {
         protected List<QueryInfo> queryInfoList;
         protected long startTimeInMills;
         protected Stopwatch stopwatch;
+        protected volatile ScheduledFuture<?> scheduledFuture;
 
         public RunningQueryContext(ExecutionInfo executionInfo, List<QueryInfo> queryInfoList, long nowInMills, Stopwatch stopwatch) {
             this.executionInfo = executionInfo;
@@ -80,23 +84,43 @@ public class SlowQueryListener implements QueryExecutionListener {
 
     protected boolean useDaemonThread = true;
 
-    protected ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
-        @Override
-        public Thread newThread(Runnable r) {
-            Thread thread = Executors.defaultThreadFactory().newThread(r);
-            thread.setDaemon(SlowQueryListener.this.useDaemonThread);
-            return thread;
-        }
-    });
+    protected ScheduledExecutorService executor = createExecutor();
     protected long threshold;
     protected TimeUnit thresholdTimeUnit;
     protected Map<String, RunningQueryContext> inExecution = new ConcurrentHashMap<String, RunningQueryContext>();
     protected StopwatchFactory stopwatchFactory = new SystemStopwatchFactory();
 
+    private ScheduledExecutorService createExecutor() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable r) {
+                Thread thread = Executors.defaultThreadFactory().newThread(r);
+                thread.setDaemon(SlowQueryListener.this.useDaemonThread);
+                return thread;
+            }
+        });
+        enableRemoveOnCancelPolicy(executor);
+        return executor;
+    }
+
+    @IgnoreJRERequirement
+    private void enableRemoveOnCancelPolicy(ScheduledThreadPoolExecutor executor) {
+        try {
+            executor.setRemoveOnCancelPolicy(true);
+        } catch (NoSuchMethodError e) {
+            // setRemoveOnCancelPolicy is available in Java 7+
+        }
+    }
+
     @Override
     public void beforeQuery(ExecutionInfo execInfo, List<QueryInfo> queryInfoList) {
 
         final String execInfoKey = getExecutionInfoKey(execInfo);
+
+        long now = System.currentTimeMillis();
+        Stopwatch stopwatch = this.stopwatchFactory.create().start();
+        RunningQueryContext context = new RunningQueryContext(execInfo, queryInfoList, now, stopwatch);
+        this.inExecution.put(execInfoKey, context);
 
         // Pass only the key to prevent a hard reference from the Runnable to ExecutionInfo. (Issue-53)
         Runnable check = new Runnable() {
@@ -116,19 +140,22 @@ public class SlowQueryListener implements QueryExecutionListener {
                 }
             }
         };
-        this.executor.schedule(check, this.threshold, this.thresholdTimeUnit);
-
-        long now = System.currentTimeMillis();
-        Stopwatch stopwatch = this.stopwatchFactory.create().start();
-        RunningQueryContext context = new RunningQueryContext(execInfo, queryInfoList, now, stopwatch);
-        this.inExecution.put(execInfoKey, context);
+        try {
+            context.scheduledFuture = this.executor.schedule(check, this.threshold, this.thresholdTimeUnit);
+        } catch (RuntimeException e) {
+            this.inExecution.remove(execInfoKey);
+            throw e;
+        }
 
     }
 
     @Override
     public void afterQuery(ExecutionInfo execInfo, List<QueryInfo> queryInfoList) {
         String executionInfoKey = getExecutionInfoKey(execInfo);
-        this.inExecution.remove(executionInfoKey);
+        RunningQueryContext context = this.inExecution.remove(executionInfoKey);
+        if (context != null && context.scheduledFuture != null) {
+            context.scheduledFuture.cancel(false);
+        }
     }
 
 
