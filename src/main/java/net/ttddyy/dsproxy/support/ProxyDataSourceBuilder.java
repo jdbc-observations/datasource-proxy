@@ -267,8 +267,11 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Register given {@link ProxyDataSourceListener}. Explicitly registered listeners and lambda shortcuts run in call order;
-     * built-in logging, counting and slow-query listeners run first, and tracing ({@code traceMethods}) runs last.
+     * Register given {@link ProxyDataSourceListener}. Registered listeners and lambda shortcuts run in call order and
+     * outermost; built-in logging, slow-query, counting and tracing ({@code traceMethods}) listeners run innermost, so
+     * they run inside scopes your listeners open (for example a tracing observation). Listeners nest: before callbacks
+     * run in registration order, after callbacks in reverse; see
+     * {@link net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener} for the order and exception rules.
      *
      * @param listener a listener to register
      * @return builder
@@ -717,12 +720,11 @@ public class ProxyDataSourceBuilder {
         // build proxy config
         ProxyConfig.Builder proxyConfigBuilder = ProxyConfig.Builder.create();
 
-        for (ProxyDataSourceListener listener : listeners) {
+        // explicitly registered listeners, in call order and outermost; built-ins run inside them
+        for (ProxyDataSourceListener listener : this.registeredListeners) {
             proxyConfigBuilder.listener(listener);
         }
-
-        // explicitly registered listeners, in call order
-        for (ProxyDataSourceListener listener : this.registeredListeners) {
+        for (ProxyDataSourceListener listener : listeners) {
             proxyConfigBuilder.listener(listener);
         }
         if (tracingListener != null) {

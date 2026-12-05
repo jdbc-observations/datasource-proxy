@@ -59,7 +59,12 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   `context.getQueries()`), and `beforeMethod` / `afterMethod` keep their `MethodExecutionContext` signature.
   One class can implement both query and method callbacks.
 * `ChainListener` / `CompositeMethodListener` are removed: register several listeners on the builder
-  (`listener(a).listener(b)`); they run in registration order.
+  (`listener(a).listener(b)` or `listeners(list)`); they nest, see below.
+* Listener order changed. 1.x called after callbacks in registration order, put the builder's built-in listeners
+  first, and a listener exception skipped the remaining listeners. 2.0: after callbacks run in reverse registration
+  order, the built-in logging, slow-query, counting and tracing listeners run innermost (registered listeners first),
+  a listener's after callback runs exactly when its before callback completed, and an exception from an after callback
+  no longer skips the others. See <<listener-order>>.
 * `NoOpQueryExecutionListener`, `NoOpMethodExecutionListener` and `JdbcLifecycleEventListenerAdapter` are removed:
   implement `ProxyDataSourceListener` (or `JdbcLifecycleEventListener`) and override only what you need; every
   callback has a no-op default.

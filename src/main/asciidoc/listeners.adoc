@@ -75,6 +75,11 @@ close it in after. Exceptions thrown by listeners follow these rules:
   exception.
 * `eachResultRow` runs in registration order; an exception skips the remaining listeners and propagates.
 
+With `ProxyDataSourceBuilder`, listeners registered with `listener(...)`, `listeners(...)` and the lambda shortcuts
+(`beforeQuery(...)`, `afterMethod(...)`, ...) run in call order and outermost. The built-in logging, slow-query,
+counting and tracing listeners run innermost, so they run inside whatever your listeners open; for example, query logs
+written inside a tracing observation can carry its trace ID.
+
 
 
 === Method callbacks

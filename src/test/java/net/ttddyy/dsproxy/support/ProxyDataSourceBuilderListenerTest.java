@@ -73,6 +73,21 @@ class ProxyDataSourceBuilderListenerTest {
     }
 
     @Test
+    void builtInsRunInsideRegisteredListeners() throws Exception {
+        List<String> calls = new ArrayList<>();
+        DataSource ds = ProxyDataSourceBuilder.create(this.actualDataSource)
+                .logQuery(msg -> calls.add("log"), () -> true)
+                .listener(recordingBeforeAndAfter("user", calls))
+                .build();
+
+        try (Connection conn = ds.getConnection(); Statement st = conn.createStatement()) {
+            st.executeQuery("SELECT * FROM emp").close();
+        }
+
+        assertThat(calls).containsExactly("user.beforeQuery", "log", "user.afterQuery");
+    }
+
+    @Test
     void lambdaShortcutsAndListenersNestInRegistrationOrder() throws Exception {
         List<String> calls = new ArrayList<>();
         DataSource ds = ProxyDataSourceBuilder.create(this.actualDataSource)

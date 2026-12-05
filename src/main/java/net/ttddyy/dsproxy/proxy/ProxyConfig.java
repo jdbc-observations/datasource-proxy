@@ -89,7 +89,8 @@ public class ProxyConfig {
         }
 
         /**
-         * Append a listener. Listeners are called in registration order.
+         * Append a listener. Listeners nest: before callbacks run in registration order, after callbacks in reverse;
+         * see {@link CompositeProxyDataSourceListener} for the order and exception rules.
          *
          * @param listener listener
          * @return builder
