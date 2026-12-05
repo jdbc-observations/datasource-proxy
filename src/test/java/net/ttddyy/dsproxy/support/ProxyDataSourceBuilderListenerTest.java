@@ -32,6 +32,20 @@ class ProxyDataSourceBuilderListenerTest {
         TestUtils.shutdown(this.actualDataSource);
     }
 
+    private static ProxyDataSourceListener recordingBeforeAndAfter(String name, List<String> calls) {
+        return new ProxyDataSourceListener() {
+            @Override
+            public void beforeQuery(QueryExecutionContext context) {
+                calls.add(name + ".beforeQuery");
+            }
+
+            @Override
+            public void afterQuery(QueryExecutionContext context) {
+                calls.add(name + ".afterQuery");
+            }
+        };
+    }
+
     private static ProxyDataSourceListener recording(String name, List<String> calls) {
         return new ProxyDataSourceListener() {
             @Override
@@ -39,6 +53,23 @@ class ProxyDataSourceBuilderListenerTest {
                 calls.add(name + ".afterQuery");
             }
         };
+    }
+
+    @Test
+    void listenersAppendsInOrderAmongListenerCalls() throws Exception {
+        List<String> calls = new ArrayList<>();
+        DataSource ds = ProxyDataSourceBuilder.create(this.actualDataSource)
+                .listener(recordingBeforeAndAfter("a", calls))
+                .listeners(List.of(recordingBeforeAndAfter("b", calls), recordingBeforeAndAfter("c", calls)))
+                .listener(recordingBeforeAndAfter("d", calls))
+                .build();
+
+        try (Connection conn = ds.getConnection(); Statement st = conn.createStatement()) {
+            st.executeQuery("SELECT * FROM emp").close();
+        }
+
+        assertThat(calls).filteredOn(c -> c.endsWith(".beforeQuery"))
+                .containsExactly("a.beforeQuery", "b.beforeQuery", "c.beforeQuery", "d.beforeQuery");
     }
 
     @Test

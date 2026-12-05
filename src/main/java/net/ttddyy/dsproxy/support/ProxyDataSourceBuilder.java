@@ -26,6 +26,7 @@ import net.ttddyy.dsproxy.transform.QueryTransformer;
 import javax.sql.DataSource;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.time.Duration;
 import java.util.Objects;
@@ -274,6 +275,20 @@ public class ProxyDataSourceBuilder {
      */
     public ProxyDataSourceBuilder listener(ProxyDataSourceListener listener) {
         this.registeredListeners.add(listener);
+        return this;
+    }
+
+    /**
+     * Register given listeners, in iteration order, as if {@link #listener(ProxyDataSourceListener)} were called for
+     * each. Useful with an injected {@code List<ProxyDataSourceListener>}.
+     *
+     * @param listeners listeners to register
+     * @return builder
+     * @see #listener(ProxyDataSourceListener)
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder listeners(Collection<? extends ProxyDataSourceListener> listeners) {
+        this.registeredListeners.addAll(listeners);
         return this;
     }
 
