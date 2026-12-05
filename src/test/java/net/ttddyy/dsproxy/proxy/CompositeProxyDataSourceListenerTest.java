@@ -97,6 +97,34 @@ class CompositeProxyDataSourceListenerTest {
     }
 
     @Test
+    void listenerRethrowingContextThrowableDuringCleanupDoesNotStopCleanup() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException ex = new RuntimeException("before");
+        ProxyDataSourceListener rethrower = new ProxyDataSourceListener() {
+            @Override
+            public void afterQuery(QueryExecutionContext c) {
+                calls.add("rethrower.afterQuery");
+                throw (RuntimeException) c.getThrowable();
+            }
+        };
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("first", calls), rethrower,
+                throwingOn("beforeQuery", ex, "failing", calls)));
+        assertThatThrownBy(() -> composite.beforeQuery(new MutableQueryExecutionContext())).isSameAs(ex);
+        assertThat(calls).containsExactly("first.beforeQuery", "failing.beforeQuery", "rethrower.afterQuery",
+                "first.afterQuery");
+    }
+
+    @Test
+    void sameExceptionFromTwoAfterListenersIsNotSelfSuppressed() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException shared = new RuntimeException("shared");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("afterQuery", shared, "f1", calls), throwingOn("afterQuery", shared, "f2", calls)));
+        assertThatThrownBy(() -> composite.afterQuery(new MutableQueryExecutionContext())).isSameAs(shared);
+        assertThat(calls).containsExactly("f2.afterQuery", "f1.afterQuery", "a.afterQuery");
+    }
+
+    @Test
     void nonMutableContextStillGetsCleanup() {
         List<String> calls = new ArrayList<>();
         RuntimeException ex = new RuntimeException("before");

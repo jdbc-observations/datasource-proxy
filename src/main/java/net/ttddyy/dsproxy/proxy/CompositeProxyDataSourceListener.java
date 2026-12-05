@@ -120,7 +120,7 @@ public class CompositeProxyDataSourceListener implements ProxyDataSourceListener
             } catch (RuntimeException | Error t) {
                 if (failure == null) {
                     failure = t;
-                } else {
+                } else if (t != failure) {  // a listener may rethrow the context's exception
                     failure.addSuppressed(t);
                 }
             }

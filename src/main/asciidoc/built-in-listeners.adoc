@@ -470,7 +470,7 @@ builder
 [[custom-listeners]]
 === Custom Listeners
 
-When you create a custom `ProxyDataSourceListener`, register it via `listener()`. Explicitly registered listeners and lambda shortcuts run in call order; built-in logging, counting and slow-query listeners run first, and tracing (`traceMethods`) runs last.
+When you create a custom `ProxyDataSourceListener`, register it via `listener()`. Registered listeners and lambda shortcuts run in call order and outermost; built-in logging, slow-query, counting and tracing (`traceMethods`) listeners run innermost. See <<listener-order>>.
 
 ```java
   builder

@@ -89,7 +89,7 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 |1.x |2.0
 
 |`listener(QueryExecutionListener)`, `methodListener(MethodExecutionListener)` (removed)
-|`listener(ProxyDataSourceListener)`. Explicitly registered listeners and lambda shortcuts run in call order; built-in logging, counting and slow-query listeners run first, and tracing (`traceMethods`) runs last.
+|`listener(ProxyDataSourceListener)`. Registered listeners and lambda shortcuts run in call order and outermost; built-in logging, slow-query, counting and tracing (`traceMethods`) listeners run innermost. See <<listener-order>>.
 
 |`listener(JdbcLifecycleEventListener)` (removed)
 |`listener(JdbcLifecycleEventListener.asListener(myLifecycle))`
