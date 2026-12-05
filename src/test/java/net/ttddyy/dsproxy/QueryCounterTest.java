@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -51,6 +52,23 @@ class QueryCounterTest {
             select(this.ds1);
             select(this.ds2);
         }).select()).isEqualTo(2);
+    }
+
+    @Test
+    void countPropagatesCheckedException() {
+        IOException ex = new IOException("x");
+        assertThatThrownBy(() -> QueryCounter.count(() -> {
+            throw ex;
+        })).isSameAs(ex);
+        assertThat(QueryCounter.current()).isNull();
+    }
+
+    @Test
+    void countAcceptsLambdaThrowingSqlException() throws SQLException {
+        try (Connection conn = this.ds1.getConnection(); Statement st = conn.createStatement()) {
+            QueryCount count = QueryCounter.count(() -> st.execute("SELECT * FROM emp"));
+            assertThat(count.select()).isEqualTo(1);
+        }
     }
 
     @Test

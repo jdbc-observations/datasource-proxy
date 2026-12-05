@@ -342,6 +342,7 @@ builder
 
 ```java
 QueryCount count = QueryCounter.count(() -> service.findRecent());   // lambda form
+QueryCount count2 = QueryCounter.count(() -> stmt.execute(sql));    // checked exceptions (here SQLException) pass through
 
 try (var scope = QueryCounter.start()) {                             // try-with-resources form
     service.findRecent();

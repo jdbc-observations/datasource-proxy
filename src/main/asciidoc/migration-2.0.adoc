@@ -137,7 +137,7 @@ Common 1.x snippets:
   `getOther`, `getCallable`, `getStatement`, `getPrepared`, `getSuccess`, `getFailure`, `getTotal`); the `setX` /
   `incrementX` methods (`setSelect`, `incrementSelect`, `increment(QueryType)`, `increment(StatementType)`, ...) are
   gone, and the public constructor takes all values. `getTime()` (`long` milliseconds) → `time()` (`Duration`).
-* Typical test or request code (`QueryCounter.count(Runnable)` returns the grand total in one call):
+* Typical test or request code (`QueryCounter.count(...)` returns the grand total in one call; the lambda may throw checked exceptions such as `SQLException`, which propagate):
 +
 [source,java]
 ----

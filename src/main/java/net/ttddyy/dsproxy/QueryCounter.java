@@ -47,12 +47,16 @@ public final class QueryCounter {
     }
 
     /**
-     * Run the task in a new scope.
+     * Run the task in a new scope. Checked exceptions from the task propagate: for a task without checked exceptions
+     * the compiler infers {@code RuntimeException}, so callers need no {@code throws} or {@code catch}; a task that
+     * throws {@code SQLException} makes this method throw {@code SQLException}.
      *
      * @param task task to run
+     * @param <E>  checked exception the task may throw
      * @return grand total of the queries the task ran
+     * @throws E when the task throws it
      */
-    public static QueryCount count(Runnable task) {
+    public static <E extends Exception> QueryCount count(ThrowingRunnable<E> task) throws E {
         try (Scope scope = start()) {
             task.run();
             return scope.count();
@@ -124,6 +128,25 @@ public final class QueryCounter {
      */
     public static ExecutorService wrap(ExecutorService executor) {
         return new ScopedExecutorService(executor);
+    }
+
+    /**
+     * Task for {@link #count(ThrowingRunnable)} that may throw a checked exception. For a lambda without checked
+     * exceptions the compiler infers {@code RuntimeException}.
+     *
+     * @param <E> checked exception the task may throw
+     * @since 2.0.0
+     */
+    @FunctionalInterface
+    public interface ThrowingRunnable<E extends Exception> {
+
+        /**
+         * Run the task.
+         *
+         * @throws E when the task fails with it
+         */
+        void run() throws E;
+
     }
 
     static @Nullable Scope current() {
