@@ -30,10 +30,10 @@ public final class SlowQueryLoggingListener extends SlowQueryListener {
     private final Predicate<QueryExecutionContext> filter;
 
     private SlowQueryLoggingListener(Builder builder, Duration threshold) {
+        super(threshold);
         this.target = builder.target;
         this.formatter = builder.formatter;
         this.filter = builder.filter;
-        setThreshold(threshold);
     }
 
     /**

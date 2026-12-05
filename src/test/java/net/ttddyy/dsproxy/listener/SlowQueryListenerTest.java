@@ -51,7 +51,7 @@ public class SlowQueryListenerTest {
         final AtomicReference<QueryExecutionContext> contextHolder = new AtomicReference<>();
 
         // the callback runs on the executor thread: capture, then assert on the test thread
-        SlowQueryListener listener = new SlowQueryListener() {
+        SlowQueryListener listener = new SlowQueryListener(Duration.ofMillis(50)) {
             @Override
             protected void onSlowQuery(QueryExecutionContext execInfo, Duration elapsedTime) {
                 counter.incrementAndGet();
@@ -59,7 +59,6 @@ public class SlowQueryListenerTest {
                 contextHolder.set(execInfo);
             }
         };
-        listener.setThreshold(Duration.ofMillis(50));
 
         // simulate slow query
         listener.beforeQuery(withQueries(executionInfo, queryInfo));
@@ -73,31 +72,29 @@ public class SlowQueryListenerTest {
     }
 
     @Test
-    void beforeQueryWithoutThresholdFails() {
-        SlowQueryListener listener = new SlowQueryListener();
-        assertThatThrownBy(() -> listener.beforeQuery(new MutableQueryExecutionContext()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("threshold is not set");
+    void constructorRejectsNullZeroAndNegative() {
+        assertThatThrownBy(() -> new SlowQueryListener(null)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("threshold must be positive");
+        assertThatThrownBy(() -> new SlowQueryListener(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("threshold must be positive");
+        assertThatThrownBy(() -> new SlowQueryListener(Duration.ofMillis(-1))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("threshold must be positive");
     }
 
     @Test
-    void thresholdMustBePositive() {
-        SlowQueryListener listener = new SlowQueryListener();
-        assertThatThrownBy(() -> listener.setThreshold(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> listener.setThreshold(Duration.ofMillis(-1))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> listener.setThreshold(null)).isInstanceOf(IllegalArgumentException.class);
+    void getThresholdReturnsConstructorValue() {
+        assertThat(new SlowQueryListener(Duration.ofSeconds(3)).getThreshold()).isEqualTo(Duration.ofSeconds(3));
     }
 
     @Test
     void onSlowQueryWithFastQuery() throws Exception {
 
-        SlowQueryListener listener = new SlowQueryListener() {
+        SlowQueryListener listener = new SlowQueryListener(Duration.ofMillis(100)) {
             @Override
             protected void onSlowQuery(QueryExecutionContext execInfo, Duration elapsedTime) {
                 fail("onSlowQuery method should not be called for fast query");
             }
         };
-        listener.setThreshold(Duration.ofMillis(100));
 
         final MutableQueryExecutionContext executionInfo = new MutableQueryExecutionContext();
         final List<QueryInfo> queryInfo = new ArrayList<QueryInfo>();
@@ -112,14 +109,13 @@ public class SlowQueryListenerTest {
     void contextElapsedTimeIsZeroInCallback() throws Exception {
         final AtomicReference<Duration> contextElapsed = new AtomicReference<>();
         final AtomicReference<Duration> argElapsed = new AtomicReference<>();
-        SlowQueryListener listener = new SlowQueryListener() {
+        SlowQueryListener listener = new SlowQueryListener(Duration.ofMillis(100)) {
             @Override
             protected void onSlowQuery(QueryExecutionContext ctx, Duration elapsedTime) {
                 contextElapsed.set(ctx.getElapsedTime());
                 argElapsed.set(elapsedTime);
             }
         };
-        listener.setThreshold(Duration.ofMillis(100));
         this.slowListener = listener;
 
         this.jdbcDataSource = TestUtils.getDataSourceWithData();

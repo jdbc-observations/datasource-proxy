@@ -41,11 +41,11 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   `ProxyConfig.getStopwatchFactory()` and `SlowQueryListener.setStopwatchFactory` are removed. Elapsed time is always measured with `System.nanoTime()` and
   reported as `Duration`. `TracingMethodListener` prints milliseconds.
 * `NativeJdbcExtractUtils` is now a `final` class with a private constructor; call its static methods directly.
-* `SlowQueryListener.setThreshold(long)` + `setThresholdTimeUnit(TimeUnit)` -> `setThreshold(Duration)`; `getThreshold()`
-  returns `Duration`; `getThresholdTimeUnit()` and the protected `threshold` (`long`) and `thresholdTimeUnit` fields are removed (`threshold` is now a
-  nullable `Duration`). The threshold must be positive: `0` (which in 1.x reported every
-  query as slow) and negative values are rejected with `IllegalArgumentException`, and using the listener without a
-  threshold throws `IllegalStateException`.
+* `SlowQueryListener.setThreshold(long)` + `setThresholdTimeUnit(TimeUnit)` -> constructor `SlowQueryListener(Duration)`;
+  the no-arg constructor and `setThreshold` are removed. `getThreshold()` returns `Duration`; `getThresholdTimeUnit()` and
+  the protected `thresholdTimeUnit` field are removed, and the protected `threshold` field is now a `final Duration`.
+  The threshold must be positive: `null`, `0` (which in 1.x reported every query as slow) and negative values are
+  rejected with `IllegalArgumentException`. Subclasses pass it on: `new SlowQueryListener(Duration.ofSeconds(1)) { ... }`.
 * `SlowQueryListener.RunningQueryContext` (for subclasses): the constructor is now `(QueryExecutionContext, long startNanos)`;
   the `startTimeInMills` and `stopwatch` fields are replaced by `startNanos`, `executionInfo` / `queryInfoList` are replaced
   by `queryExecutionContext`, and its fields are `final`.

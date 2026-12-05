@@ -1,7 +1,5 @@
 package net.ttddyy.dsproxy.listener;
 
-import org.jspecify.annotations.Nullable;
-
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,8 +17,15 @@ import java.util.concurrent.TimeUnit;
  * invoked while the query is still running. The callback is invoked only once for each query that exceeds the
  * threshold. The running query is not interrupted or cancelled.
  *
- * <p>The threshold must be set with {@link #setThreshold(Duration)} before the listener is used. It must be positive:
- * zero and negative values are rejected (in 1.x, {@code 0} reported every query as slow).
+ * <p>The threshold is passed to the constructor and must be positive: zero and negative values are rejected (in 1.x,
+ * {@code 0} reported every query as slow). To act on slow queries, subclass and override
+ * {@link #onSlowQuery(QueryExecutionContext, Duration)}:
+ * <pre>
+ * new SlowQueryListener(Duration.ofSeconds(1)) {
+ *     &#64;Override
+ *     protected void onSlowQuery(QueryExecutionContext ctx, Duration elapsedTime) { ... }
+ * };
+ * </pre>
  *
  * <p>NOTE:
  * <ul>
@@ -75,15 +80,25 @@ public class SlowQueryListener implements ProxyDataSourceListener {
             return thread;
         }
     });
-    protected @Nullable Duration threshold;  // required; checked in beforeQuery
+    protected final Duration threshold;
     protected Map<String, RunningQueryContext> inExecution = new ConcurrentHashMap<String, RunningQueryContext>();
+
+    /**
+     * Create a listener that reports queries still running after the threshold.
+     *
+     * @param threshold positive, non-null duration
+     * @throws IllegalArgumentException if {@code threshold} is {@code null}, zero or negative
+     * @since 2.0.0
+     */
+    public SlowQueryListener(Duration threshold) {
+        if (threshold == null || threshold.isZero() || threshold.isNegative()) {
+            throw new IllegalArgumentException("threshold must be positive: " + threshold);
+        }
+        this.threshold = threshold;
+    }
 
     @Override
     public void beforeQuery(QueryExecutionContext queryExecutionContext) {
-        if (this.threshold == null) {
-            throw new IllegalStateException("threshold is not set");
-        }
-
         final String execInfoKey = getExecutionInfoKey(queryExecutionContext);
 
         // Pass only the key to prevent a hard reference from the Runnable to the context. (Issue-53)
@@ -144,26 +159,11 @@ public class SlowQueryListener implements ProxyDataSourceListener {
     protected void onSlowQuery(QueryExecutionContext queryExecutionContext, Duration elapsedTime) {
     }
 
-    /**
-     * Sets the threshold after which a running query is reported as slow.
-     *
-     * <p>Required: {@link #beforeQuery(QueryExecutionContext)} throws {@link IllegalStateException} if it is not set.
-     *
-     * @param threshold positive, non-null duration
-     * @throws IllegalArgumentException if {@code threshold} is {@code null}, zero or negative
-     */
-    public void setThreshold(Duration threshold) {
-        if (threshold == null || threshold.isZero() || threshold.isNegative()) {
-            throw new IllegalArgumentException("threshold must be positive: " + threshold);
-        }
-        this.threshold = threshold;
-    }
-
     public ScheduledExecutorService getExecutor() {
         return executor;
     }
 
-    public @Nullable Duration getThreshold() {
+    public Duration getThreshold() {
         return this.threshold;
     }
 

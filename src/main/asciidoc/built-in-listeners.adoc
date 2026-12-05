@@ -236,6 +236,17 @@ For example, use `SlowQueryListener` to get an early notice of long-running quer
 
 When a query takes longer than the configured threshold, `SlowQueryListener` invokes a callback method.
 The callback is invoked only once for the target query if it exceeds the threshold time.
+Pass the threshold to the constructor and override the callback:
+
+```java
+SlowQueryListener listener = new SlowQueryListener(Duration.ofSeconds(1)) {
+    @Override
+    protected void onSlowQuery(QueryExecutionContext ctx, Duration elapsedTime) {
+        // still running after one second
+    }
+};
+builder.listener(listener);
+```
 
 `SlowQueryLoggingListener` writes these slow query entries. `ProxyDataSourceBuilder` provides methods for
 configuring it; the threshold is a `Duration` and must be positive (a zero or negative threshold fails at the call).
