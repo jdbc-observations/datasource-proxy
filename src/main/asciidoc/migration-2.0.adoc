@@ -352,6 +352,10 @@ JDBC object, that also implements `ProxyJdbcObject` and `java.io.Closeable`.
 
 `build()` now requires a `DataSource` (`create(ds)` or `dataSource(ds)`) and throws `IllegalStateException` without one.
 
+`net.ttddyy.dsproxy.proxy.DataSourceNameAware` is removed with no replacement; nothing implemented or read it. The data
+source name is available from `ProxyConfig.getDataSourceName()`, `ConnectionInfo.getDataSourceName()` and the execution
+contexts.
+
 [[migration-integrations]]
 === Integrations
 
