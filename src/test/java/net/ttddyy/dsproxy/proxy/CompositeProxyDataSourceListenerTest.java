@@ -11,6 +11,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 /**
  * Test for {@link CompositeProxyDataSourceListener}.
@@ -18,21 +19,101 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CompositeProxyDataSourceListenerTest {
 
     @Test
-    void callsListenersInRegistrationOrderForBeforeAndAfter() {
+    void beforeInRegistrationOrderAfterInReverse() {
         List<String> calls = new ArrayList<>();
-        var a = recording("a", calls);
-        var b = recording("b", calls);
-        var composite = new CompositeProxyDataSourceListener(List.of(a, b, a));  // duplicates allowed
+        var composite = new CompositeProxyDataSourceListener(
+                List.of(recording("a", calls), recording("b", calls), recording("c", calls)));
         var ctx = new MutableQueryExecutionContext();
         composite.beforeQuery(ctx);
         composite.afterQuery(ctx);
         composite.beforeMethod(methodCtx());
         composite.afterMethod(methodCtx());
         assertThat(calls).containsExactly(
-                "a.beforeQuery", "b.beforeQuery", "a.beforeQuery",
-                "a.afterQuery", "b.afterQuery", "a.afterQuery",
-                "a.beforeMethod", "b.beforeMethod", "a.beforeMethod",
-                "a.afterMethod", "b.afterMethod", "a.afterMethod");
+                "a.beforeQuery", "b.beforeQuery", "c.beforeQuery",
+                "c.afterQuery", "b.afterQuery", "a.afterQuery",
+                "a.beforeMethod", "b.beforeMethod", "c.beforeMethod",
+                "c.afterMethod", "b.afterMethod", "a.afterMethod");
+    }
+
+    @Test
+    void beforeQueryThrowsRunsAfterOnEarlierListenersOnly() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException ex = new RuntimeException("before");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("beforeQuery", ex, "failing", calls), recording("c", calls)));
+        var ctx = new MutableQueryExecutionContext();
+        ctx.setSuccess(true);
+        assertThatThrownBy(() -> composite.beforeQuery(ctx)).isSameAs(ex);
+        assertThat(calls).containsExactly("a.beforeQuery", "failing.beforeQuery", "a.afterQuery");
+        assertThat(ctx.getThrowable()).isSameAs(ex);
+        assertThat(ctx.isSuccess()).isFalse();
+    }
+
+    @Test
+    void beforeMethodThrowsRunsAfterOnEarlierListenersOnly() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException ex = new RuntimeException("before");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("beforeMethod", ex, "failing", calls), recording("c", calls)));
+        var ctx = methodCtx();
+        assertThatThrownBy(() -> composite.beforeMethod(ctx)).isSameAs(ex);
+        assertThat(calls).containsExactly("a.beforeMethod", "failing.beforeMethod", "a.afterMethod");
+        assertThat(ctx.getThrown()).isSameAs(ex);
+    }
+
+    @Test
+    void afterThrowsStillRunsRemainingAndSuppresses() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException e1 = new RuntimeException("e1");
+        RuntimeException e2 = new RuntimeException("e2");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("afterQuery", e1, "f1", calls), throwingOn("afterQuery", e2, "f2", calls)));
+        assertThatThrownBy(() -> composite.afterQuery(new MutableQueryExecutionContext())).isSameAs(e2);
+        assertThat(e2.getSuppressed()).containsExactly(e1);
+        assertThat(calls).containsExactly("f2.afterQuery", "f1.afterQuery", "a.afterQuery");
+    }
+
+    @Test
+    void afterMethodThrowsStillRunsRemaining() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException e1 = new RuntimeException("e1");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("afterMethod", e1, "f1", calls)));
+        assertThatThrownBy(() -> composite.afterMethod(methodCtx())).isSameAs(e1);
+        assertThat(calls).containsExactly("f1.afterMethod", "a.afterMethod");
+    }
+
+    @Test
+    void afterThrowsDuringBeforeCleanupIsSuppressedOnBeforeException() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException e1 = new RuntimeException("after");
+        RuntimeException ex = new RuntimeException("before");
+        var composite = new CompositeProxyDataSourceListener(List.of(throwingOn("afterQuery", e1, "a", calls),
+                recording("b", calls), throwingOn("beforeQuery", ex, "failing", calls)));
+        assertThatThrownBy(() -> composite.beforeQuery(new MutableQueryExecutionContext())).isSameAs(ex);
+        assertThat(ex.getSuppressed()).containsExactly(e1);
+        assertThat(calls).containsExactly("a.beforeQuery", "b.beforeQuery", "failing.beforeQuery",
+                "b.afterQuery", "a.afterQuery");
+    }
+
+    @Test
+    void nonMutableContextStillGetsCleanup() {
+        List<String> calls = new ArrayList<>();
+        RuntimeException ex = new RuntimeException("before");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("beforeQuery", ex, "failing", calls)));
+        assertThatThrownBy(() -> composite.beforeQuery(mock(QueryExecutionContext.class))).isSameAs(ex);
+        assertThat(calls).containsExactly("a.beforeQuery", "failing.beforeQuery", "a.afterQuery");
+    }
+
+    @Test
+    void errorFromListenerFollowsSameRules() {
+        List<String> calls = new ArrayList<>();
+        AssertionError error = new AssertionError("boom");
+        var composite = new CompositeProxyDataSourceListener(List.of(recording("a", calls),
+                throwingOn("beforeQuery", error, "failing", calls)));
+        assertThatThrownBy(() -> composite.beforeQuery(new MutableQueryExecutionContext())).isSameAs(error);
+        assertThat(calls).containsExactly("a.beforeQuery", "failing.beforeQuery", "a.afterQuery");
     }
 
     @Test
@@ -132,6 +213,40 @@ class CompositeProxyDataSourceListenerTest {
             @Override
             public void afterMethod(MethodExecutionContext c) {
                 calls.add(name + ".afterMethod");
+            }
+        };
+    }
+
+    private static ProxyDataSourceListener throwingOn(String callback, Throwable t, String name, List<String> calls) {
+        return new ProxyDataSourceListener() {
+            private void call(String cb) {
+                calls.add(name + "." + cb);
+                if (cb.equals(callback)) {
+                    if (t instanceof RuntimeException r) {
+                        throw r;
+                    }
+                    throw (Error) t;
+                }
+            }
+
+            @Override
+            public void beforeQuery(QueryExecutionContext c) {
+                call("beforeQuery");
+            }
+
+            @Override
+            public void afterQuery(QueryExecutionContext c) {
+                call("afterQuery");
+            }
+
+            @Override
+            public void beforeMethod(MethodExecutionContext c) {
+                call("beforeMethod");
+            }
+
+            @Override
+            public void afterMethod(MethodExecutionContext c) {
+                call("afterMethod");
             }
         };
     }

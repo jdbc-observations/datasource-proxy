@@ -73,7 +73,7 @@ class ProxyDataSourceBuilderListenerTest {
     }
 
     @Test
-    void lambdaShortcutsAndListenersRunInRegistrationOrder() throws Exception {
+    void lambdaShortcutsAndListenersNestInRegistrationOrder() throws Exception {
         List<String> calls = new ArrayList<>();
         DataSource ds = ProxyDataSourceBuilder.create(this.actualDataSource)
                 .afterQuery(c -> calls.add("lambda"))
@@ -85,7 +85,8 @@ class ProxyDataSourceBuilderListenerTest {
             st.executeQuery("SELECT * FROM emp").close();
         }
 
-        assertThat(calls).containsExactly("lambda", "full.afterQuery", "lambda2");
+        // after callbacks run in reverse registration order
+        assertThat(calls).containsExactly("lambda2", "full.afterQuery", "lambda");
     }
 
     @Test

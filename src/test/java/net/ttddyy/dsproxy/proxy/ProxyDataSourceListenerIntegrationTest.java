@@ -192,8 +192,9 @@ class ProxyDataSourceListenerIntegrationTest {
     }
 
     @Test
-    void afterQueryExceptionPropagatesAndSkipsLaterListeners() throws Exception {
+    void afterQueryExceptionPropagatesAndOtherListenersStillRun() throws Exception {
         RuntimeException listenerException = new RuntimeException("from afterQuery");
+        RecordingListener earlier = new RecordingListener();
         ProxyDataSourceListener failing = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext context) {
@@ -201,11 +202,33 @@ class ProxyDataSourceListenerIntegrationTest {
             }
         };
         RecordingListener later = new RecordingListener();
-        try (Connection conn = proxy(failing, later).getConnection(); Statement st = conn.createStatement()) {
+        try (Connection conn = proxy(earlier, failing, later).getConnection(); Statement st = conn.createStatement()) {
             assertThatThrownBy(() -> st.executeQuery("SELECT * FROM emp")).isSameAs(listenerException);
         }
 
-        assertThat(later.afterQueries).isEmpty();
+        assertThat(earlier.afterQueries).hasSize(1);
+        assertThat(later.afterQueries).hasSize(1);
+    }
+
+    @Test
+    void beforeQueryExceptionRunsAfterOnEarlierListeners() throws Exception {
+        RuntimeException listenerException = new RuntimeException("from beforeQuery");
+        RecordingListener earlier = new RecordingListener();
+        ProxyDataSourceListener failing = new ProxyDataSourceListener() {
+            @Override
+            public void beforeQuery(QueryExecutionContext context) {
+                throw listenerException;
+            }
+        };
+        try (Connection conn = proxy(earlier, failing).getConnection(); Statement st = conn.createStatement()) {
+            assertThatThrownBy(() -> st.executeUpdate("INSERT INTO emp (id, name) VALUES (31, 'y')"))
+                    .isSameAs(listenerException);
+        }
+
+        assertThat(earlier.afterQueries).hasSize(1);
+        assertThat(earlier.afterQueries.get(0).isSuccess()).isFalse();
+        assertThat(earlier.afterQueries.get(0).getThrowable()).isSameAs(listenerException);
+        assertThat(TestUtils.countTable(this.actualDataSource, "emp")).isEqualTo(2);
     }
 
     @Test

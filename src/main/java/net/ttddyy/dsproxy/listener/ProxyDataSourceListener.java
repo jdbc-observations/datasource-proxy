@@ -5,6 +5,19 @@ package net.ttddyy.dsproxy.listener;
  *
  * <p>All callbacks are default no-op methods; implement only what is needed.
  *
+ * <p>When several listeners are registered, they nest: before callbacks run in registration order and after callbacks
+ * in reverse. A listener can rely on this:
+ * <ul>
+ * <li>its {@code afterQuery} / {@code afterMethod} runs if and only if its own {@code beforeQuery} /
+ * {@code beforeMethod} completed, so it is safe to open a resource (a tracing scope, an MDC entry) in before and close
+ * it in after;
+ * <li>if a listener registered later throws from its before callback, the JDBC operation does not run and this
+ * listener's after callback receives a failed context ({@code isSuccess()} false and {@code getThrowable()} set, or
+ * {@code getThrown()} for methods);
+ * <li>an exception from another listener's after callback does not skip this listener's after callback.
+ * </ul>
+ * See {@link net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener} for the full rules.
+ *
  * @author Tadaya Tsuyukubo
  * @since 2.0.0
  */

@@ -52,6 +52,29 @@ The number of queries and parameters depends on the type of query execution.
 | Callable Statement (batch)|          1 |      N
 |===
 
+[[listener-order]]
+=== Listener order and exceptions
+
+Registered listeners nest, like servlet filters: before callbacks run in registration order and after callbacks in
+reverse. For listeners `A` and `B` registered in that order:
+
+```
+A.beforeQuery -> B.beforeQuery -> (query) -> B.afterQuery -> A.afterQuery
+```
+
+A listener's after callback runs if and only if its before callback completed (like Spring's
+`HandlerInterceptor.afterCompletion`), so a listener can open something in before (a tracing scope, an MDC entry) and
+close it in after. Exceptions thrown by listeners follow these rules:
+
+* A before callback throws: the query or method does not run. The context is marked failed with that exception
+  (`isSuccess()` is `false` and `getThrowable()` returns it; `getThrown()` for method callbacks), the after callbacks of
+  the listeners whose before callback already ran are called in reverse order, and the exception propagates. In the
+  example, if `B.beforeQuery` throws, `A.afterQuery` is called with the failed context.
+* An after callback throws: the remaining after callbacks still run, and the first exception propagates with later ones
+  added as suppressed exceptions. If this happens during the cleanup above, they are suppressed on the before
+  exception.
+* `eachResultRow` runs in registration order; an exception skips the remaining listeners and propagates.
+
 
 
 === Method callbacks
