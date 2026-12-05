@@ -29,14 +29,24 @@ public record QueryCount(long select, long insert, long update, long delete, lon
     static final QueryCount ZERO = new QueryCount(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Duration.ZERO);
 
     static QueryCount sum(Collection<QueryCount> counts) {
-        QueryCount result = ZERO;
+        long select = 0, insert = 0, update = 0, delete = 0, other = 0, statement = 0, prepared = 0, callable = 0;
+        long total = 0, success = 0, failure = 0, timeNanos = 0;
         for (QueryCount c : counts) {
-            result = new QueryCount(result.select + c.select, result.insert + c.insert, result.update + c.update,
-                    result.delete + c.delete, result.other + c.other, result.statement + c.statement,
-                    result.prepared + c.prepared, result.callable + c.callable, result.total + c.total,
-                    result.success + c.success, result.failure + c.failure, result.time.plus(c.time));
+            select += c.select;
+            insert += c.insert;
+            update += c.update;
+            delete += c.delete;
+            other += c.other;
+            statement += c.statement;
+            prepared += c.prepared;
+            callable += c.callable;
+            total += c.total;
+            success += c.success;
+            failure += c.failure;
+            timeNanos += c.time.toNanos();
         }
-        return result;
+        return new QueryCount(select, insert, update, delete, other, statement, prepared, callable, total, success,
+                failure, Duration.ofNanos(timeNanos));
     }
 
 }
