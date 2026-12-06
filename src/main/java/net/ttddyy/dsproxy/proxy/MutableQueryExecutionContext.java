@@ -26,7 +26,7 @@ public class MutableQueryExecutionContext implements QueryExecutionContext {
     private @Nullable String connectionId;
     private int isolationLevel;
     private @Nullable Method method;
-    private @Nullable Object @Nullable [] methodArgs;
+    private @Nullable Object[] methodArgs = new Object[0];
     private @Nullable Object result;
     private @Nullable Throwable throwable;
     private boolean success;
@@ -76,11 +76,11 @@ public class MutableQueryExecutionContext implements QueryExecutionContext {
     }
 
     @Override
-    public @Nullable Object @Nullable [] getMethodArgs() {
+    public @Nullable Object[] getMethodArgs() {
         return this.methodArgs;
     }
 
-    public void setMethodArgs(@Nullable Object @Nullable [] methodArgs) {
+    public void setMethodArgs(@Nullable Object[] methodArgs) {
         this.methodArgs = methodArgs;
     }
 

@@ -55,8 +55,8 @@ public final class GeneratedKeysUtils {
      * @return {@code true} if the arguments enable generated keys
      * @see #isMethodToRetrieveGeneratedKeys(Method)
      */
-    public static boolean isAutoGenerateEnabledParameters(@Nullable Object @Nullable [] args) {
-        if (args == null || args.length != 2 || args[1] == null) {
+    public static boolean isAutoGenerateEnabledParameters(@Nullable Object[] args) {
+        if (args.length != 2 || args[1] == null) {
             return false;
         }
 

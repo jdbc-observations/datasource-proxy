@@ -50,7 +50,7 @@ final class ElapsedTimeContext implements QueryExecutionContext {
     }
 
     @Override
-    public @Nullable Object @Nullable [] getMethodArgs() {
+    public @Nullable Object[] getMethodArgs() {
         return this.delegate.getMethodArgs();
     }
 

@@ -215,7 +215,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         assertThat(execInfo.getMethod()).isNotNull();
         assertThat(execInfo.getMethod().getName()).isEqualTo(methodName);
 
-        assertThat(execInfo.getMethodArgs()).isNull();
+        assertThat(execInfo.getMethodArgs()).isEmpty();
         assertThat(execInfo.getDataSourceName()).isEqualTo(DS_NAME);
         assertThat(execInfo.getThrowable()).isNull();
         assertThat(execInfo.isBatch()).isFalse();

@@ -658,7 +658,7 @@ class StatementProxyLogicMockTest {
         assertThat(execInfo.getMethod()).isNotNull();
         assertThat(execInfo.getMethod().getName()).isEqualTo(batchMethod);
         assertThat(execInfo.getDataSourceName()).isEqualTo(DS_NAME);
-        assertThat(execInfo.getMethodArgs()).isNull();
+        assertThat(execInfo.getMethodArgs()).isEmpty();
         assertThat(execInfo.isBatch()).isTrue();
         assertThat(execInfo.getBatchSize()).isEqualTo(queries.length);
 
@@ -685,7 +685,7 @@ class StatementProxyLogicMockTest {
         assertThat(execInfo.getMethod()).isNotNull();
         assertThat(execInfo.getMethod().getName()).isEqualTo("executeBatch");
         assertThat(execInfo.getDataSourceName()).isEqualTo(DS_NAME);
-        assertThat(execInfo.getMethodArgs()).isNull();
+        assertThat(execInfo.getMethodArgs()).isEmpty();
         assertThat(execInfo.getThrowable()).isInstanceOf(SQLException.class);
         assertThat(execInfo.isBatch()).isTrue();
         assertThat(execInfo.getBatchSize()).isEqualTo(queries.length);

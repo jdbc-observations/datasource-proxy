@@ -89,9 +89,9 @@ public class TracingMethodListener implements ProxyDataSourceListener {
      * @param args argument for the invoked method
      * @return message string
      */
-    protected String getArguments(@Nullable Object @Nullable [] args) {
+    protected String getArguments(@Nullable Object[] args) {
 
-        if (args == null || args.length == 0) {
+        if (args.length == 0) {
             return "";
         }
 

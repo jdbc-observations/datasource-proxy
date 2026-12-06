@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static net.ttddyy.dsproxy.proxy.StatementMethodNames.GET_GENERATED_KEYS_METHOD;
 import static net.ttddyy.dsproxy.proxy.StatementMethodNames.GET_RESULTSET_METHOD;
@@ -152,7 +151,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
         if (!StatementMethodNames.METHODS_TO_INTERCEPT.contains(methodName)) {
@@ -177,13 +176,12 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         if (StatementType.STATEMENT == statementType) {
             if ("addBatch".equals(methodName) || "clearBatch".equals(methodName)) {
                 if ("addBatch".equals(methodName)) {
-                    final @Nullable Object[] sqlArgs = Objects.requireNonNull(args);  // addBatch(String)
-                    final String query = castToNonNull((String) sqlArgs[0]);  // null SQL passes through to the driver
+                    final String query = castToNonNull((String) args[0]);  // null SQL passes through to the driver
                     final Class<? extends Statement> clazz = Statement.class;
                     final int batchCount = batchQueries.size();
                     final TransformInfo transformInfo = new TransformInfo(clazz, this.connectionInfo.getDataSourceName(), query, true, batchCount);
                     final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                    sqlArgs[0] = transformedQuery;  // replace to the new query
+                    args[0] = transformedQuery;  // replace to the new query
                     batchQueries.add(transformedQuery);
                 } else {  // for "clearBatch" method
                     batchQueries.clear();
@@ -207,7 +205,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                     } else {
 
                         ParameterKey parameterKey;
-                        Object key = Objects.requireNonNull(args)[0];  // setXxx(index|name, ...)
+                        Object key = args[0];  // setXxx(index|name, ...)
                         if (key instanceof Integer index) {
                             parameterKey = new ParameterKey(index);
                         } else if (key instanceof String name) {
@@ -276,11 +274,10 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         } else if (StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
             QueryInfo queryInfo;
             if (StatementType.STATEMENT == statementType) {
-                final @Nullable Object[] sqlArgs = Objects.requireNonNull(args);  // execute*(String, ...)
-                final String query = castToNonNull((String) sqlArgs[0]);  // null SQL passes through to the driver
+                final String query = castToNonNull((String) args[0]);  // null SQL passes through to the driver
                 final TransformInfo transformInfo = new TransformInfo(Statement.class, this.connectionInfo.getDataSourceName(), query, false, 0);
                 final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                sqlArgs[0] = transformedQuery; // replace to the new query
+                args[0] = transformedQuery; // replace to the new query
 
                 queryInfo = new QueryInfo(transformedQuery);
             } else {

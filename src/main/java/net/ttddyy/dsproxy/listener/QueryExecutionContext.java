@@ -27,7 +27,7 @@ public interface QueryExecutionContext {
 
     @Nullable Method getMethod();
 
-    @Nullable Object @Nullable [] getMethodArgs();
+    @Nullable Object[] getMethodArgs();
 
     @Nullable Object getResult();
 

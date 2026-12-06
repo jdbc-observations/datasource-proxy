@@ -48,7 +48,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);

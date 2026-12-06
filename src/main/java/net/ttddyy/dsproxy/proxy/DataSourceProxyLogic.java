@@ -61,7 +61,7 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         JdbcProxyFactory jdbcProxyFactory = this.proxyConfig.getJdbcProxyFactory();
         ConnectionIdManager connectionIdManager = this.proxyConfig.getConnectionIdManager();
 

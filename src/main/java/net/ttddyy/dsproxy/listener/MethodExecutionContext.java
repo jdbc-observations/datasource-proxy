@@ -20,10 +20,12 @@ import java.util.Map;
  */
 public class MethodExecutionContext {
 
+    private static final Object[] EMPTY_ARGS = new Object[0];
+
     public static class Builder {
         private @Nullable Object target;
         private @Nullable Method method;
-        private @Nullable Object @Nullable [] methodArgs;
+        private @Nullable Object[] methodArgs = EMPTY_ARGS;
         private @Nullable Object result;
         private @Nullable Throwable thrown;
         private Duration elapsedTime = Duration.ZERO;
@@ -60,7 +62,7 @@ public class MethodExecutionContext {
         }
 
         public Builder methodArgs(@Nullable Object @Nullable [] methodArgs) {
-            this.methodArgs = methodArgs;
+            this.methodArgs = methodArgs == null ? EMPTY_ARGS : methodArgs;
             return this;
         }
 
@@ -98,7 +100,7 @@ public class MethodExecutionContext {
 
     private @Nullable Object target;
     private @Nullable Method method;
-    private @Nullable Object @Nullable [] methodArgs;
+    private @Nullable Object[] methodArgs = EMPTY_ARGS;
     private @Nullable Object result;
     private @Nullable Throwable thrown;
     private Duration elapsedTime = Duration.ZERO;
@@ -131,7 +133,12 @@ public class MethodExecutionContext {
         this.method = method;
     }
 
-    public @Nullable Object @Nullable [] getMethodArgs() {
+    /**
+     * Returns the method parameters. Never {@code null}; empty for a method without parameters.
+     *
+     * @return method parameters
+     */
+    public @Nullable Object[] getMethodArgs() {
         return methodArgs;
     }
 
@@ -139,12 +146,12 @@ public class MethodExecutionContext {
      * Set method parameters to invoke.
      *
      * If new method parameters are set on {@link ProxyDataSourceListener#beforeMethod(MethodExecutionContext)},
-     * newly set parameters will be invoked.
+     * newly set parameters will be invoked. {@code null} is stored as an empty array.
      *
      * @param methodArgs method parameters
      */
     public void setMethodArgs(@Nullable Object @Nullable [] methodArgs) {
-        this.methodArgs = methodArgs;
+        this.methodArgs = methodArgs == null ? EMPTY_ARGS : methodArgs;
     }
 
     public @Nullable Object getResult() {

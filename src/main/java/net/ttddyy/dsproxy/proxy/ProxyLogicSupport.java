@@ -40,7 +40,7 @@ public abstract class ProxyLogicSupport {
         return COMMON_METHOD_NAMES.contains(methodName);
     }
 
-    protected Object handleCommonMethod(String methodName, Object original, ProxyConfig proxyConfig, @Nullable Object @Nullable [] args) throws SQLException {
+    protected Object handleCommonMethod(String methodName, Object original, ProxyConfig proxyConfig, @Nullable Object[] args) throws SQLException {
         if ("toString".equals(methodName)) {
             // special treat for toString method
             final StringBuilder sb = new StringBuilder();
@@ -51,7 +51,7 @@ public abstract class ProxyLogicSupport {
             return sb.toString(); // differentiate toString message.
         } else if ("equals".equals(methodName)) {
             // when target is a proxy, also compares the proxied object
-            Object other = Objects.requireNonNull(args)[0];  // equals(Object): args array always present
+            Object other = args[0];  // equals(Object): args array always present
             return original.equals(other) || ((other instanceof ProxyJdbcObject) && (original.equals(((ProxyJdbcObject) other).getTarget())));
         } else if ("hashCode".equals(methodName)) {
             return original.hashCode();
@@ -62,10 +62,10 @@ public abstract class ProxyLogicSupport {
         } else if ("getProxyConfig".equals(methodName)) {
             return proxyConfig;
         } else if ("unwrap".equals(methodName)) {
-            final Class<?> clazz = (Class<?>) Objects.requireNonNull(args)[0];
+            final Class<?> clazz = (Class<?>) args[0];
             return ((Wrapper) original).unwrap(clazz);
         } else if ("isWrapperFor".equals(methodName)) {
-            final Class<?> clazz = (Class<?>) Objects.requireNonNull(args)[0];
+            final Class<?> clazz = (Class<?>) args[0];
             return ((Wrapper) original).isWrapperFor(clazz);
         }
         throw new IllegalStateException(methodName + " does not match with " + COMMON_METHOD_NAMES);
@@ -74,7 +74,7 @@ public abstract class ProxyLogicSupport {
     /**
      * Invoke the method on target object.
      */
-    protected @Nullable Object proceedExecution(Method method, Object target, @Nullable Object @Nullable [] args) throws Throwable {
+    protected @Nullable Object proceedExecution(Method method, Object target, @Nullable Object[] args) throws Throwable {
         try {
             return method.invoke(target, args);
         } catch (InvocationTargetException ex) {
@@ -101,7 +101,7 @@ public abstract class ProxyLogicSupport {
 
         // method and args may be replaced in beforeMethod
         Method methodToInvoke = Objects.requireNonNull(methodContext.getMethod(), "beforeMethod must not clear the method");
-        @Nullable Object @Nullable [] methodArgsToInvoke = methodContext.getMethodArgs();
+        @Nullable Object[] methodArgsToInvoke = methodContext.getMethodArgs();
 
         final long startNanos = System.nanoTime();
         @Nullable Object result = null;
@@ -140,7 +140,7 @@ public abstract class ProxyLogicSupport {
                 connectionInfo.getDataSourceName(), connectionInfo.getConnectionId(), proxyConfig));
     }
 
-    protected abstract @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args,
+    protected abstract @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args,
                                                 MethodExecutionContext methodContext) throws Throwable;
 
 }

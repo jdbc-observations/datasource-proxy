@@ -53,7 +53,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final Connection proxyConnection = (Connection) proxy;
         final String methodName = method.getName();
 
@@ -65,12 +65,12 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         }
 
         if ("setTransactionIsolation".equals(methodName)) {
-            this.connectionInfo.setIsolationLevel((int) Objects.requireNonNull(Objects.requireNonNull(args)[0]));  // int parameter: never null
+            this.connectionInfo.setIsolationLevel((int) Objects.requireNonNull(args[0]));  // int parameter: never null
         }
 
         // replace query for PreparedStatement and CallableStatement
         if ("prepareStatement".equals(methodName) || "prepareCall".equals(methodName)) {
-            if (args != null && args.length > 0 && args[0] instanceof String query) {
+            if (args.length > 0 && args[0] instanceof String query) {
                 final Class<? extends Statement> clazz =
                         "prepareStatement".equals(methodName) ? PreparedStatement.class : CallableStatement.class;
                 final TransformInfo transformInfo = new TransformInfo(clazz, this.connectionInfo.getDataSourceName(), query, false, 0);
@@ -106,7 +106,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
             return jdbcProxyFactory.createStatement(castToNonNull((Statement) retVal),  // JDBC: never null
                     this.connectionInfo, proxyConnection, this.proxyConfig);
         } else if ("prepareStatement".equals(methodName)) {
-            if (args != null && args.length > 0 && args[0] instanceof String query) {
+            if (args.length > 0 && args[0] instanceof String query) {
                 // Check whether automatic generated-key retrieval is enabled for these methods:
                 //   prepareStatement(String,int), prepareStatement(String,int[]), prepareStatement(String,String[])
                 final boolean generateKey = GeneratedKeysUtils.isAutoGenerateEnabledParameters(args);
@@ -115,7 +115,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
                         this.connectionInfo, proxyConnection, this.proxyConfig, generateKey);
             }
         } else if ("prepareCall".equals(methodName)) {  // For stored procedure calls.
-            if (args != null && args.length > 0 && args[0] instanceof String query) {
+            if (args.length > 0 && args[0] instanceof String query) {
                 return jdbcProxyFactory.createCallableStatement(castToNonNull((CallableStatement) retVal), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig);
             }

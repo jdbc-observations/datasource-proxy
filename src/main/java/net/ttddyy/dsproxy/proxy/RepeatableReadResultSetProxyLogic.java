@@ -146,7 +146,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object @Nullable [] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
         if (isCommonMethod(methodName)) {
@@ -233,7 +233,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
-    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object @Nullable [] args) throws IllegalAccessException, InvocationTargetException {
+    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object[] args) throws IllegalAccessException, InvocationTargetException {
         Object result = method.invoke(resultSet, args);
         if (TRUE.equals(result)) {
             @Nullable Object[] row = new Object[columnCount + 1];
@@ -244,7 +244,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         return result;
     }
 
-    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object @Nullable [] args) throws SQLException, IllegalAccessException, InvocationTargetException {
+    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object[] args) throws SQLException, IllegalAccessException, InvocationTargetException {
         int columnIndex = determineColumnIndex(args);
         Object result = method.invoke(resultSet, args);
         Objects.requireNonNull(currentResult)[columnIndex] = result;  // set by next(); the driver rejects get before next
@@ -263,7 +263,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
-    private @Nullable Object handleGetMethodUsingCache(Method method, @Nullable Object @Nullable [] args) throws SQLException, InvocationTargetException, IllegalAccessException {
+    private @Nullable Object handleGetMethodUsingCache(Method method, @Nullable Object[] args) throws SQLException, InvocationTargetException, IllegalAccessException {
         if (resultPointer == -1) {
             throw new SQLException("Result set not advanced. Call next before any get method!");
         } else if (resultPointer < cachedResults.size()) {
@@ -288,7 +288,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
      * @param args   method arguments
      * @return {@code true} if value is considered as {@code null}.
      */
-    protected boolean isNullValue(@Nullable Object value, Method method, @Nullable Object @Nullable [] args) {
+    protected boolean isNullValue(@Nullable Object value, Method method, @Nullable Object[] args) {
         return value == null;
     }
 
@@ -317,8 +317,8 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         return method.getName().equals("wasNull");
     }
 
-    private int determineColumnIndex(@Nullable Object @Nullable [] args) throws SQLException {
-        Object lookup = Objects.requireNonNull(args)[0];  // getXxx(int|String): never null
+    private int determineColumnIndex(@Nullable Object[] args) throws SQLException {
+        Object lookup = Objects.requireNonNull(args[0]);  // getXxx(int|String): never null
         if (lookup instanceof Integer) {
             return (Integer) lookup;
         }
