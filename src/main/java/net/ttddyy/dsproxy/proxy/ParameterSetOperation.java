@@ -38,8 +38,9 @@ public class ParameterSetOperation {
     }
 
     private Method method;
-    private Object[] args;
+    private @Nullable Object[] args;
 
+    @SuppressWarnings("NullAway.Init")  // bean-style construction; callers set method and args
     public ParameterSetOperation() {
     }
 
@@ -57,7 +58,7 @@ public class ParameterSetOperation {
         this.method = method;
     }
 
-    public Object[] getArgs() {
+    public @Nullable Object[] getArgs() {
         return args;
     }
 

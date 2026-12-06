@@ -8,6 +8,8 @@ import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+
+import org.jspecify.annotations.Nullable;
 import java.sql.ResultSet;
 import java.util.List;
 
@@ -27,7 +29,7 @@ public class ResultSetInvocationHandler implements InvocationHandler {
     }
 
     @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return delegate.invoke(proxy, method, args);
     }
 }

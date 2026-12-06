@@ -7,6 +7,8 @@ import javax.sql.DataSource;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Proxy InvocationHandler for {@link javax.sql.DataSource}.
  *
@@ -20,7 +22,7 @@ public class DataSourceInvocationHandler implements InvocationHandler {
         delegate = new DataSourceProxyLogic(dataSource, proxyConfig);
     }
 
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return delegate.invoke(proxy, method, args);
     }
 }

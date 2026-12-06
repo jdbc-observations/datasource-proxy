@@ -2,6 +2,8 @@ package net.ttddyy.dsproxy.proxy;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Objects;
+
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
@@ -49,7 +51,8 @@ public abstract class ProxyLogicSupport {
             return sb.toString(); // differentiate toString message.
         } else if ("equals".equals(methodName)) {
             // when target is a proxy, also compares the proxied object
-            return original.equals(args[0]) || ((args[0] instanceof ProxyJdbcObject) && (original.equals(((ProxyJdbcObject)args[0]).getTarget())));
+            Object other = Objects.requireNonNull(args)[0];  // equals(Object): args array always present
+            return original.equals(other) || ((other instanceof ProxyJdbcObject) && (original.equals(((ProxyJdbcObject) other).getTarget())));
         } else if ("hashCode".equals(methodName)) {
             return original.hashCode();
         } else if ("getDataSourceName".equals(methodName)) {
@@ -59,10 +62,10 @@ public abstract class ProxyLogicSupport {
         } else if ("getProxyConfig".equals(methodName)) {
             return proxyConfig;
         } else if ("unwrap".equals(methodName)) {
-            final Class<?> clazz = (Class<?>) args[0];
+            final Class<?> clazz = (Class<?>) Objects.requireNonNull(args)[0];
             return ((Wrapper) original).unwrap(clazz);
         } else if ("isWrapperFor".equals(methodName)) {
-            final Class<?> clazz = (Class<?>) args[0];
+            final Class<?> clazz = (Class<?>) Objects.requireNonNull(args)[0];
             return ((Wrapper) original).isWrapperFor(clazz);
         }
         throw new IllegalStateException(methodName + " does not match with " + COMMON_METHOD_NAMES);
@@ -82,7 +85,7 @@ public abstract class ProxyLogicSupport {
     /**
      * Populates {@link MethodExecutionContext} and invokes the before- and after-method callbacks.
      */
-    protected Object proceedMethodExecution(ProxyConfig proxyConfig, Object original, ConnectionInfo connectionInfo,
+    protected @Nullable Object proceedMethodExecution(ProxyConfig proxyConfig, Object original, @Nullable ConnectionInfo connectionInfo,
                                             Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         MethodExecutionContext methodContext = MethodExecutionContext.Builder.create()
                 .target(original)
@@ -97,12 +100,12 @@ public abstract class ProxyLogicSupport {
         listener.beforeMethod(methodContext);
 
         // method and args may be replaced in beforeMethod
-        Method methodToInvoke = methodContext.getMethod();
-        Object[] methodArgsToInvoke = methodContext.getMethodArgs();
+        Method methodToInvoke = Objects.requireNonNull(methodContext.getMethod(), "beforeMethod must not clear the method");
+        @Nullable Object @Nullable [] methodArgsToInvoke = methodContext.getMethodArgs();
 
         final long startNanos = System.nanoTime();
-        Object result = null;
-        Throwable thrown = null;
+        @Nullable Object result = null;
+        @Nullable Throwable thrown = null;
         try {
             result = performProxyLogic(proxy, methodToInvoke, methodArgsToInvoke, methodContext);
         } catch (Throwable throwable) {

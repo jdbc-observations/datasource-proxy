@@ -1,5 +1,8 @@
 package net.ttddyy.dsproxy.proxy;
 
+import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
+import org.jspecify.annotations.Nullable;
+
 /**
  * @author Tadaya Tsuyukubo
  * @since 1.4
@@ -11,7 +14,7 @@ public class ParameterKey implements Comparable<ParameterKey> {
     }
 
     private int index;
-    private String name;
+    private @Nullable String name;
     private final ParameterKeyType type;
 
     public ParameterKey(int index) {
@@ -28,7 +31,7 @@ public class ParameterKey implements Comparable<ParameterKey> {
         return index;
     }
 
-    public String getName() {
+    public @Nullable String getName() {
         return name;
     }
 
@@ -45,7 +48,7 @@ public class ParameterKey implements Comparable<ParameterKey> {
     }
 
     public String getKeyAsString() {
-        return this.type == ParameterKeyType.BY_INDEX ? Integer.toString(this.index) : this.name;
+        return this.type == ParameterKeyType.BY_INDEX ? Integer.toString(this.index) : name();
     }
 
     @Override
@@ -56,35 +59,40 @@ public class ParameterKey implements Comparable<ParameterKey> {
             if (other.isByIndex()) {
                 return (this.index == other.index) ? 0 : (this.index < other.index ? -1 : 1);
             } else {
-                if (isIntString(other.name)) {
-                    return compareInt(this.index, Integer.parseInt(other.name));
+                if (isIntString(other.name())) {
+                    return compareInt(this.index, Integer.parseInt(other.name()));
                 } else {
                     return -1;  // this(number) first
                 }
             }
         } else {
             if (other.isByIndex()) {
-                if (isIntString(this.name)) {
-                    return compareInt(Integer.parseInt(this.name), other.index);
+                if (isIntString(name())) {
+                    return compareInt(Integer.parseInt(name()), other.index);
                 } else {
                     return 1;  // other(number) first
                 }
             } else {
-                boolean thisIsIntString = isIntString(this.name);
-                boolean otherIsIntString = isIntString(other.name);
+                boolean thisIsIntString = isIntString(name());
+                boolean otherIsIntString = isIntString(other.name());
                 boolean bothAreIntString = thisIsIntString && otherIsIntString;
 
                 if (bothAreIntString) {
-                    return compareInt(Integer.parseInt(this.name), Integer.parseInt(other.name));
+                    return compareInt(Integer.parseInt(name()), Integer.parseInt(other.name()));
                 } else if (thisIsIntString || otherIsIntString) {
                     return thisIsIntString ? -1 : 1;  // number first
                 } else {
-                    return this.name.compareTo(other.name);
+                    return name().compareTo(other.name());
                 }
 
             }
 
         }
+    }
+
+    // non-null for BY_NAME keys, the only ones that read it
+    private String name() {
+        return castToNonNull(this.name);
     }
 
     private boolean isIntString(String str) {
@@ -101,7 +109,7 @@ public class ParameterKey implements Comparable<ParameterKey> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
 

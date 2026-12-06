@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Holds query and parameter information.
@@ -52,8 +53,8 @@ public class QueryInfo {
             Map<String, Object> map = new HashMap<String, Object>();
 
             for (ParameterSetOperation param : paramsList) {
-                Object[] args = param.getArgs();
-                map.put(args[0].toString(), args[1]);
+                @Nullable Object[] args = param.getArgs();
+                map.put(Objects.requireNonNull(args[0]).toString(), args[1]);  // args[0] is the parameter index or name
             }
 
             result.add(map);

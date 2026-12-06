@@ -1,6 +1,7 @@
 package net.ttddyy.dsproxy.proxy;
 
-import net.ttddyy.dsproxy.internal.ObjectArrayUtils;
+
+import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +15,7 @@ import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.Objects;
 
 /**
  * Proxy logic for {@link Connection}: part of the extension point (see {@link JdbcProxyFactory}).
@@ -63,13 +65,12 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         }
 
         if ("setTransactionIsolation".equals(methodName)) {
-            this.connectionInfo.setIsolationLevel((Integer) args[0]);
+            this.connectionInfo.setIsolationLevel((int) Objects.requireNonNull(Objects.requireNonNull(args)[0]));  // int parameter: never null
         }
 
         // replace query for PreparedStatement and CallableStatement
         if ("prepareStatement".equals(methodName) || "prepareCall".equals(methodName)) {
-            if (ObjectArrayUtils.isFirstArgString(args)) {
-                final String query = (String) args[0];
+            if (args != null && args.length > 0 && args[0] instanceof String query) {
                 final Class<? extends Statement> clazz =
                         "prepareStatement".equals(methodName) ? PreparedStatement.class : CallableStatement.class;
                 final TransformInfo transformInfo = new TransformInfo(clazz, this.connectionInfo.getDataSourceName(), query, false, 0);
@@ -102,22 +103,20 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         // Spring and Hibernate usually use prepareStatement to execute queries in batches.
         if ("createStatement".equals(methodName)) {
             // For regular statements, query transformation is handled by the statement handler.
-            return jdbcProxyFactory.createStatement((Statement) retVal, this.connectionInfo, proxyConnection, this.proxyConfig);
+            return jdbcProxyFactory.createStatement(castToNonNull((Statement) retVal),  // JDBC: never null
+                    this.connectionInfo, proxyConnection, this.proxyConfig);
         } else if ("prepareStatement".equals(methodName)) {
-            if (ObjectArrayUtils.isFirstArgString(args)) {
-                final String query = (String) args[0];
-
+            if (args != null && args.length > 0 && args[0] instanceof String query) {
                 // Check whether automatic generated-key retrieval is enabled for these methods:
                 //   prepareStatement(String,int), prepareStatement(String,int[]), prepareStatement(String,String[])
                 final boolean generateKey = GeneratedKeysUtils.isAutoGenerateEnabledParameters(args);
 
-                return jdbcProxyFactory.createPreparedStatement((PreparedStatement) retVal, query,
+                return jdbcProxyFactory.createPreparedStatement(castToNonNull((PreparedStatement) retVal), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig, generateKey);
             }
         } else if ("prepareCall".equals(methodName)) {  // For stored procedure calls.
-            if (ObjectArrayUtils.isFirstArgString(args)) {
-                final String query = (String) args[0];
-                return jdbcProxyFactory.createCallableStatement((CallableStatement) retVal, query,
+            if (args != null && args.length > 0 && args[0] instanceof String query) {
+                return jdbcProxyFactory.createCallableStatement(castToNonNull((CallableStatement) retVal), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig);
             }
         }

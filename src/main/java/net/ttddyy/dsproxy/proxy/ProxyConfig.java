@@ -175,6 +175,10 @@ public class ProxyConfig {
     private GeneratedKeysConfig generatedKeysConfig = new GeneratedKeysConfig();
     private boolean retrieveIsolationLevel;
 
+    @SuppressWarnings("NullAway.Init")  // fields are set by Builder.build()
+    public ProxyConfig() {
+    }
+
     public String getDataSourceName() {
         return dataSourceName;
     }

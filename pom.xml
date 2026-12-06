@@ -161,7 +161,7 @@
                 <arg>--should-stop=ifError=FLOW</arg>
                 <arg>-Xmaxwarns</arg>
                 <arg>10000</arg>
-                <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:${nullaway.level} -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
+                <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:${nullaway.level} -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepOpt:NullAway:CastToNonNullMethod=net.ttddyy.dsproxy.internal.Nulls.castToNonNull</arg>
               </compilerArgs>
             </configuration>
           </execution>

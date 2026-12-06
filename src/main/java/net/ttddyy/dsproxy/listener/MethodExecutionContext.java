@@ -79,7 +79,7 @@ public class MethodExecutionContext {
             return this;
         }
 
-        public Builder connectionInfo(ConnectionInfo connectionInfo) {
+        public Builder connectionInfo(@Nullable ConnectionInfo connectionInfo) {
             this.connectionInfo = connectionInfo;
             return this;
         }

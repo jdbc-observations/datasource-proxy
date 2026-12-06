@@ -16,6 +16,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Dynamic Proxy Class(Jdk Proxy) based {@link net.ttddyy.dsproxy.proxy.JdbcProxyFactory} implementation.
@@ -69,7 +70,7 @@ public class JdkJdbcProxyFactory implements JdbcProxyFactory {
 
     @Override
     public ResultSet createResultSet(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
-        ResultSetProxyLogicFactory factory = proxyConfig.getResultSetProxyLogicFactory();
+        ResultSetProxyLogicFactory factory = Objects.requireNonNull(proxyConfig.getResultSetProxyLogicFactory(), "result set proxy is not enabled");
         return (ResultSet) Proxy.newProxyInstance(ProxyJdbcObject.class.getClassLoader(),
                 new Class[]{ProxyJdbcObject.class, ResultSet.class},
                 new ResultSetInvocationHandler(factory, resultSet, queries, false, connectionInfo, proxyConfig));
@@ -77,7 +78,7 @@ public class JdkJdbcProxyFactory implements JdbcProxyFactory {
 
     @Override
     public ResultSet createGeneratedKeys(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
-        ResultSetProxyLogicFactory factory = proxyConfig.getGeneratedKeysProxyLogicFactory();
+        ResultSetProxyLogicFactory factory = Objects.requireNonNull(proxyConfig.getGeneratedKeysProxyLogicFactory(), "generated keys proxy is not enabled");
         return (ResultSet) Proxy.newProxyInstance(ProxyJdbcObject.class.getClassLoader(),
                 new Class[]{ProxyJdbcObject.class, ResultSet.class},
                 new ResultSetInvocationHandler(factory, resultSet, queries, true, connectionInfo, proxyConfig));

@@ -7,6 +7,8 @@ import net.ttddyy.dsproxy.proxy.ProxyConfig;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+
+import org.jspecify.annotations.Nullable;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 
@@ -33,7 +35,7 @@ public class PreparedStatementInvocationHandler implements InvocationHandler {
                 .build();
     }
 
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return delegate.invoke(proxy, method, args);
     }
 

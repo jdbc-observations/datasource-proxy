@@ -57,6 +57,10 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         private Map<String, Integer> columnNameToIndex;
         private int columnCount;
 
+        @SuppressWarnings("NullAway.Init")  // required values are set through the builder methods
+        public Builder() {
+        }
+
         public static Builder create() {
             return new Builder();
         }
@@ -119,11 +123,12 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     private int resultPointer;
     private boolean resultSetConsumed;
     private boolean closed;
-    private Object[] currentResult;
-    private final List<Object[]> cachedResults = new ArrayList<Object[]>();
+    private @Nullable Object @Nullable [] currentResult;
+    private final List<@Nullable Object[]> cachedResults = new ArrayList<>();
 
     private boolean wasNull;
 
+    @SuppressWarnings("NullAway.Init")  // the remaining fields are set by Builder.build()
     protected RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
         this.queries = queries;
         this.generatedKeys = generatedKeys;
@@ -132,7 +137,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     @Override
     public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         boolean consumedBefore = this.resultSetConsumed;
-        Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        @Nullable Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
         // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)
         if (!consumedBefore && isNextMethod(method) && TRUE.equals(result)) {
             fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
@@ -228,20 +233,21 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
-    private Object handleNextMethodByDelegating(Method method, Object[] args) throws IllegalAccessException, InvocationTargetException {
+    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object @Nullable [] args) throws IllegalAccessException, InvocationTargetException {
         Object result = method.invoke(resultSet, args);
         if (TRUE.equals(result)) {
-            currentResult = new Object[columnCount + 1];
-            Arrays.fill(this.currentResult, UNCONSUMED_RESULT_COLUMN);
-            cachedResults.add(currentResult);
+            @Nullable Object[] row = new Object[columnCount + 1];
+            Arrays.fill(row, UNCONSUMED_RESULT_COLUMN);
+            currentResult = row;
+            cachedResults.add(row);
         }
         return result;
     }
 
-    private Object handleGetMethodByDelegating(Method method, Object[] args) throws SQLException, IllegalAccessException, InvocationTargetException {
+    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object @Nullable [] args) throws SQLException, IllegalAccessException, InvocationTargetException {
         int columnIndex = determineColumnIndex(args);
         Object result = method.invoke(resultSet, args);
-        currentResult[columnIndex] = result;
+        Objects.requireNonNull(currentResult)[columnIndex] = result;  // set by next(); the driver rejects get before next
         return result;
     }
 
@@ -257,12 +263,12 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
-    private Object handleGetMethodUsingCache(Method method, Object[] args) throws SQLException, InvocationTargetException, IllegalAccessException {
+    private @Nullable Object handleGetMethodUsingCache(Method method, @Nullable Object @Nullable [] args) throws SQLException, InvocationTargetException, IllegalAccessException {
         if (resultPointer == -1) {
             throw new SQLException("Result set not advanced. Call next before any get method!");
         } else if (resultPointer < cachedResults.size()) {
             int columnIndex = determineColumnIndex(args);
-            Object columnValue = currentResult[columnIndex];
+            @Nullable Object columnValue = Objects.requireNonNull(currentResult)[columnIndex];  // pointer is on a cached row
             this.wasNull = isNullValue(columnValue, method, args);
             if (!(columnValue instanceof Number)) {
                 return columnValue;
@@ -311,8 +317,8 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         return method.getName().equals("wasNull");
     }
 
-    private int determineColumnIndex(Object[] args) throws SQLException {
-        Object lookup = args[0];
+    private int determineColumnIndex(@Nullable Object @Nullable [] args) throws SQLException {
+        Object lookup = Objects.requireNonNull(args)[0];  // getXxx(int|String): never null
         if (lookup instanceof Integer) {
             return (Integer) lookup;
         }
@@ -325,7 +331,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         }
     }
 
-    private Integer columnNameToIndex(String columnName) {
+    private @Nullable Integer columnNameToIndex(String columnName) {
         return columnNameToIndex.get(columnName.toUpperCase());
     }
 }

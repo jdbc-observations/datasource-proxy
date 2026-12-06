@@ -32,7 +32,7 @@ final class LogFields {
     static List<Parameter> collect(List<ParameterSetOperation> operations) {
         Map<Object, Parameter> byKey = new HashMap<>();
         for (ParameterSetOperation op : operations) {
-            Object[] args = op.getArgs();
+            @Nullable Object[] args = op.getArgs();
             Object key = args[0];  // Integer index or String name; a numeric String is an index
             int index = 0;
             String name = null;

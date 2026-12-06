@@ -98,7 +98,7 @@ public class CompositeProxyDataSourceListener implements ProxyDataSourceListener
                 markFailed.accept(t);
                 it.previous();  // skip the failing listener
                 Throwable failure = callAfter(it, context, after, t);
-                throw unchecked(failure);
+                throw unchecked(failure != null ? failure : t);  // never null: t is passed in
             }
         }
     }

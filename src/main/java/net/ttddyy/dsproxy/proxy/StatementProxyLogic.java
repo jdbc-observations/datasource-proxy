@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
+import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static net.ttddyy.dsproxy.proxy.StatementMethodNames.GET_GENERATED_KEYS_METHOD;
 import static net.ttddyy.dsproxy.proxy.StatementMethodNames.GET_RESULTSET_METHOD;
@@ -46,6 +48,10 @@ import static net.ttddyy.dsproxy.proxy.StatementMethodNames.METHODS_TO_RETURN_RE
  */
 public class StatementProxyLogic extends ProxyLogicSupport {
 
+    @SuppressWarnings("NullAway.Init")  // fields are set by Builder.build()
+    public StatementProxyLogic() {
+    }
+
     /**
      * Builder for {@link StatementProxyLogic}.
      *
@@ -54,11 +60,15 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     public static class Builder {
         private Statement statement;
         private StatementType statementType;
-        private String query;
+        private @Nullable String query;  // null for a plain Statement
         private ConnectionInfo connectionInfo;
         private Connection proxyConnection;
         private ProxyConfig proxyConfig;
         private boolean generateKey;
+
+        @SuppressWarnings("NullAway.Init")  // required values are set through the builder methods
+        public Builder() {
+        }
 
         public static Builder create() {
             return new Builder();
@@ -82,7 +92,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             return this;
         }
 
-        public Builder query(String query) {
+        public Builder query(@Nullable String query) {
             this.query = query;
             return this;
         }
@@ -110,7 +120,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
     private Statement statement;
     private StatementType statementType;
-    private String query;
+    private @Nullable String query;  // null for a plain Statement
     private ConnectionInfo connectionInfo;
 
     // when same key(index/name) is used for parameter set operation, old value will be replaced. To implement that logic
@@ -122,7 +132,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
     private Connection proxyConnection;
     private ProxyConfig proxyConfig;
-    private ResultSet generatedKeys;
+    private @Nullable ResultSet generatedKeys;
     // queries of the latest execution; handed to the ResultSet logic, also for getResultSet()/getGeneratedKeys()
     private List<QueryInfo> lastQueries = List.of();
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
@@ -167,12 +177,13 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         if (StatementType.STATEMENT == statementType) {
             if ("addBatch".equals(methodName) || "clearBatch".equals(methodName)) {
                 if ("addBatch".equals(methodName)) {
-                    final String query = (String) args[0];
+                    final @Nullable Object[] sqlArgs = Objects.requireNonNull(args);  // addBatch(String)
+                    final String query = castToNonNull((String) sqlArgs[0]);  // null SQL passes through to the driver
                     final Class<? extends Statement> clazz = Statement.class;
                     final int batchCount = batchQueries.size();
                     final TransformInfo transformInfo = new TransformInfo(clazz, this.connectionInfo.getDataSourceName(), query, true, batchCount);
                     final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                    args[0] = transformedQuery;  // replace to the new query
+                    sqlArgs[0] = transformedQuery;  // replace to the new query
                     batchQueries.add(transformedQuery);
                 } else {  // for "clearBatch" method
                     batchQueries.clear();
@@ -196,10 +207,11 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                     } else {
 
                         ParameterKey parameterKey;
-                        if (args[0] instanceof Integer) {
-                            parameterKey = new ParameterKey((Integer) args[0]);
-                        } else if (args[0] instanceof String) {
-                            parameterKey = new ParameterKey((String) args[0]);
+                        Object key = Objects.requireNonNull(args)[0];  // setXxx(index|name, ...)
+                        if (key instanceof Integer index) {
+                            parameterKey = new ParameterKey(index);
+                        } else if (key instanceof String name) {
+                            parameterKey = new ParameterKey(name);
                         } else {
                             return proceedExecution(method, ps, args);
                         }
@@ -250,7 +262,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                 batchQueries.clear();
             } else {
                 // one query with multiple parameters
-                QueryInfo queryInfo = new QueryInfo(this.query);
+                QueryInfo queryInfo = new QueryInfo(castToNonNull(this.query));
                 for (Map<ParameterKey, ParameterSetOperation> params : batchParameters) {
                     queryInfo.getParametersList().add(new ArrayList<ParameterSetOperation>(params.values()));
                 }
@@ -264,17 +276,18 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         } else if (StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
             QueryInfo queryInfo;
             if (StatementType.STATEMENT == statementType) {
-                final String query = (String) args[0];
+                final @Nullable Object[] sqlArgs = Objects.requireNonNull(args);  // execute*(String, ...)
+                final String query = castToNonNull((String) sqlArgs[0]);  // null SQL passes through to the driver
                 final TransformInfo transformInfo = new TransformInfo(Statement.class, this.connectionInfo.getDataSourceName(), query, false, 0);
                 final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                args[0] = transformedQuery; // replace to the new query
+                sqlArgs[0] = transformedQuery; // replace to the new query
 
                 queryInfo = new QueryInfo(transformedQuery);
             } else {
                 PreparedStatement ps = (PreparedStatement) this.statement;
                 transformParameters(parameterTransformer, ps, false, 0);
 
-                queryInfo = new QueryInfo(this.query);
+                queryInfo = new QueryInfo(castToNonNull(this.query));
                 queryInfo.getParametersList().add(new ArrayList<ParameterSetOperation>(parameters.values()));
             }
             queries.add(queryInfo);
@@ -429,7 +442,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
         // transform parameters
         final ParameterReplacer parameterReplacer = new ParameterReplacer(this.parameters);
-        final TransformInfo transformInfo = new TransformInfo(ps.getClass(), this.connectionInfo.getDataSourceName(), query, isBatch, count);
+        final TransformInfo transformInfo = new TransformInfo(ps.getClass(), this.connectionInfo.getDataSourceName(), castToNonNull(this.query), isBatch, count);
         parameterTransformer.transformParameters(parameterReplacer, transformInfo);
 
         if (parameterReplacer.isModified()) {
@@ -440,7 +453,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             Map<ParameterKey, ParameterSetOperation> modifiedParameters = parameterReplacer.getModifiedParameters();
             for (ParameterSetOperation operation : modifiedParameters.values()) {
                 final Method paramMethod = operation.getMethod();
-                final Object[] paramArgs = operation.getArgs();
+                final @Nullable Object[] paramArgs = operation.getArgs();
                 paramMethod.invoke(ps, paramArgs);
             }
 
@@ -448,5 +461,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             this.parameters = modifiedParameters;
         }
     }
+
+
 
 }

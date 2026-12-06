@@ -1,6 +1,8 @@
 package net.ttddyy.dsproxy.proxy;
 
+import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import org.jspecify.annotations.Nullable;
+
 
 import net.ttddyy.dsproxy.ConnectionIdManager;
 import net.ttddyy.dsproxy.ConnectionInfo;
@@ -71,7 +73,7 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
         final Object retVal = proceedExecution(method, this.dataSource, args);
 
         if ("getConnection".equals(methodName)) {
-            Connection conn = (Connection) retVal;
+            Connection conn = castToNonNull((Connection) retVal);  // JDBC: never null
             String connId = connectionIdManager.getId(conn);
             ConnectionInfo connectionInfo = new ConnectionInfo();
             connectionInfo.setConnectionId(connId);
@@ -83,7 +85,7 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
             // Make ConnectionInfo available in the afterMethod() callback.
             methodContext.setConnectionInfo(connectionInfo);
 
-            return jdbcProxyFactory.createConnection((Connection) retVal, connectionInfo, this.proxyConfig);
+            return jdbcProxyFactory.createConnection(conn, connectionInfo, this.proxyConfig);
         }
 
         return retVal;
