@@ -12,6 +12,9 @@ import java.util.concurrent.TimeoutException;
 /**
  * {@link ExecutorService} that wraps every task with {@link QueryCounter#wrap(Callable)} /
  * {@link QueryCounter#wrap(Runnable)} at submit time.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 final class ScopedExecutorService implements ExecutorService {
 

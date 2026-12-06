@@ -13,6 +13,9 @@ import java.util.List;
 
 /**
  * View of a {@link QueryExecutionContext} that reports a given elapsed time, leaving the shared context untouched.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 final class ElapsedTimeContext implements QueryExecutionContext {
 

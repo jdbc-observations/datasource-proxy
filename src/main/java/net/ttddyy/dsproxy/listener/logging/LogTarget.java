@@ -5,6 +5,9 @@ import java.util.function.Consumer;
 
 /**
  * Where a log entry goes, and whether it is currently wanted.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 record LogTarget(BooleanSupplier enabled, Consumer<String> sink) {
 

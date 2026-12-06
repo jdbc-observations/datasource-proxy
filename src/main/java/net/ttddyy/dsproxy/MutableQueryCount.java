@@ -8,6 +8,9 @@ import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Thread-safe counters for one DataSource. Produces {@link QueryCount} snapshots.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 final class MutableQueryCount {
 

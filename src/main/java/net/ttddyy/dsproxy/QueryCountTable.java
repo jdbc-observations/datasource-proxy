@@ -10,6 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Query counts by DataSource name. Shared by {@link QueryCounter.Scope} and {@link DataSourceQueryCounter}.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 final class QueryCountTable {
 

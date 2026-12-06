@@ -4,6 +4,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Nullness helpers for values the checker cannot prove non-null.
+ *
+ * @author Tadaya Tsuyukubo
+ * @since 2.0.0
  */
 public final class Nulls {
 
