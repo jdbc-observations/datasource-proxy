@@ -133,6 +133,8 @@ public abstract class ProxyLogicSupport {
 
     /**
      * Builds a {@link ResultRowContext} and invokes {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
+     *
+     * @since 2.0.0
      */
     protected void fireEachResultRow(ProxyConfig proxyConfig, ResultSet proxy, int rowNumber, List<QueryInfo> queries,
                                      boolean generatedKeys, ConnectionInfo connectionInfo) {

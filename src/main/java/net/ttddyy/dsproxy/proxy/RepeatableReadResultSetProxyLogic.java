@@ -80,11 +80,21 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             return this;
         }
 
+        /**
+         * @param queries queries that produced the result set
+         * @return this builder
+         * @since 2.0.0
+         */
         public Builder queries(List<QueryInfo> queries) {
             this.queries = Objects.requireNonNull(queries, "queries");
             return this;
         }
 
+        /**
+         * @param generatedKeys whether the result set holds generated keys
+         * @return this builder
+         * @since 2.0.0
+         */
         public Builder generatedKeys(boolean generatedKeys) {
             this.generatedKeys = generatedKeys;
             return this;
@@ -128,6 +138,11 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
     private boolean wasNull;
 
+    /**
+     * @param queries queries that produced the result set
+     * @param generatedKeys whether the result set holds generated keys
+     * @since 2.0.0
+     */
     @SuppressWarnings("NullAway.Init")  // the remaining fields are set by Builder.build()
     protected RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
         this.queries = queries;
