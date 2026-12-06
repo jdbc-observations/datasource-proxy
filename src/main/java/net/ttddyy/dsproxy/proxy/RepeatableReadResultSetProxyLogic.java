@@ -152,7 +152,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     @Override
     public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         boolean consumedBefore = this.resultSetConsumed;
-        @Nullable Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
         // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)
         if (!consumedBefore && isNextMethod(method) && TRUE.equals(result)) {
             fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
@@ -283,7 +283,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             throw new SQLException("Result set not advanced. Call next before any get method!");
         } else if (resultPointer < cachedResults.size()) {
             int columnIndex = determineColumnIndex(args);
-            @Nullable Object columnValue = Objects.requireNonNull(currentResult)[columnIndex];  // pointer is on a cached row
+            Object columnValue = Objects.requireNonNull(currentResult)[columnIndex];  // pointer is on a cached row
             this.wasNull = isNullValue(columnValue, method, args);
             if (!(columnValue instanceof Number)) {
                 return columnValue;

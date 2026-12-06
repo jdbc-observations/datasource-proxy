@@ -711,7 +711,7 @@ public class ProxyDataSourceBuilder {
         }
 
         // tracing listener
-        @Nullable ProxyDataSourceListener tracingListener = null;
+        ProxyDataSourceListener tracingListener = null;
         if (this.createTracingMethodListener) {
             tracingListener = buildTracingMethodListener();
         }

@@ -104,8 +104,8 @@ public abstract class ProxyLogicSupport {
         @Nullable Object[] methodArgsToInvoke = methodContext.getMethodArgs();
 
         final long startNanos = System.nanoTime();
-        @Nullable Object result = null;
-        @Nullable Throwable thrown = null;
+        Object result = null;
+        Throwable thrown = null;
         try {
             result = performProxyLogic(proxy, methodToInvoke, methodArgsToInvoke, methodContext);
         } catch (Throwable throwable) {

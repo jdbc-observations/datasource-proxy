@@ -70,7 +70,7 @@ public class TracingMethodListener implements ProxyDataSourceListener {
         long execTime = executionContext.getElapsedTime().toMillis();
 
         ConnectionInfo connectionInfo = executionContext.getConnectionInfo();
-        @Nullable String connectionId = "-1";
+        String connectionId = "-1";
         if (connectionInfo != null) {
             connectionId = connectionInfo.getConnectionId();
         }
