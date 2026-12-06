@@ -224,7 +224,7 @@ public final class QueryCounter {
                 }
             }
             if (leaked) {
-                for (Scope s = current; s != this; s = s.parent) {
+                for (Scope s = current; s != null && s != this; s = s.parent) {  // null check only for NullAway; 'this' is on the chain
                     s.closed = true;
                 }
                 this.closed = true;

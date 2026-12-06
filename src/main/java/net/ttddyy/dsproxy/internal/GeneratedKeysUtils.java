@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
+import org.jspecify.annotations.Nullable;
+
 import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -53,7 +55,7 @@ public final class GeneratedKeysUtils {
      * @return {@code true} if the arguments enable generated keys
      * @see #isMethodToRetrieveGeneratedKeys(Method)
      */
-    public static boolean isAutoGenerateEnabledParameters(Object[] args) {
+    public static boolean isAutoGenerateEnabledParameters(@Nullable Object @Nullable [] args) {
         if (args == null || args.length != 2 || args[1] == null) {
             return false;
         }

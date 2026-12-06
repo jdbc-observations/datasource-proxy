@@ -15,6 +15,7 @@ import java.sql.*;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author Tadaya Tsuyukubo
@@ -36,13 +37,15 @@ public class ParameterReplacer {
     @SuppressWarnings("unchecked")
     public <T> @Nullable T getValue(int index) {
         ParameterKey parameterKey = new ParameterKey(index);
-        return (T) this.parameters.get(parameterKey).getArgs()[1];  // index 1 in arguments is always value
+        ParameterSetOperation operation = Objects.requireNonNull(this.parameters.get(parameterKey), "no parameter set for " + parameterKey);
+        return (T) operation.getArgs()[1];  // index 1 in arguments is always value
     }
 
     @SuppressWarnings("unchecked")
     public <T> @Nullable T getValue(String paramName) {
         ParameterKey parameterKey = new ParameterKey(paramName);
-        return (T) this.parameters.get(parameterKey).getArgs()[1];  // index 1 in arguments is always value
+        ParameterSetOperation operation = Objects.requireNonNull(this.parameters.get(parameterKey), "no parameter set for " + parameterKey);
+        return (T) operation.getArgs()[1];  // index 1 in arguments is always value
     }
 
     public void clearParameters() {
@@ -58,13 +61,13 @@ public class ParameterReplacer {
         }
     }
 
-    private void record(int parameterIndex, Method paramMethod, Object... args) {
+    private void record(int parameterIndex, Method paramMethod, @Nullable Object... args) {
         ParameterKey parameterKey = new ParameterKey(parameterIndex);
         this.parameters.put(parameterKey, new ParameterSetOperation(paramMethod, args));
         modified = true;
     }
 
-    private void recordByName(String parameterName, Method paramMethod, Object... args) {
+    private void recordByName(String parameterName, Method paramMethod, @Nullable Object... args) {
         ParameterKey parameterKey = new ParameterKey(parameterName);
         this.parameters.put(parameterKey, new ParameterSetOperation(paramMethod, args));
         modified = true;
