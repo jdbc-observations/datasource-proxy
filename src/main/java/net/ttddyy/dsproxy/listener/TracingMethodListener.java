@@ -1,8 +1,10 @@
 package net.ttddyy.dsproxy.listener;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -60,14 +62,15 @@ public class TracingMethodListener implements ProxyDataSourceListener {
             return;  // condition was false, skip tracing
         }
 
-        Method method = executionContext.getMethod();
-        Class<?> targetClass = executionContext.getTarget().getClass();
+        // the proxy always sets method and target
+        Method method = Objects.requireNonNull(executionContext.getMethod());
+        Class<?> targetClass = Objects.requireNonNull(executionContext.getTarget()).getClass();
 
         Throwable thrown = executionContext.getThrown();
         long execTime = executionContext.getElapsedTime().toMillis();
 
         ConnectionInfo connectionInfo = executionContext.getConnectionInfo();
-        String connectionId = "-1";
+        @Nullable String connectionId = "-1";
         if (connectionInfo != null) {
             connectionId = connectionInfo.getConnectionId();
         }
@@ -86,7 +89,7 @@ public class TracingMethodListener implements ProxyDataSourceListener {
      * @param args argument for the invoked method
      * @return message string
      */
-    protected String getArguments(Object[] args) {
+    protected String getArguments(@Nullable Object @Nullable [] args) {
 
         if (args == null || args.length == 0) {
             return "";
@@ -136,7 +139,7 @@ public class TracingMethodListener implements ProxyDataSourceListener {
      * @param arg method parameter
      * @return string representation
      */
-    protected String getSingleArgParameterAsString(Object arg) {
+    protected String getSingleArgParameterAsString(@Nullable Object arg) {
         if (arg instanceof String) {
             return (String) arg;
         }
@@ -164,7 +167,7 @@ public class TracingMethodListener implements ProxyDataSourceListener {
      * @param arg method parameter
      * @return string representation
      */
-    protected String getParameterAsString(Object arg) {
+    protected String getParameterAsString(@Nullable Object arg) {
         if (arg instanceof String) {
             return (String) arg;
         }
@@ -200,8 +203,8 @@ public class TracingMethodListener implements ProxyDataSourceListener {
      * @param args         method arguments
      * @return message to log
      */
-    protected String constructMessage(long seq, Throwable thrown, long execTime,
-                                      String connectionId, Class<?> targetClass, Method method, String args) {
+    protected String constructMessage(long seq, @Nullable Throwable thrown, long execTime,
+                                      @Nullable String connectionId, Class<?> targetClass, Method method, String args) {
         StringBuilder sb = new StringBuilder();
         sb.append("[");
         sb.append(seq);

@@ -7,6 +7,7 @@ import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Objects;
 
 /**
  * Holder for {@link JdbcLifecycleEventListener} and adapt it to {@link ProxyDataSourceListener}, dispatching each JDBC method to its typed callback.
@@ -50,7 +51,7 @@ public class JdbcLifecycleEventExecutionListener implements ProxyDataSourceListe
 
         // dynamically invoke corresponding callback method on JdbcLifecycleEventListener.
 
-        String methodName = methodContext.getMethod().getName();
+        String methodName = Objects.requireNonNull(methodContext.getMethod()).getName();  // the proxy always sets method
         Method lifecycleMethod = JdbcLifecycleEventListenerUtils.getListenerMethod(methodName, isBefore);
 
         if (lifecycleMethod == null) {

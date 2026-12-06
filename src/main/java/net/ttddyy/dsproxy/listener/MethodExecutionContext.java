@@ -59,17 +59,17 @@ public class MethodExecutionContext {
             return this;
         }
 
-        public Builder methodArgs(Object[] methodArgs) {
+        public Builder methodArgs(@Nullable Object @Nullable [] methodArgs) {
             this.methodArgs = methodArgs;
             return this;
         }
 
-        public Builder result(Object result) {
+        public Builder result(@Nullable Object result) {
             this.result = result;
             return this;
         }
 
-        public Builder thrown(Throwable thrown) {
+        public Builder thrown(@Nullable Throwable thrown) {
             this.thrown = thrown;
             return this;
         }
