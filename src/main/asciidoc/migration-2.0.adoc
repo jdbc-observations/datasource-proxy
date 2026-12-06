@@ -52,6 +52,7 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 * datasource-proxy now depends on `org.jspecify:jspecify` and every package is `@NullMarked`. Values that can be null are
   marked `@Nullable` (for example `QueryExecutionContext.getThrowable()`, `getCustomValue(...)`). Kotlin callers see
   these as nullable types instead of platform types, and NullAway or similar checkers will flag unchecked uses.
+  The annotations are verified with NullAway (JSpecify mode) when datasource-proxy itself is built.
 * If `afterQuery` or `afterMethod` throws while the JDBC call itself failed, the listener's exception is added to the JDBC exception
   with `addSuppressed` and the JDBC exception is rethrown. In 1.x the listener's exception replaced it.
 * `QueryExecutionListener` and `MethodExecutionListener` are removed. Implement `ProxyDataSourceListener`:
