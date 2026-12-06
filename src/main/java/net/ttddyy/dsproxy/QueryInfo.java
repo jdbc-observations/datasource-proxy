@@ -46,11 +46,11 @@ public class QueryInfo {
      * @deprecated use {@link #getParametersList()}
      */
     @Deprecated
-    public List<Map<String, Object>> getQueryArgsList() {
+    public List<Map<String, @Nullable Object>> getQueryArgsList() {
         // simulate old implementation behavior
-        List<Map<String, Object>> result = new ArrayList<Map<String, Object>>();
+        List<Map<String, @Nullable Object>> result = new ArrayList<>();
         for (List<ParameterSetOperation> paramsList : this.parametersList) {
-            Map<String, Object> map = new HashMap<String, Object>();
+            Map<String, @Nullable Object> map = new HashMap<>();
 
             for (ParameterSetOperation param : paramsList) {
                 @Nullable Object[] args = param.getArgs();
