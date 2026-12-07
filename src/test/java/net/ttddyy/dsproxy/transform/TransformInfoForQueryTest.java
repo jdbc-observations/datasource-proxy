@@ -35,7 +35,7 @@ class TransformInfoForQueryTest {
     }
 
     private QueryTransformer getMockQueryTransformer(int timesToAnswer) {
-        Answer<String> answer = new Answer<String>() {
+        Answer<String> answer = new Answer<>() {
             public String answer(InvocationOnMock invocation) throws Throwable {
                 transformInfo = (TransformInfo) invocation.getArguments()[0];
                 return "modified-query";

@@ -107,7 +107,7 @@ public class MethodExecutionContext {
     private @Nullable ConnectionInfo connectionInfo;
     private @Nullable ProxyConfig proxyConfig;
     private @Nullable Object proxy;
-    private Map<String, Object> customValues = new HashMap<String, Object>();
+    private Map<String, Object> customValues = new HashMap<>();
 
     public @Nullable Object getTarget() {
         return target;

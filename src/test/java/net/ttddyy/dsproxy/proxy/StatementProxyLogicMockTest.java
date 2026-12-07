@@ -809,7 +809,7 @@ class StatementProxyLogicMockTest {
 
     @Test
     void proxyResultSet() throws Throwable {
-        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<Object>();
+        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -874,7 +874,7 @@ class StatementProxyLogicMockTest {
     @Test
     void proxyGeneratedKeysResultSet() throws Throwable {
 
-        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<Object>();
+        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -1014,7 +1014,7 @@ class StatementProxyLogicMockTest {
         final String query = "insert into emp (id, name) values (1, 'foo')";
 
         Statement stat = mock(Statement.class);
-        when(stat.executeUpdate(query)).then(new Answer<Integer>() {
+        when(stat.executeUpdate(query)).then(new Answer<>() {
             @Override
             public Integer answer(InvocationOnMock invocation) throws Throwable {
                 TimeUnit.MILLISECONDS.sleep(3);  // sleep 3 msec to make sure some time elapse

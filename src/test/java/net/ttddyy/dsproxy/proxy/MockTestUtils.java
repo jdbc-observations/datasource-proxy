@@ -47,7 +47,7 @@ public class MockTestUtils {
 
         for (int i = 0; i < expectedBatchSize; i++) {
             Map<String, Object> expectedQueryArgs = expectedQueryParamsArray[i];
-            Map<String, Object> actualQueryArgs = new HashMap<String, Object>();
+            Map<String, Object> actualQueryArgs = new HashMap<>();
             for (ParameterSetOperation operation : queryInfo.getParametersList().get(i)) {
                 Object[] args = operation.getArgs();
                 actualQueryArgs.put(args[0].toString(), args[1]);

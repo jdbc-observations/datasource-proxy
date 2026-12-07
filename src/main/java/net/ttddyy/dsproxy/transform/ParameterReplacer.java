@@ -23,7 +23,7 @@ import java.util.Objects;
  */
 public class ParameterReplacer {
 
-    private Map<ParameterKey, ParameterSetOperation> parameters = new LinkedHashMap<ParameterKey, ParameterSetOperation>();
+    private Map<ParameterKey, ParameterSetOperation> parameters = new LinkedHashMap<>();
     private boolean modified = false;
 
     public ParameterReplacer() {

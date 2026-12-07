@@ -61,7 +61,7 @@ class PreparedStatementParameterTransformTest {
     private Connection getProxyConnection(ParameterTransformer paramTransformer) throws Exception {
         ProxyDataSourceListener queryListener = mock(ProxyDataSourceListener.class);
         QueryTransformer queryTransformer = mock(QueryTransformer.class);
-        when(queryTransformer.transformQuery(isA(TransformInfo.class))).thenAnswer(new Answer<String>() {
+        when(queryTransformer.transformQuery(isA(TransformInfo.class))).thenAnswer(new Answer<>() {
             public String answer(InvocationOnMock invocation) throws Throwable {
                 return ((TransformInfo) invocation.getArguments()[0]).getQuery();  // return input query as is
             }

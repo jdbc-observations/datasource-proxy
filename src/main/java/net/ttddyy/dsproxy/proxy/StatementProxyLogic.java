@@ -124,10 +124,10 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
     // when same key(index/name) is used for parameter set operation, old value will be replaced. To implement that logic
     // using a map, so that putting same key will override the entry.
-    private Map<ParameterKey, ParameterSetOperation> parameters = new LinkedHashMap<ParameterKey, ParameterSetOperation>();
+    private Map<ParameterKey, ParameterSetOperation> parameters = new LinkedHashMap<>();
 
-    private List<String> batchQueries = new ArrayList<String>();  // used for batch statement
-    private List<Map<ParameterKey, ParameterSetOperation>> batchParameters = new ArrayList<Map<ParameterKey, ParameterSetOperation>>();
+    private List<String> batchQueries = new ArrayList<>();  // used for batch statement
+    private List<Map<ParameterKey, ParameterSetOperation>> batchParameters = new ArrayList<>();
 
     private Connection proxyConnection;
     private ProxyConfig proxyConfig;
@@ -227,7 +227,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                         transformParameters(parameterTransformer, ps, true, batchParameters.size());
 
                         // copy values
-                        Map<ParameterKey, ParameterSetOperation> newParams = new LinkedHashMap<ParameterKey, ParameterSetOperation>(parameters);
+                        Map<ParameterKey, ParameterSetOperation> newParams = new LinkedHashMap<>(parameters);
                         batchParameters.add(newParams);
 
                         parameters.clear();
@@ -245,7 +245,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
         // query execution methods
 
-        final List<QueryInfo> queries = new ArrayList<QueryInfo>();
+        final List<QueryInfo> queries = new ArrayList<>();
         boolean isBatchExecution = StatementMethodNames.BATCH_EXEC_METHODS.contains(methodName);
         int batchSize = 0;
 
@@ -262,7 +262,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                 // one query with multiple parameters
                 QueryInfo queryInfo = new QueryInfo(castToNonNull(this.query));
                 for (Map<ParameterKey, ParameterSetOperation> params : batchParameters) {
-                    queryInfo.getParametersList().add(new ArrayList<ParameterSetOperation>(params.values()));
+                    queryInfo.getParametersList().add(new ArrayList<>(params.values()));
                 }
                 queries.add(queryInfo);
 
@@ -285,7 +285,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                 transformParameters(parameterTransformer, ps, false, 0);
 
                 queryInfo = new QueryInfo(castToNonNull(this.query));
-                queryInfo.getParametersList().add(new ArrayList<ParameterSetOperation>(parameters.values()));
+                queryInfo.getParametersList().add(new ArrayList<>(parameters.values()));
             }
             queries.add(queryInfo);
         }

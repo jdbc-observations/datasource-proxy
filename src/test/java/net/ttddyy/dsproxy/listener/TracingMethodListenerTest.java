@@ -43,7 +43,7 @@ class TracingMethodListenerTest {
 
     @Test
     void logMessage() throws Exception {
-        final AtomicReference<String> messageHolder = new AtomicReference<String>();
+        final AtomicReference<String> messageHolder = new AtomicReference<>();
         TracingMethodListener listener = new TracingMethodListener() {
             @Override
             protected void logMessage(String message) {
@@ -75,7 +75,7 @@ class TracingMethodListenerTest {
 
     @Test
     void tracingMessageConsumer() throws Exception {
-        final AtomicReference<String> messageHolder = new AtomicReference<String>();
+        final AtomicReference<String> messageHolder = new AtomicReference<>();
         TracingMethodListener listener = new TracingMethodListener();
 
         listener.setTracingMessageConsumer(new TracingMethodListener.TracingMessageConsumer() {

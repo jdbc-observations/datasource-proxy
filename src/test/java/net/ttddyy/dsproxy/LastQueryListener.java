@@ -12,8 +12,8 @@ import java.util.List;
 public class LastQueryListener implements ProxyDataSourceListener {
     private QueryExecutionContext beforeExecInfo;
     private QueryExecutionContext afterExecInfo;
-    private List<QueryInfo> beforeQueries = new ArrayList<QueryInfo>();
-    private List<QueryInfo> afterQueries = new ArrayList<QueryInfo>();
+    private List<QueryInfo> beforeQueries = new ArrayList<>();
+    private List<QueryInfo> afterQueries = new ArrayList<>();
 
     @Override
     public void beforeQuery(QueryExecutionContext context) {

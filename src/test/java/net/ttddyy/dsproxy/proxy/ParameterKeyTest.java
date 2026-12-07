@@ -23,7 +23,7 @@ class ParameterKeyTest {
         ParameterKey second = new ParameterKey("foo");
         ParameterKey third = new ParameterKey("bar");
 
-        LinkedHashSet<ParameterKey> set = new LinkedHashSet<ParameterKey>();
+        LinkedHashSet<ParameterKey> set = new LinkedHashSet<>();
         set.add(first);
         set.add(second);
         set.add(third);
@@ -37,7 +37,7 @@ class ParameterKeyTest {
         ParameterKey second = new ParameterKey(100);
         ParameterKey third = new ParameterKey(99);
 
-        Set<ParameterKey> set = new HashSet<ParameterKey>();
+        Set<ParameterKey> set = new HashSet<>();
         set.add(first);
         set.add(second);
         set.add(third);
@@ -55,37 +55,37 @@ class ParameterKeyTest {
         ParameterKey foo = new ParameterKey("foo");
         ParameterKey bar = new ParameterKey("bar");
 
-        SortedSet<ParameterKey> set = new TreeSet<ParameterKey>();
+        SortedSet<ParameterKey> set = new TreeSet<>();
 
         // all int numbers
         set.addAll(Arrays.asList(numFive, numOne, numTen));
         assertThat(set).containsSequence(numOne, numFive, numTen);
 
         // num-int and num-str
-        set = new TreeSet<ParameterKey>();
+        set = new TreeSet<>();
         set.addAll(Arrays.asList(numFive, strTwo, strSeven));
         assertThat(set).containsSequence(strTwo, numFive, strSeven);
 
         // num-int and non-num-str
-        set = new TreeSet<ParameterKey>();
+        set = new TreeSet<>();
         set.addAll(Arrays.asList(numFive, foo, strTwo));
         assertThat(set).containsSequence(strTwo, numFive, foo);
 
 
         // num-str and non-num-str
-        set = new TreeSet<ParameterKey>();
+        set = new TreeSet<>();
         set.addAll(Arrays.asList(bar, foo, strTwo));
         assertThat(set).containsSequence(strTwo, bar, foo);
 
 
         // non-num-str and non-num-str
-        set = new TreeSet<ParameterKey>();
+        set = new TreeSet<>();
         set.addAll(Arrays.asList(bar, foo));
         assertThat(set).containsSequence(bar, foo);
 
 
         // all
-        set = new TreeSet<ParameterKey>();
+        set = new TreeSet<>();
         set.addAll(Arrays.asList(numFive, numOne, numTen, strSeven, strTwo, bar, foo));
         assertThat(set).containsSequence(numOne, strTwo, numFive, strSeven, numTen, bar, foo);
     }

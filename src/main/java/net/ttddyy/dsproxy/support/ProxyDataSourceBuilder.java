@@ -61,7 +61,7 @@ public class ProxyDataSourceBuilder {
 
     private boolean retrieveIsolation;
     // all explicitly registered listeners in call order
-    private List<ProxyDataSourceListener> registeredListeners = new ArrayList<ProxyDataSourceListener>();
+    private List<ProxyDataSourceListener> registeredListeners = new ArrayList<>();
 
     private @Nullable ParameterTransformer parameterTransformer;
     private @Nullable QueryTransformer queryTransformer;

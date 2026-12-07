@@ -44,7 +44,7 @@ public class SlowQueryListenerTest {
     void onSlowQuery() throws Exception {
 
         final MutableQueryExecutionContext executionInfo = new MutableQueryExecutionContext();
-        final List<QueryInfo> queryInfo = new ArrayList<QueryInfo>();
+        final List<QueryInfo> queryInfo = new ArrayList<>();
 
         final AtomicInteger counter = new AtomicInteger();
         final AtomicReference<Duration> elapsedHolder = new AtomicReference<>();
@@ -97,7 +97,7 @@ public class SlowQueryListenerTest {
         };
 
         final MutableQueryExecutionContext executionInfo = new MutableQueryExecutionContext();
-        final List<QueryInfo> queryInfo = new ArrayList<QueryInfo>();
+        final List<QueryInfo> queryInfo = new ArrayList<>();
 
         // calling immediately after
         listener.beforeQuery(withQueries(executionInfo, queryInfo));

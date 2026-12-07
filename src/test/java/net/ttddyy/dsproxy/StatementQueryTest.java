@@ -115,7 +115,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -175,7 +175,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -205,7 +205,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -285,7 +285,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -471,7 +471,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -525,7 +525,7 @@ class StatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {

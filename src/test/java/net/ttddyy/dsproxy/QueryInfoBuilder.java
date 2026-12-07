@@ -26,10 +26,10 @@ public class QueryInfoBuilder {
     }
 
     private String query;
-    private Map<String, Object> queryArgs = new LinkedHashMap<String, Object>();
+    private Map<String, Object> queryArgs = new LinkedHashMap<>();
 
     // key:batch-index, val: map of query args
-    private SortedMap<Integer, Map<String, Object>> batchParams = new TreeMap<Integer, Map<String, Object>>();
+    private SortedMap<Integer, Map<String, Object>> batchParams = new TreeMap<>();
 
     public static QueryInfoBuilder create() {
         return new QueryInfoBuilder();
@@ -56,7 +56,7 @@ public class QueryInfoBuilder {
     public QueryInfoBuilder batchParam(int batchIndex, String parameterIndex, Object value) {
         Map<String, Object> args = batchParams.get(batchIndex);
         if (args == null) {
-            args = new LinkedHashMap<String, Object>();
+            args = new LinkedHashMap<>();
             batchParams.put(batchIndex, args);
         }
         args.put(parameterIndex, value);
@@ -71,7 +71,7 @@ public class QueryInfoBuilder {
         if (!batchParams.isEmpty()) {  // consider it's batch mode
             // already ordered by batchIndex
             for (Map<String, Object> map : batchParams.values()) {
-                List<ParameterSetOperation> params = new ArrayList<ParameterSetOperation>();
+                List<ParameterSetOperation> params = new ArrayList<>();
                 for (Map.Entry<String, Object> entry : map.entrySet()) {
                     ParameterSetOperation param = new ParameterSetOperation();
                     param.setArgs(new Object[]{entry.getKey(), entry.getValue()});
@@ -81,7 +81,7 @@ public class QueryInfoBuilder {
                 queryInfo.getParametersList().add(params);
             }
         } else {
-            List<ParameterSetOperation> params = new ArrayList<ParameterSetOperation>();
+            List<ParameterSetOperation> params = new ArrayList<>();
             for (Map.Entry<String, Object> entry : queryArgs.entrySet()) {
                 ParameterSetOperation param = new ParameterSetOperation();
                 param.setArgs(new Object[]{entry.getKey(), entry.getValue()});

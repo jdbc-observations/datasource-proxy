@@ -21,7 +21,7 @@ class ParameterReplacerTest {
 
         Method method = null;
 
-        Map<ParameterKey, ParameterSetOperation> input = new LinkedHashMap<ParameterKey, ParameterSetOperation>();
+        Map<ParameterKey, ParameterSetOperation> input = new LinkedHashMap<>();
         input.put(new ParameterKey(1), new ParameterSetOperation(method, new Object[]{1, "value-1"}));
         input.put(new ParameterKey(2), new ParameterSetOperation(method, new Object[]{2, "value-2"}));
         input.put(new ParameterKey("foo"), new ParameterSetOperation(method, new Object[]{"foo", "value-foo"}));
@@ -47,7 +47,7 @@ class ParameterReplacerTest {
 
         Method method = null;
 
-        Map<ParameterKey, ParameterSetOperation> input = new LinkedHashMap<ParameterKey, ParameterSetOperation>();
+        Map<ParameterKey, ParameterSetOperation> input = new LinkedHashMap<>();
         input.put(new ParameterKey(1), new ParameterSetOperation(method, new Object[]{1, "value-1"}));
         input.put(new ParameterKey(2), new ParameterSetOperation(method, new Object[]{2, "value-2"}));
         input.put(new ParameterKey("foo"), new ParameterSetOperation(method, new Object[]{"foo", "value-foo"}));

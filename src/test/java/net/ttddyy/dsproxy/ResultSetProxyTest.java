@@ -101,7 +101,7 @@ class ResultSetProxyTest {
         private static Table extractTable(ResultSet resultSet) {
             try {
                 String[] columns = extractColumns(resultSet);
-                List<String[]> rows = new ArrayList<String[]>();
+                List<String[]> rows = new ArrayList<>();
                 while (resultSet.next()) {
                     rows.add(extractRow(resultSet));
                 }

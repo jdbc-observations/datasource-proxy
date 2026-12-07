@@ -152,7 +152,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         verify(stat).setURL(21, url);
         verify(stat).executeQuery();
 
-        Map<String, Object> expectedQueryArgas = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedQueryArgas = new LinkedHashMap<>();
         expectedQueryArgas.put("1", array);
         expectedQueryArgas.put("2", inputStream);
         expectedQueryArgas.put("3", bigDecimal);
@@ -229,7 +229,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         List<List<ParameterSetOperation>> queryArgsList = queryInfo.getParametersList();
         assertThat(queryArgsList).hasSize(1).as("non-batch query size is always 1");
 
-        Map<String, Object> queryArgs = new HashMap<String, Object>();
+        Map<String, Object> queryArgs = new HashMap<>();
         for (ParameterSetOperation operation : queryArgsList.get(0)) {
             Object[] args = operation.getArgs();
             queryArgs.put(args[0].toString(), args[1]);
@@ -286,15 +286,15 @@ class StatementProxyLogicForPreparedStatementMockTest {
         verify(stat).setInt(2, 30);
         verify(stat, times(3)).addBatch();
 
-        Map<String, Object> expectedArgs1 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs1 = new LinkedHashMap<>();
         expectedArgs1.put("1", "foo");
         expectedArgs1.put("2", 10);
 
-        Map<String, Object> expectedArgs2 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs2 = new LinkedHashMap<>();
         expectedArgs2.put("1", "bar");
         expectedArgs2.put("2", 20);
 
-        Map<String, Object> expectedArgs3 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs3 = new LinkedHashMap<>();
         expectedArgs3.put("1", "baz");
         expectedArgs3.put("2", 30);
 
@@ -344,7 +344,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         verify(stat).setInt(2, 20);
         verify(stat, times(2)).addBatch();
 
-        Map<String, Object> expectedArgs = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs = new LinkedHashMap<>();
         expectedArgs.put("1", "FOO");
         expectedArgs.put("2", 20);
 
@@ -389,7 +389,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         verify(stat).setInt(2, 10);
         verify(stat).addBatch();
 
-        Map<String, Object> expectedArgs = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs = new LinkedHashMap<>();
         expectedArgs.put("1", "FOO");
         expectedArgs.put("2", 10);
 
@@ -536,7 +536,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
     @Test
     void proxyResultSet() throws Throwable {
 
-        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<Object>();
+        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -580,7 +580,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
     @Test
     void proxyGeneratedKeysResultSet() throws Throwable {
 
-        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<Object>();
+        final AtomicReference<Object> listenerReceivedResult = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {

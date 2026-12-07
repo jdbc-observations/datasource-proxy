@@ -22,7 +22,7 @@ import java.util.Objects;
 public class QueryInfo {
     private @Nullable String query;
 
-    private List<List<ParameterSetOperation>> parametersList = new ArrayList<List<ParameterSetOperation>>();
+    private List<List<ParameterSetOperation>> parametersList = new ArrayList<>();
 
     public QueryInfo() {
     }

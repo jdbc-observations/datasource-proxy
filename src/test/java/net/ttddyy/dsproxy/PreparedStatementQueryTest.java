@@ -423,7 +423,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -485,7 +485,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<ResultSet>();
+        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -542,7 +542,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<ResultSet>();
+        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -572,7 +572,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<ResultSet>();
+        final AtomicReference<ResultSet> listenerReceivedGeneratedKeys = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -761,7 +761,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {
@@ -816,7 +816,7 @@ public class PreparedStatementQueryTest {
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
 
-        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<QueryExecutionContext>();
+        final AtomicReference<QueryExecutionContext> listenerReceivedContext = new AtomicReference<>();
         ProxyDataSourceListener listener = new ProxyDataSourceListener() {
             @Override
             public void afterQuery(QueryExecutionContext execInfo) {

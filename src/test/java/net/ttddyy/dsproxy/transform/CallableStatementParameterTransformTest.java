@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 public class CallableStatementParameterTransformTest {
 
     private DataSource rawDatasource;
-    private static List<String> batchValues = new ArrayList<String>();
+    private static List<String> batchValues = new ArrayList<>();
 
     // hsqldb stored procedure.
     public static void foo(String input1, String input2, Integer input3, String[] output1, String[] output2, Integer[] output3) {
@@ -75,7 +75,7 @@ public class CallableStatementParameterTransformTest {
     private Connection getProxyConnection(ParameterTransformer paramTransformer) throws Exception {
         ProxyDataSourceListener queryListener = mock(ProxyDataSourceListener.class);
         QueryTransformer queryTransformer = mock(QueryTransformer.class);
-        when(queryTransformer.transformQuery(isA(TransformInfo.class))).thenAnswer(new Answer<String>() {
+        when(queryTransformer.transformQuery(isA(TransformInfo.class))).thenAnswer(new Answer<>() {
             public String answer(InvocationOnMock invocation) throws Throwable {
                 return ((TransformInfo) invocation.getArguments()[0]).getQuery();  // return input query as is
             }

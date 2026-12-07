@@ -36,7 +36,7 @@ class JdbcLifecycleEventExecutionListenerTest {
         JdbcLifecycleEventExecutionListener listener = new JdbcLifecycleEventExecutionListener(mock);
 
         MutableQueryExecutionContext executionInfo = new MutableQueryExecutionContext();
-        List<QueryInfo> queryInfoList = new ArrayList<QueryInfo>();
+        List<QueryInfo> queryInfoList = new ArrayList<>();
 
         listener.beforeQuery(withQueries(executionInfo, queryInfoList));
         verify(mock).beforeQuery(withQueries(executionInfo, queryInfoList));
@@ -63,8 +63,8 @@ class JdbcLifecycleEventExecutionListenerTest {
                 String expectedAfterName = "after" + toUpperCase(method.getName().charAt(0)) + method.getName().substring(1);
 
                 // create a listener
-                List<String> invokedMethodNames = new ArrayList<String>();
-                List<List<Object>> invokedMethodArgs = new ArrayList<List<Object>>();
+                List<String> invokedMethodNames = new ArrayList<>();
+                List<List<Object>> invokedMethodArgs = new ArrayList<>();
                 JdbcLifecycleEventListener proxyListener = createProxyListener(invokedMethodNames, invokedMethodArgs);
                 JdbcLifecycleEventExecutionListener listener = new JdbcLifecycleEventExecutionListener(proxyListener);
 
@@ -113,8 +113,8 @@ class JdbcLifecycleEventExecutionListenerTest {
         for (Method method : Object.class.getMethods()) {
 
             // create a listener
-            List<String> invokedMethodNames = new ArrayList<String>();
-            List<List<Object>> invokedMethodArgs = new ArrayList<List<Object>>();
+            List<String> invokedMethodNames = new ArrayList<>();
+            List<List<Object>> invokedMethodArgs = new ArrayList<>();
             JdbcLifecycleEventListener proxyListener = createProxyListener(invokedMethodNames, invokedMethodArgs);
             JdbcLifecycleEventExecutionListener listener = new JdbcLifecycleEventExecutionListener(proxyListener);
 

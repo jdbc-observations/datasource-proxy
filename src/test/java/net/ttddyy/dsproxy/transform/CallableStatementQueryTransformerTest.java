@@ -52,7 +52,7 @@ public class CallableStatementQueryTransformerTest {
     }
 
     private DataSource rawDatasource;
-    private List<String> interceptedQueries = new ArrayList<String>();
+    private List<String> interceptedQueries = new ArrayList<>();
 
     private QueryTransformer transformer = new QueryTransformer() {
         public String transformQuery(TransformInfo transformInfo) {

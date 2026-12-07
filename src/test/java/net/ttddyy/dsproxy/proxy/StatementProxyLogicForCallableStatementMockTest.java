@@ -258,15 +258,15 @@ class StatementProxyLogicForCallableStatementMockTest {
 
         logic.invoke(null, executeBatch, null);
 
-        Map<String, Object> expectedArgs1 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs1 = new LinkedHashMap<>();
         expectedArgs1.put("1", "foo");
         expectedArgs1.put("2", 10);
 
-        Map<String, Object> expectedArgs2 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs2 = new LinkedHashMap<>();
         expectedArgs2.put("1", "bar");
         expectedArgs2.put("2", 20);
 
-        Map<String, Object> expectedArgs3 = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs3 = new LinkedHashMap<>();
         expectedArgs3.put("1", "baz");
         expectedArgs3.put("2", 30);
 
@@ -310,7 +310,7 @@ class StatementProxyLogicForCallableStatementMockTest {
         verify(stat).setInt(2, 20);
         verify(stat, times(2)).addBatch();
 
-        Map<String, Object> expectedArgs = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs = new LinkedHashMap<>();
         expectedArgs.put("1", "FOO");
         expectedArgs.put("2", 20);
 
@@ -349,7 +349,7 @@ class StatementProxyLogicForCallableStatementMockTest {
         verify(stat).setInt(2, 10);
         verify(stat).addBatch();
 
-        Map<String, Object> expectedArgs = new LinkedHashMap<String, Object>();
+        Map<String, Object> expectedArgs = new LinkedHashMap<>();
         expectedArgs.put("1", "FOO");
         expectedArgs.put("2", 10);
         MockTestUtils.verifyListenerForBatch(listener, DS_NAME, query, expectedArgs);
@@ -434,35 +434,35 @@ class StatementProxyLogicForCallableStatementMockTest {
     private static final Param<URL> PARAM_URL;
 
     static {
-        PARAM_ARRAY = new Param<Array>(Array.class, mock(Array.class), 1, null);
-        PARAM_ASCIISTREAM = new Param<InputStream>(InputStream.class, mock(InputStream.class), 2, "ascii");
-        PARAM_BIGDECIMAL = new Param<BigDecimal>(BigDecimal.class, mock(BigDecimal.class), 3, "bigdecimal");
-        PARAM_BINARYSTREAM = new Param<InputStream>(InputStream.class, mock(InputStream.class), 4, "binarystream");
-        PARAM_BLOB = new Param<Blob>(Blob.class, mock(Blob.class), 5, "blob");
-        PARAM_BOOLEAN = new Param<Boolean>(Boolean.class, true, 6, "boolean");
-        PARAM_CHARACTERSTREAM = new Param<Reader>(Reader.class, mock(Reader.class), 7, "reader");
-        PARAM_CLOB = new Param<Clob>(Clob.class, mock(Clob.class), 8, "clob");
-        PARAM_DATE = new Param<Date>(Date.class, mock(Date.class), 9, "date");
-        PARAM_DOUBLE = new Param<Double>(double.class, 10.0d, 10, "double");
-        PARAM_FLOAT = new Param<Float>(Float.class, 20f, 11, "float");
-        PARAM_INT = new Param<Integer>(int.class, 30, 12, "int");
-        PARAM_LONG = new Param<Long>(long.class, 40L, 13, "long");
-        PARAM_NULL = new Param<Integer>(int.class, Types.VARCHAR, 14, "null");
-        PARAM_OBJECT = new Param<Object>(Object.class, mock(Object.class), 15, "object");
-        PARAM_REF = new Param<Ref>(Ref.class, mock(Ref.class), 16, null);
-        PARAM_SHORT = new Param<Short>(short.class, (short) 50, 17, "short");
-        PARAM_STRING = new Param<String>(String.class, "str", 18, "string");
-        PARAM_TIME = new Param<Time>(Time.class, mock(Time.class), 19, "time");
-        PARAM_TIMESTAMP = new Param<Timestamp>(Timestamp.class, mock(Timestamp.class), 20, "timestamp");
+        PARAM_ARRAY = new Param<>(Array.class, mock(Array.class), 1, null);
+        PARAM_ASCIISTREAM = new Param<>(InputStream.class, mock(InputStream.class), 2, "ascii");
+        PARAM_BIGDECIMAL = new Param<>(BigDecimal.class, mock(BigDecimal.class), 3, "bigdecimal");
+        PARAM_BINARYSTREAM = new Param<>(InputStream.class, mock(InputStream.class), 4, "binarystream");
+        PARAM_BLOB = new Param<>(Blob.class, mock(Blob.class), 5, "blob");
+        PARAM_BOOLEAN = new Param<>(Boolean.class, true, 6, "boolean");
+        PARAM_CHARACTERSTREAM = new Param<>(Reader.class, mock(Reader.class), 7, "reader");
+        PARAM_CLOB = new Param<>(Clob.class, mock(Clob.class), 8, "clob");
+        PARAM_DATE = new Param<>(Date.class, mock(Date.class), 9, "date");
+        PARAM_DOUBLE = new Param<>(double.class, 10.0d, 10, "double");
+        PARAM_FLOAT = new Param<>(Float.class, 20f, 11, "float");
+        PARAM_INT = new Param<>(int.class, 30, 12, "int");
+        PARAM_LONG = new Param<>(long.class, 40L, 13, "long");
+        PARAM_NULL = new Param<>(int.class, Types.VARCHAR, 14, "null");
+        PARAM_OBJECT = new Param<>(Object.class, mock(Object.class), 15, "object");
+        PARAM_REF = new Param<>(Ref.class, mock(Ref.class), 16, null);
+        PARAM_SHORT = new Param<>(short.class, (short) 50, 17, "short");
+        PARAM_STRING = new Param<>(String.class, "str", 18, "string");
+        PARAM_TIME = new Param<>(Time.class, mock(Time.class), 19, "time");
+        PARAM_TIMESTAMP = new Param<>(Timestamp.class, mock(Timestamp.class), 20, "timestamp");
         try {
-            PARAM_URL = new Param<URL>(URL.class, new URL("http://foo.com"), 21, "url");
+            PARAM_URL = new Param<>(URL.class, new URL("http://foo.com"), 21, "url");
         } catch (Exception e) {
             throw new RuntimeException("failed to initialize URL");
         }
 
     }
 
-    private static final List<Param> PARAMS = new ArrayList<Param>() {
+    private static final List<Param> PARAMS = new ArrayList<>() {
         {
             add(PARAM_ARRAY);
             add(PARAM_ASCIISTREAM);
@@ -666,7 +666,7 @@ class StatementProxyLogicForCallableStatementMockTest {
         List<List<ParameterSetOperation>> queryArgsList = queryInfo.getParametersList();
         assertThat(queryArgsList).as("non-batch exec should have only one params.").hasSize(1);
 
-        Map<String, Object> queryArgs = new HashMap<String, Object>();
+        Map<String, Object> queryArgs = new HashMap<>();
         for (ParameterSetOperation operation : queryArgsList.get(0)) {
             Object[] args = operation.getArgs();
             queryArgs.put(args[0].toString(), args[1]);

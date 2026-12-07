@@ -81,7 +81,7 @@ public class SlowQueryListener implements ProxyDataSourceListener {
         }
     });
     protected final Duration threshold;
-    protected Map<String, RunningQueryContext> inExecution = new ConcurrentHashMap<String, RunningQueryContext>();
+    protected Map<String, RunningQueryContext> inExecution = new ConcurrentHashMap<>();
 
     /**
      * Create a listener that reports queries still running after the threshold.

@@ -154,8 +154,8 @@ class ProxyLogicSupportTest {
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().listener(listener).build();
 
-        final AtomicReference<Method> invokedMethod = new AtomicReference<Method>();
-        final AtomicReference<Object[]> invokedMethodArgs = new AtomicReference<Object[]>();
+        final AtomicReference<Method> invokedMethod = new AtomicReference<>();
+        final AtomicReference<Object[]> invokedMethodArgs = new AtomicReference<>();
 
         Custom custom = new Custom((proxyTarget, m, args) -> {
             invokedMethod.set(m);

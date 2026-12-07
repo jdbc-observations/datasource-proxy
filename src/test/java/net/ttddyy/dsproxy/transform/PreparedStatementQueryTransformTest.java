@@ -26,7 +26,7 @@ import static org.mockito.Mockito.mock;
  */
 class PreparedStatementQueryTransformTest {
     private DataSource rawDatasource;
-    private List<String> interceptedQueries = new ArrayList<String>();
+    private List<String> interceptedQueries = new ArrayList<>();
 
     @BeforeEach
     void setup() throws Exception {

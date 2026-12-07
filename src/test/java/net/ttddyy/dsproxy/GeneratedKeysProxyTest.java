@@ -67,7 +67,7 @@ class GeneratedKeysProxyTest {
 
     private static class LoggingExecutionListener implements ProxyDataSourceListener {
 
-        private List<Integer> generatedKeys = new ArrayList<Integer>();
+        private List<Integer> generatedKeys = new ArrayList<>();
 
         @Override
         public void beforeQuery(QueryExecutionContext execInfo) {
