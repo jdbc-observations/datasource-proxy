@@ -109,6 +109,11 @@ public class MethodExecutionContext {
     private @Nullable Object proxy;
     private Map<String, Object> customValues = new HashMap<>();
 
+    /**
+     * The original (non-proxy) object the method is invoked on.
+     *
+     * @see #getProxy()
+     */
     public @Nullable Object getTarget() {
         return target;
     }
@@ -154,6 +159,9 @@ public class MethodExecutionContext {
         this.methodArgs = methodArgs == null ? EMPTY_ARGS : methodArgs;
     }
 
+    /**
+     * Value returned to the caller; a JDBC object is the proxy when proxying applies to it.
+     */
     public @Nullable Object getResult() {
         return result;
     }

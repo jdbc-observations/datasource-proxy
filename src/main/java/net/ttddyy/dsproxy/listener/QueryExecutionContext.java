@@ -29,6 +29,9 @@ public interface QueryExecutionContext {
 
     @Nullable Object[] getMethodArgs();
 
+    /**
+     * Value returned to the caller; a {@link ResultSet} is the proxy when result set proxying is enabled.
+     */
     @Nullable Object getResult();
 
     @Nullable Throwable getThrowable();
@@ -46,8 +49,14 @@ public interface QueryExecutionContext {
 
     int getBatchSize();
 
+    /**
+     * The original (non-proxy) {@link Statement} that executed the query.
+     */
     @Nullable Statement getStatement();
 
+    /**
+     * Generated-keys {@link ResultSet}; the proxy when generated-keys proxying is enabled.
+     */
     @Nullable ResultSet getGeneratedKeys();
 
     /**

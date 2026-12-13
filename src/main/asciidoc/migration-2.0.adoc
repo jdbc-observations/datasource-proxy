@@ -105,7 +105,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 |Same names, taking `Consumer<MethodExecutionContext>`; `SingleQueryExecution` and `SingleMethodExecution` are removed.
 
 |`ExecutionInfo`
-|`QueryExecutionContext`; `getElapsedTime()` is now a `Duration`.
+|`QueryExecutionContext`; `getElapsedTime()` is now a `Duration`. As in 1.x, `getStatement()` is the original
+statement and `getResult()` / `getGeneratedKeys()` are proxies when `ResultSet` / generated-keys proxying is enabled.
 |===
 
 Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext`.
