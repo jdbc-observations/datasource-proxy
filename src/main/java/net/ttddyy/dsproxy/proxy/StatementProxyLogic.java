@@ -344,9 +344,9 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
             // create proxy for returned ResultSet
             if (isCreateGeneratedKeysProxy) {
-                retVal = proxyFactory.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, this.proxyConfig);
+                retVal = proxyFactory.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             } else if (isCreateResultSetProxy) {
-                retVal = proxyFactory.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, this.proxyConfig);
+                retVal = proxyFactory.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             }
 
 
@@ -386,7 +386,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                         if (retrieveGeneratedKey) {
                             ResultSet generatedKeysResultSet = this.statement.getGeneratedKeys();  // auto retrieve generated-keys
                             if (this.proxyConfig.isGeneratedKeysProxyEnabled()) {
-                                generatedKeysResultSet = proxyFactory.createGeneratedKeys(generatedKeysResultSet, this.lastQueries, this.connectionInfo, this.proxyConfig);
+                                generatedKeysResultSet = proxyFactory.createGeneratedKeys(generatedKeysResultSet, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
                             }
                             this.generatedKeys = generatedKeysResultSet;  // cache generated-keys
                         }

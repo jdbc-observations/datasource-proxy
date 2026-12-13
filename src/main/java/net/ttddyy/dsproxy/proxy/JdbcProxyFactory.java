@@ -21,7 +21,8 @@ import java.util.List;
  * {@link ResultSetProxyLogic} from {@code proxyConfig.getResultSetProxyLogicFactory()} /
  * {@code getGeneratedKeysProxyLogicFactory()}. For a {@code ResultSet}, call {@code factory.create(...)} with
  * {@code generatedKeys = false} from {@link #createResultSet} and {@code true} from {@link #createGeneratedKeys}; the
- * flag is what {@code ResultRowContext.isGeneratedKeys()} reports. The contract:
+ * flag is what {@code ResultRowContext.isGeneratedKeys()} reports. Pass {@code proxyStatement} on unchanged: the
+ * logic returns it from {@code getStatement()}. The contract:
  * <ol>
  *   <li>Pass the proxy object itself as {@code proxy}, not the target. The logic hands it to child objects, for
  *       example as the connection {@code Statement.getConnection()} returns.</li>
@@ -80,15 +81,29 @@ public interface JdbcProxyFactory {
     /**
      * Creates a proxy for {@link ResultSet}.
      *
+     * @param resultSet      the original result set
+     * @param queries        queries that produced the result set
+     * @param connectionInfo connection info
+     * @param proxyStatement the proxy {@code Statement} that created the result set; the result set proxy returns it
+     *                       from {@code getStatement()}
+     * @param proxyConfig    proxy config
+     * @return the result set proxy
      * @since 1.4.3
      */
-    ResultSet createResultSet(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, ProxyConfig proxyConfig);
+    ResultSet createResultSet(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig);
 
     /**
      * Creates a proxy for generated keys represented by a {@link ResultSet}.
      *
+     * @param resultSet      the original generated-keys result set
+     * @param queries        queries that produced the generated keys
+     * @param connectionInfo connection info
+     * @param proxyStatement the proxy {@code Statement} that created the result set; the result set proxy returns it
+     *                       from {@code getStatement()}
+     * @param proxyConfig    proxy config
+     * @return the generated-keys result set proxy
      * @since 1.4.5
      */
-    ResultSet createGeneratedKeys(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, ProxyConfig proxyConfig);
+    ResultSet createGeneratedKeys(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig);
 
 }

@@ -5,6 +5,7 @@ import net.ttddyy.dsproxy.DataSourceProxyException;
 import net.ttddyy.dsproxy.QueryInfo;
 
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -21,13 +22,14 @@ import java.util.Map;
 public class RepeatableReadResultSetProxyLogicFactory implements ResultSetProxyLogicFactory {
 
     @Override
-    public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+    public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
         Map<String, Integer> columnNameToIndex = columnNameToIndex(resultSet);
         return RepeatableReadResultSetProxyLogic.Builder.create()
                 .resultSet(resultSet)
                 .queries(queries)
                 .generatedKeys(generatedKeys)
                 .connectionInfo(connectionInfo)
+                .proxyStatement(proxyStatement)
                 .proxyConfig(proxyConfig)
                 .columnNameToIndex(columnNameToIndex)
                 .columnCount(columnNameToIndex.size())

@@ -39,7 +39,6 @@ class RepeatableReadResultSetProxyLogicTest {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
             RepeatableReadResultSetProxyLogic logic = createProxyLogic(rs);
-            assertThat(invoke(logic, "getStatement")).isSameAs(rs.getStatement());
             assertThat(invoke(logic, "findColumn", new Class<?>[]{String.class}, "ID")).isEqualTo(1);
             assertThat(invoke(logic, "getFetchSize")).isEqualTo(rs.getFetchSize());
             invoke(logic, "getWarnings");
@@ -349,7 +348,7 @@ class RepeatableReadResultSetProxyLogicTest {
 
     private RepeatableReadResultSetProxyLogic createProxyLogic(ResultSet resultSet) {
         RepeatableReadResultSetProxyLogicFactory factory = new RepeatableReadResultSetProxyLogicFactory();
-        return (RepeatableReadResultSetProxyLogic) factory.create(resultSet, List.of(), false, new ConnectionInfo(), ProxyConfig.Builder.create().build());
+        return (RepeatableReadResultSetProxyLogic) factory.create(resultSet, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
     }
 
     private void consumeResultSetAndCallBeforeFirst(ResultSet resultSet, RepeatableReadResultSetProxyLogic resultSetProxyLogic) throws Throwable {
@@ -509,7 +508,7 @@ class RepeatableReadResultSetProxyLogicTest {
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
         RepeatableReadResultSetProxyLogicFactory factory = new RepeatableReadResultSetProxyLogicFactory();
-        RepeatableReadResultSetProxyLogic logic = (RepeatableReadResultSetProxyLogic) factory.create(rs, List.of(), false, connectionInfo, proxyConfig);
+        RepeatableReadResultSetProxyLogic logic = (RepeatableReadResultSetProxyLogic) factory.create(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         logic.invoke(null, method, new Object[]{});
@@ -587,10 +586,32 @@ class RepeatableReadResultSetProxyLogicTest {
         ResultSet rs = exampleResultSet();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
         RepeatableReadResultSetProxyLogicFactory factory = new RepeatableReadResultSetProxyLogicFactory();
-        RepeatableReadResultSetProxyLogic logic = (RepeatableReadResultSetProxyLogic) factory.create(rs, List.of(), false, null, proxyConfig);
+        RepeatableReadResultSetProxyLogic logic = (RepeatableReadResultSetProxyLogic) factory.create(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = logic.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
+    }
+
+    @Test
+    void getStatementReturnsProxyStatement() throws Throwable {
+        ResultSet rs = exampleResultSet();
+        Statement proxyStatement = mock(Statement.class);
+        ResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogicFactory().create(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
+
+        Object result = logic.invoke(null, ResultSet.class.getMethod("getStatement"), null);
+
+        assertThat(result).isSameAs(proxyStatement);
+        verify(rs).getStatement();  // original still consulted
+    }
+
+    @Test
+    void getStatementPropagatesDriverException() throws Throwable {
+        ResultSet rs = exampleResultSet();
+        when(rs.getStatement()).thenThrow(new SQLException("closed"));
+        ResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogicFactory().create(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+
+        assertThatThrownBy(() -> logic.invoke(null, ResultSet.class.getMethod("getStatement"), null))
+                .isInstanceOf(SQLException.class).hasMessage("closed");
     }
 
 }

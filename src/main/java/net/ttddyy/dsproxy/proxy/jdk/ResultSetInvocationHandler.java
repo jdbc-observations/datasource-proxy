@@ -11,6 +11,7 @@ import java.lang.reflect.Method;
 
 import org.jspecify.annotations.Nullable;
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 
 /**
@@ -24,8 +25,8 @@ public class ResultSetInvocationHandler implements InvocationHandler {
 
     private final ResultSetProxyLogic delegate;
 
-    public ResultSetInvocationHandler(ResultSetProxyLogicFactory factory, ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
-        this.delegate = factory.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+    public ResultSetInvocationHandler(ResultSetProxyLogicFactory factory, ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
+        this.delegate = factory.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
     }
 
     @Override

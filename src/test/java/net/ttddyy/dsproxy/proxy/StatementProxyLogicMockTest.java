@@ -415,10 +415,10 @@ class StatementProxyLogicMockTest {
 
         List<List<QueryInfo>> receivedQueries = new ArrayList<>();
         List<Boolean> receivedFlags = new ArrayList<>();
-        ResultSetProxyLogicFactory factory = (rs, queries, generatedKeys, ci, pc) -> {
+        ResultSetProxyLogicFactory factory = (rs, queries, generatedKeys, ci, ps, pc) -> {
             receivedQueries.add(queries);
             receivedFlags.add(generatedKeys);
-            return ResultSetProxyLogicFactory.DEFAULT.create(rs, queries, generatedKeys, ci, pc);
+            return ResultSetProxyLogicFactory.DEFAULT.create(rs, queries, generatedKeys, ci, ps, pc);
         };
 
         ConnectionInfo connectionInfo = new ConnectionInfo();

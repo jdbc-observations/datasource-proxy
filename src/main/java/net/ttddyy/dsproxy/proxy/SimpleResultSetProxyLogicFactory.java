@@ -4,6 +4,7 @@ import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
 
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 
 /**
@@ -15,8 +16,8 @@ import java.util.List;
 public class SimpleResultSetProxyLogicFactory implements ResultSetProxyLogicFactory {
 
     @Override
-    public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
-        return new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+    public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
+        return new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
     }
 
 }

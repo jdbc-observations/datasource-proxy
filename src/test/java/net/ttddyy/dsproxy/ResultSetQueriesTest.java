@@ -37,9 +37,9 @@ class ResultSetQueriesTest {
 
         @Override
         public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
-                                          ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+                                          ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
             this.calls.add(new Call(queries, generatedKeys));
-            return DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+            return DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
         }
 
         Call last() {

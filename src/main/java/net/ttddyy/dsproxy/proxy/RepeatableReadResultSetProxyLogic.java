@@ -11,6 +11,7 @@ import java.lang.reflect.Method;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -53,6 +54,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         private List<QueryInfo> queries = List.of();
         private boolean generatedKeys;
         private ConnectionInfo connectionInfo;
+        private Statement proxyStatement;
         private ProxyConfig proxyConfig;
         private Map<String, Integer> columnNameToIndex;
         private int columnCount;
@@ -69,6 +71,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             RepeatableReadResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogic(this.queries, this.generatedKeys);
             logic.resultSet = this.resultSet;
             logic.connectionInfo = this.connectionInfo;
+            logic.proxyStatement = this.proxyStatement;
             logic.proxyConfig = this.proxyConfig;
             logic.columnNameToIndex = this.columnNameToIndex;
             logic.columnCount = this.columnCount;
@@ -105,6 +108,17 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             return this;
         }
 
+        /**
+         * @param proxyStatement the proxy {@code Statement} that created the result set; returned from
+         *                       {@code getStatement()}
+         * @return this builder
+         * @since 2.0.0
+         */
+        public Builder proxyStatement(Statement proxyStatement) {
+            this.proxyStatement = proxyStatement;
+            return this;
+        }
+
         public Builder proxyConfig(ProxyConfig proxyConfig) {
             this.proxyConfig = proxyConfig;
             return this;
@@ -126,6 +140,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     private Map<String, Integer> columnNameToIndex;
     private ResultSet resultSet;
     private ConnectionInfo connectionInfo;
+    private Statement proxyStatement;
     private int columnCount;
     private ProxyConfig proxyConfig;
 
@@ -169,6 +184,9 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
         } else if (methodName.equals("close")) {
             this.closed = true;
             return proceedExecution(method, this.resultSet, args);
+        } else if (methodName.equals("getStatement")) {
+            proceedExecution(method, this.resultSet, args);  // keep the driver's checks, e.g. closed result set
+            return this.proxyStatement;
         }
 
         if (UNSUPPORTED_METHODS.contains(methodName) || methodName.startsWith("update")) {

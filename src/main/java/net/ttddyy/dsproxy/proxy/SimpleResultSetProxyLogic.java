@@ -8,6 +8,7 @@ import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 
 /**
@@ -26,14 +27,25 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     private final List<QueryInfo> queries;
     private final boolean generatedKeys;
     private final ConnectionInfo connectionInfo;
+    private final Statement proxyStatement;
     private final ProxyConfig proxyConfig;
     private int rowCount;
 
-    public SimpleResultSetProxyLogic(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+    /**
+     * @param resultSet      the original result set
+     * @param queries        queries that produced the result set
+     * @param generatedKeys  {@code true} when the result set is the generated keys of the queries
+     * @param connectionInfo connection info
+     * @param proxyStatement the proxy {@code Statement} that created the result set; returned from {@code getStatement()}
+     * @param proxyConfig    proxy config
+     * @since 2.0.0
+     */
+    public SimpleResultSetProxyLogic(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
         this.resultSet = resultSet;
         this.queries = queries;
         this.generatedKeys = generatedKeys;
         this.connectionInfo = connectionInfo;
+        this.proxyStatement = proxyStatement;
         this.proxyConfig = proxyConfig;
     }
 
@@ -52,6 +64,10 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);
+        }
+        if ("getStatement".equals(methodName)) {
+            proceedExecution(method, this.resultSet, args);  // keep the driver's checks, e.g. closed result set
+            return this.proxyStatement;
         }
         return proceedExecution(method, this.resultSet, args);
     }

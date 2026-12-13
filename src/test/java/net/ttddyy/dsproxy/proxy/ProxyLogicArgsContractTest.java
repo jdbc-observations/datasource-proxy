@@ -67,7 +67,7 @@ class ProxyLogicArgsContractTest {
     void resultSetLogicAcceptsEmptyArgs() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         when(rs.next()).thenReturn(true);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, this.connectionInfo, this.proxyConfig);
+        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, this.connectionInfo, mock(Statement.class), this.proxyConfig);
         Method method = ResultSet.class.getMethod("next");
 
         assertThat(logic.invoke(mock(ResultSet.class), method, null)).isEqualTo(true);
