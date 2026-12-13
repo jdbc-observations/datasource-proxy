@@ -34,7 +34,7 @@ public class TransformInfo {
     private boolean isBatch;
     private int count;
 
-    @SuppressWarnings("NullAway") // bean-style construction; callers set clazz and query before use
+    @SuppressWarnings("NullAway.Init") // bean-style construction; callers set clazz and query before use
     public TransformInfo() {
     }
 
