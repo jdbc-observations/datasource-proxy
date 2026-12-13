@@ -8,7 +8,8 @@ package net.ttddyy.dsproxy.transform;
  */
 public interface QueryTransformer {
 
-    static QueryTransformer DEFAULT = new NoOpQueryTransformer();
+    /** Returns the query unchanged. */
+    QueryTransformer DEFAULT = TransformInfo::getQuery;
 
     String transformQuery(TransformInfo transformInfo);
 }

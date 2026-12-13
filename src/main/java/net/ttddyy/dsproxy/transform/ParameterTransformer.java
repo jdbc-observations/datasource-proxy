@@ -6,7 +6,9 @@ package net.ttddyy.dsproxy.transform;
  */
 public interface ParameterTransformer {
 
-    static ParameterTransformer DEFAULT = new NoOpParameterTransformer();
+    /** Leaves the parameters unchanged. */
+    ParameterTransformer DEFAULT = (replacer, transformInfo) -> {
+    };
 
     void transformParameters(ParameterReplacer replacer, TransformInfo transformInfo);
 }
