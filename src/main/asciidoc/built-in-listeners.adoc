@@ -183,6 +183,12 @@ If no filter is set, all queries are logged. `QueryLoggingListener.builder()` al
 
 There are two approaches to detecting slow queries:
 
+After execution::
+Detect slow queries *after* they have finished.
+The `afterQuery` callback compares the query's elapsed time with the threshold.
+This is a simple approach that can be implemented with any `ProxyDataSourceListener`.
+This approach is sometimes called _non-preemptive_.
+
 During execution::
 Detect slow queries *while* they are running.
 A scheduled check fires once the query has run longer than the configured threshold, even if the query has not
@@ -190,41 +196,35 @@ finished yet. `SlowQueryListener` uses this approach.
 This approach is sometimes called _preemptive_; however, it only notifies you about the query.
 The running query is NOT interrupted or canceled.
 
-After execution::
-Detect slow queries *after* they have finished.
-The `afterQuery` callback compares the query's elapsed time with the threshold.
-This is a simple approach that can be implemented with any `ProxyDataSourceListener`.
-This approach is sometimes called _non-preemptive_.
-
 [cols="1,2,2", options="header"]
 |===
 |
-|During execution (`SlowQueryListener`)
 |After execution (`afterQuery` callback)
+|During execution (`SlowQueryListener`)
 
 |When it is triggered
-|When the threshold has passed while the query is still running
 |After the query has finished
+|When the threshold has passed while the query is still running
 
 |Elapsed time in `QueryExecutionContext`
-|Time at the moment of the check (approximately the threshold time)
 |Actual query execution time
+|Time at the moment of the check (approximately the threshold time)
 
 |Query result, success/failure
-|Not available
 |Available
+|Not available
 
 |Thread that runs the callback
-|Thread of the scheduled executor in `SlowQueryListener`
 |Thread that executed the query
+|Thread of the scheduled executor in `SlowQueryListener`
 
 |Queries that hang or never return
-|Detected
 |Not detected
+|Detected
 
 |Overhead
-|Schedules a check for each query execution
 |Compares elapsed time
+|Schedules a check for each query execution
 |===
 
 After execution is enough for most uses and costs less: `ProxyDataSourceBuilder#logSlowQuery(...)` uses it.
@@ -233,6 +233,55 @@ Use during execution (`logSlowQueryDuringExecution(...)`) when you need to detec
 Both approaches can be used together.
 For example, use `SlowQueryListener` to get an early notice of long-running queries and use an
 `afterQuery` callback to record their actual execution time.
+
+[[slow-query-after-execution]]
+==== After execution
+
+`ProxyDataSourceBuilder#logSlowQuery(...)` logs queries that took at least the threshold, after they finish, with
+their actual execution time. No extra thread is used. The threshold is a `Duration` and must be positive.
+
+```java
+builder
+  .logSlowQuery(Duration.ofSeconds(1))                                      // System.Logger, WARNING
+  .logSlowQuery(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
+  .logSlowQuery(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
+  .logSlowQueryToSysOut(Duration.ofSeconds(1))                              // System.out
+  .build();
+```
+
+The default logger is named `net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener` and logs at
+`System.Logger.Level.WARNING`. `queryLogFormatter(...)` applies here too.
+
+Under the hood this is a `QueryLoggingListener` with a filter. To customize further, build one yourself and register
+it with `listener(...)`:
+
+```java
+Duration threshold = Duration.ofSeconds(1);
+QueryLoggingListener listener = QueryLoggingListener.builder()
+  .logger(System.getLogger("slow"), System.Logger.Level.WARNING)
+  // log only when it took at least the threshold
+  .filter(context -> context.getElapsedTime().compareTo(threshold) >= 0)
+  .build();
+
+builder.listener(listener);
+```
+
+This implementation logs queries that took longer than the configured threshold _AFTER_ the query execution
+has finished, so the actual query execution time is available.
+
+To perform other actions for slow queries, such as recording metrics or sending notifications, register an
+`afterQuery` callback with `ProxyDataSourceBuilder`:
+
+```java
+long thresholdInMills = ...
+builder
+  .afterQuery(context -> {
+    if (thresholdInMills <= context.getElapsedTime().toMillis()) {
+      // slow query: log, record metrics, send notification, etc.
+    }
+  })
+  .build();
+```
 
 [[slow-query-during-execution]]
 ==== During execution
@@ -283,56 +332,6 @@ argument; `context.getElapsedTime()` is zero at that point.
 To log slow queries with their actual execution time, use the <<slow-query-after-execution, after execution>>
 approach.
 ====
-
-[[slow-query-after-execution]]
-==== After execution
-
-`ProxyDataSourceBuilder#logSlowQuery(...)` logs queries that took at least the threshold, after they finish, with
-their actual execution time. No extra thread is used. The threshold is a `Duration` and must be positive.
-
-```java
-builder
-  .logSlowQuery(Duration.ofSeconds(1))                                      // System.Logger, WARNING
-  .logSlowQuery(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
-  .logSlowQuery(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
-  .logSlowQueryToSysOut(Duration.ofSeconds(1))                              // System.out
-  .build();
-```
-
-The default logger is the same as for during execution: `net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener`
-at `System.Logger.Level.WARNING`. `queryLogFormatter(...)` applies here too.
-
-Under the hood this is a `QueryLoggingListener` with a filter. To customize further, build one yourself and register
-it with `listener(...)`:
-
-```java
-Duration threshold = Duration.ofSeconds(1);
-QueryLoggingListener listener = QueryLoggingListener.builder()
-  .logger(System.getLogger("slow"), System.Logger.Level.WARNING)
-  // log only when it took at least the threshold
-  .filter(context -> context.getElapsedTime().compareTo(threshold) >= 0)
-  .build();
-
-builder.listener(listener);
-```
-
-This implementation logs queries that took longer than the configured threshold _AFTER_ the query execution
-has finished, so the actual query execution time is available.
-
-To perform other actions for slow queries, such as recording metrics or sending notifications, register an
-`afterQuery` callback with `ProxyDataSourceBuilder`:
-
-```java
-long thresholdInMills = ...
-builder
-  .afterQuery(context -> {
-    if (thresholdInMills <= context.getElapsedTime().toMillis()) {
-      // slow query: log, record metrics, send notification, etc.
-    }
-  })
-  .build();
-```
-
 
 === Query Counting
 
