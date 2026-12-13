@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.ConnectionIdManager;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;

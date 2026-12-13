@@ -4,9 +4,6 @@ import net.ttddyy.dsproxy.internal.JdbcProxies;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.ParameterSetOperation;
-import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.internal.SimpleResultSetProxyLogicFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -363,7 +360,7 @@ public class PreparedStatementQueryTest {
         String sql = "select * from emp;";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql);
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
 
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
@@ -379,7 +376,7 @@ public class PreparedStatementQueryTest {
         String sql = "insert into emp_with_auto_id ( name ) values ('BAZ');";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
 
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
@@ -815,7 +812,7 @@ public class PreparedStatementQueryTest {
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
-                .generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory())
+                .generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
                 .autoCloseGeneratedKeys(false)
                 .build();
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);

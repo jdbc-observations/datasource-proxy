@@ -2,8 +2,6 @@ package net.ttddyy.dsproxy.count;
 
 import net.ttddyy.dsproxy.TestUtils;
 
-import net.ttddyy.dsproxy.count.QueryTypeDetector;
-import net.ttddyy.dsproxy.count.QueryUtils;
 import net.ttddyy.dsproxy.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

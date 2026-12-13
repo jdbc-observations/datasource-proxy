@@ -2,7 +2,6 @@ package net.ttddyy.dsproxy;
 
 import org.jspecify.annotations.Nullable;
 
-import net.ttddyy.dsproxy.ConnectionIdManager;
 import net.ttddyy.dsproxy.count.DataSourceQueryCounter;
 import net.ttddyy.dsproxy.count.QueryCountListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
@@ -15,12 +14,7 @@ import net.ttddyy.dsproxy.listener.logging.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
 import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
 import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
-import net.ttddyy.dsproxy.DefaultConnectionIdManager;
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.internal.JdbcProxies;
-import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.transform.ParameterTransformer;
 import net.ttddyy.dsproxy.transform.QueryTransformer;
 
@@ -537,7 +531,7 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.5
      */
     public ProxyDataSourceBuilder repeatableReadGeneratedKeys() {
-        this.generatedKeysProxyLogicFactory = new RepeatableReadResultSetProxyLogicFactory();
+        this.generatedKeysProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
         return this;
     }
 
@@ -555,7 +549,7 @@ public class ProxyDataSourceBuilder {
      * This behavior may not be ideal if an upper layer, such as an ORM or application code, needs to access the
      * generated keys because the result set is already closed when it tries to access them.
      *
-     * <p>To support such a use case, specify {@link RepeatableReadResultSetProxyLogicFactory} and set
+     * <p>To support such a use case, specify {@link ResultSetProxyLogicFactory#REPEATABLE_READ} and set
      * {@code autoClose=false}. This way, even if your {@link ProxyDataSourceListener} has accessed the generated keys,
      * they remain readable in the upper layers of the code, and those layers can close the generated-keys result set.
      *
@@ -587,7 +581,7 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Enables automatic retrieval of generated keys using {@link RepeatableReadResultSetProxyLogicFactory}.
+     * Enables automatic retrieval of generated keys using {@link ResultSetProxyLogicFactory#REPEATABLE_READ}.
      *
      * <p>See {@link #autoRetrieveGeneratedKeys(boolean)} for details.
      *
@@ -598,7 +592,7 @@ public class ProxyDataSourceBuilder {
     public ProxyDataSourceBuilder autoRetrieveGeneratedKeysWithRepeatableReadProxy(boolean autoClose) {
         this.autoRetrieveGeneratedKeys = true;
         this.autoCloseGeneratedKeys = autoClose;
-        this.generatedKeysProxyLogicFactory = new RepeatableReadResultSetProxyLogicFactory();
+        this.generatedKeysProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
         return this;
     }
 
@@ -629,13 +623,13 @@ public class ProxyDataSourceBuilder {
     /**
      * Enables result set proxying that allows repeatable reads.
      *
-     * <p>Equivalent to {@code proxyResultSet(new RepeatableReadResultSetProxyLogicFactory())}.
+     * <p>Equivalent to {@code proxyResultSet(ResultSetProxyLogicFactory.REPEATABLE_READ)}.
      *
      * @return builder
      * @since 1.4.3
      */
     public ProxyDataSourceBuilder repeatableReadResultSet() {
-        this.resultSetProxyLogicFactory = new RepeatableReadResultSetProxyLogicFactory();
+        this.resultSetProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
         return this;
     }
 

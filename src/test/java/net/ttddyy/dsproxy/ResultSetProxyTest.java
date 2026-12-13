@@ -3,7 +3,6 @@ package net.ttddyy.dsproxy;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import javax.sql.DataSource;
-import net.ttddyy.dsproxy.ProxyDataSourceBuilder;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.junit.jupiter.api.Test;
 

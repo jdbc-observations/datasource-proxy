@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.count;
 
-import net.ttddyy.dsproxy.count.QueryType;
 import org.jspecify.annotations.Nullable;
 
 /**

@@ -4,7 +4,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;
 
 /**
- * Proxy logic for {@link java.sql.ResultSet}: part of the extension point (see {@link JdbcProxyFactory}).
+ * Proxy logic for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyLogicFactory}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
@@ -12,8 +12,7 @@ import java.lang.reflect.Method;
 public interface ResultSetProxyLogic {
 
     /**
-     * Handles one call on the proxy {@code ResultSet}. A {@link JdbcProxyFactory} forwards every call here, for example by
-     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code ResultSet}. The proxy forwards every call here.
      *
      * @param proxy the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method

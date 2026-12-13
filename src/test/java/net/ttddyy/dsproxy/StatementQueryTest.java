@@ -4,8 +4,6 @@ import net.ttddyy.dsproxy.internal.JdbcProxies;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.internal.SimpleResultSetProxyLogicFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +41,7 @@ class StatementQueryTest {
     void resultSetProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
         Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify executeQuery
@@ -70,7 +68,7 @@ class StatementQueryTest {
     void generatedKeysProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
         Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify getGeneratedKeys
@@ -523,7 +521,7 @@ class StatementQueryTest {
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
-                .generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory())
+                .generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
                 .autoCloseGeneratedKeys(false)
                 .build();
 

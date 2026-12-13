@@ -2,10 +2,6 @@ package net.ttddyy.dsproxy.listener;
 
 import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 
-import net.ttddyy.dsproxy.listener.MethodExecutionContext;
-import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
-import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.listener.ResultRowContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

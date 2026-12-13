@@ -1,26 +1,34 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.internal.SimpleResultSetProxyLogicFactory;
-
-import org.jspecify.annotations.Nullable;
-import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.QueryInfo;
 
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
 
 /**
- * Factory for creating {@link ResultSetProxyLogic}. A {@link JdbcProxyFactory} gets the configured one from
- * {@code proxyConfig.getResultSetProxyLogicFactory()} (or {@code getGeneratedKeysProxyLogicFactory()}) and forwards
- * calls on its {@code ResultSet} proxy to {@code factory.create(...)::invoke}.
+ * Factory for creating {@link ResultSetProxyLogic}, configured with {@code ProxyDataSourceBuilder.proxyResultSet(...)}
+ * and {@code proxyGeneratedKeys(...)}. The built-in logic is available as {@link #DEFAULT} and
+ * {@link #REPEATABLE_READ}; a custom factory typically chooses between them, for example by query, and delegates.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */
 public interface ResultSetProxyLogicFactory {
 
+    /**
+     * Forward-only logic: passes calls through and fires {@code eachResultRow} for each row read.
+     */
     ResultSetProxyLogicFactory DEFAULT = new SimpleResultSetProxyLogicFactory();
+
+    /**
+     * Repeatable-read logic: caches the rows so they can be read again, for example by a listener and then by the
+     * application.
+     *
+     * @since 2.0.0
+     */
+    ResultSetProxyLogicFactory REPEATABLE_READ = new RepeatableReadResultSetProxyLogicFactory();
 
     /**
      * Create a logic for the given {@link ResultSet}.

@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import org.junit.jupiter.api.AfterEach;

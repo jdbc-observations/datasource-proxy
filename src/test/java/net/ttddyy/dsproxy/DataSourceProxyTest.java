@@ -5,8 +5,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener;
-import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ProxyDataSourceBuilder;
 import org.assertj.core.api.ThrowableAssert;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.junit.jupiter.api.AfterEach;

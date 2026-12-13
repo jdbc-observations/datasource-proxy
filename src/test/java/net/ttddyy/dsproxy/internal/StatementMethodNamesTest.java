@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Statement;

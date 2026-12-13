@@ -2,7 +2,6 @@ package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener;
-import net.ttddyy.dsproxy.ProxyConfig;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

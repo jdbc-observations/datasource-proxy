@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy;
 
-
 /**
  * Exception thrown when datasource-proxy encounters an error.
  *

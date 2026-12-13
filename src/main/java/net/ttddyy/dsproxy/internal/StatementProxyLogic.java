@@ -6,7 +6,6 @@ import net.ttddyy.dsproxy.ParameterSetOperation;
 import net.ttddyy.dsproxy.ProxyConfig;
 
 import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
-import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;

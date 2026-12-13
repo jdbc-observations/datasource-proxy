@@ -30,7 +30,7 @@ import static java.lang.String.format;
  * {@link ResultSetProxyLogic} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
  * reads.
  *
- * <p>Usually created by {@link RepeatableReadResultSetProxyLogicFactory}; otherwise use {@link Builder}.
+ * <p>Usually created by {@link net.ttddyy.dsproxy.ResultSetProxyLogicFactory#REPEATABLE_READ}; otherwise use {@link Builder}.
  *
  * @author Liam Williams
  * @author Réda Housni Alaoui

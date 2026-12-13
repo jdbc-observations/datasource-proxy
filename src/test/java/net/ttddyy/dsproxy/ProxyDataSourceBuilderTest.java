@@ -1,10 +1,7 @@
 package net.ttddyy.dsproxy;
 
-
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
-import net.ttddyy.dsproxy.ConnectionIdManager;
-import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener;
 import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.count.DataSourceQueryCounter;
@@ -20,11 +17,6 @@ import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
 import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
 import net.ttddyy.dsproxy.listener.logging.RecordingSystemLogger;
 import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
-import net.ttddyy.dsproxy.JdbcProxyFactory;
-import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
@@ -377,7 +369,7 @@ class ProxyDataSourceBuilderTest {
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadResultSet().build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
 
     }
 
@@ -407,7 +399,7 @@ class ProxyDataSourceBuilderTest {
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadGeneratedKeys().build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
 
     }
 
@@ -453,13 +445,13 @@ class ProxyDataSourceBuilderTest {
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
 
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(false).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isInstanceOf(RepeatableReadResultSetProxyLogicFactory.class);
+        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
 
     }
 

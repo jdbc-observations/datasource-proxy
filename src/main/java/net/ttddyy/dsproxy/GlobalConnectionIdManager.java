@@ -1,7 +1,5 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.ConnectionIdManager;
-
 import java.sql.Connection;
 import java.util.Collections;
 import java.util.Set;
