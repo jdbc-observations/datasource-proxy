@@ -327,6 +327,8 @@ cached objects without type conversion (for example, `getString` on an INT colum
 
 *Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
 `afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
+`ResultRowContext#getProxyResultSet()` is the proxy the application reads (for `executeQuery`, the same object as
+`QueryExecutionContext#getResult()`).
 
 *Repeatable-read `ResultSet` (#85).* The repeatable-read logic now delegates non-cursor methods (`getStatement`, `findColumn`,
 `getFetchSize`, `getWarnings`, ...), which previously threw `UnsupportedOperationException`. Unsupported cursor moves

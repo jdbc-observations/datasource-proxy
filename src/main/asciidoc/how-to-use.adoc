@@ -245,7 +245,7 @@ builder
   .build();
 ```
 
-`ctx.getResultSet()` is the proxy. If you keep per-`ResultSet` state, key it by identity (for example, an
+`ctx.getProxyResultSet()` is the proxy. If you keep per-`ResultSet` state, key it by identity (for example, an
 `IdentityHashMap`) and remove it on `ResultSet#close` via `afterMethod`.
 
 [[repeatable-read-resultset]]

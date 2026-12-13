@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Context passed to {@link ProxyDataSourceListener#eachResultRow(ResultRowContext)}.
- * <p>{@link #getResultSet()} is the proxy. Key any per-{@code ResultSet} state by identity
+ * <p>{@link #getProxyResultSet()} is the proxy. Key any per-{@code ResultSet} state by identity
  * (for example, an {@code IdentityHashMap}) and remove it when the result set is closed.
  *
  * @author Tadaya Tsuyukubo
@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class ResultRowContext {
 
-    private final ResultSet resultSet;
+    private final ResultSet proxyResultSet;
     private final int rowNumber;
     private final List<QueryInfo> queries;
     private final boolean generatedKeys;
@@ -27,9 +27,9 @@ public final class ResultRowContext {
     private final @Nullable String connectionId;
     private final ProxyConfig proxyConfig;
 
-    public ResultRowContext(ResultSet resultSet, int rowNumber, List<QueryInfo> queries, boolean generatedKeys,
+    public ResultRowContext(ResultSet proxyResultSet, int rowNumber, List<QueryInfo> queries, boolean generatedKeys,
                             @Nullable String dataSourceName, @Nullable String connectionId, ProxyConfig proxyConfig) {
-        this.resultSet = resultSet;
+        this.proxyResultSet = proxyResultSet;
         this.rowNumber = rowNumber;
         this.queries = queries;
         this.generatedKeys = generatedKeys;
@@ -41,8 +41,8 @@ public final class ResultRowContext {
     /**
      * The proxied {@link ResultSet} the application is reading.
      */
-    public ResultSet getResultSet() {
-        return this.resultSet;
+    public ResultSet getProxyResultSet() {
+        return this.proxyResultSet;
     }
 
     /**

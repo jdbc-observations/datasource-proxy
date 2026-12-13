@@ -74,11 +74,11 @@ class EachResultRowTest {
     }
 
     @Test
-    void contextResultSetIsTheProxy() throws Exception {
+    void contextProxyResultSetIsTheProxy() throws Exception {
         DataSource ds = builder().proxyResultSet().listener(this.recorder).build();
         try (Connection c = ds.getConnection(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(SELECT)) {
             rs.next();
-            assertThat(this.contexts.get(0).getResultSet()).isSameAs(rs);
+            assertThat(this.contexts.get(0).getProxyResultSet()).isSameAs(rs);
         }
     }
 
