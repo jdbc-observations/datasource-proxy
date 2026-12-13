@@ -288,7 +288,8 @@ Output changes:
 [[migration-resultset]]
 === ResultSet
 
-`ResultSetProxyLogic` creation now receives the queries that produced the result set and whether it is the generated keys.
+`ResultSetProxyLogic` creation now receives the queries that produced the result set, whether it is the generated keys,
+and the proxy `Statement` that created it (`proxyStatement`).
 The `queries` list is unmodifiable; it is empty when unknown (for example `getGeneratedKeys()` before any execution). For
 `getResultSet()` and `getGeneratedKeys()` it holds the previous execution's queries.
 
@@ -297,29 +298,36 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |1.x |2.0
 
 |`ResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`
-|`create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+|`create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
 
 |`JdbcProxyFactory.createResultSet(resultSet, connectionInfo, proxyConfig)`, `createGeneratedKeys(...)`
-|`createResultSet(resultSet, queries, connectionInfo, proxyConfig)`, `createGeneratedKeys(resultSet, queries, connectionInfo, proxyConfig)`
+|`createResultSet(resultSet, queries, connectionInfo, proxyStatement, proxyConfig)`, `createGeneratedKeys(resultSet, queries, connectionInfo, proxyStatement, proxyConfig)`
 
 |`new ResultSetInvocationHandler(factory, resultSet, connectionInfo, proxyConfig)`
-|`new ResultSetInvocationHandler(factory, resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+|`new ResultSetInvocationHandler(factory, resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
 
 |`SimpleResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`, `RepeatableReadResultSetProxyLogicFactory.create(...)`
-|`create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+|`create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
 
 |`new SimpleResultSetProxyLogic(resultSet, connectionInfo, proxyConfig)`
-|`new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)`
+|`new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
 
 |`new RepeatableReadResultSetProxyLogic()` (public no-arg constructor)
 |`RepeatableReadResultSetProxyLogic.Builder`; the constructor is `protected` and takes `(queries, generatedKeys)`
 
 |`RepeatableReadResultSetProxyLogic.Builder`
-|adds `queries(List<QueryInfo>)` and `generatedKeys(boolean)`
+|adds `queries(List<QueryInfo>)`, `generatedKeys(boolean)` and `proxyStatement(Statement)`
 
 |`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
 |`RepeatableReadResultSetProxyLogicFactory` or `repeatableReadResultSet()` on the builder
 |===
+
+*`ResultSet#getStatement()` returns the proxy.* On a proxy `ResultSet` (including generated keys), `getStatement()` now
+returns the proxy `Statement` that created it, as `Statement#getConnection()` returns the proxy `Connection`. Queries run
+on it reach listeners, its `close()` reaches the lifecycle listener, and `rs.getStatement() == statement` holds. In 1.x it
+returned the original `Statement`. The original `ResultSet` (`ProxyJdbcObject#getTarget()`) still returns what the driver
+returns, normally the original `Statement`; with `ResultSet` proxying disabled, `getStatement()` returns the original. A
+custom `ResultSetProxyLogic` should return `proxyStatement` from `getStatement()` too.
 
 *CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
 (HSQLDB, MySQL), and does not support `getObject(int, Class)`. When moving to repeatable-read, note that scrolling is not supported
@@ -331,7 +339,7 @@ cached objects without type conversion (for example, `getString` on an INT colum
 `ResultRowContext#getProxyResultSet()` is the proxy the application reads (for `executeQuery`, the same object as
 `QueryExecutionContext#getResult()`).
 
-*Repeatable-read `ResultSet` (#85).* The repeatable-read logic now delegates non-cursor methods (`getStatement`, `findColumn`,
+*Repeatable-read `ResultSet` (#85).* The repeatable-read logic now delegates non-cursor methods (`findColumn`,
 `getFetchSize`, `getWarnings`, ...), which previously threw `UnsupportedOperationException`. Unsupported cursor moves
 (`absolute`, `relative`, `previous`, `first`, `last`, `afterLast`) and the update/insert/delete methods now throw
 `SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay

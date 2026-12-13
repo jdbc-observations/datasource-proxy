@@ -274,11 +274,11 @@ generated values through a normal result set), select the logic by query text:
 
 ```java
 Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
-ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyConfig) -> {
+ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
     boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
     return match
-            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig)
-            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyConfig);
+            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
+            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
 };
 builder.proxyResultSet(factory);
 ```
