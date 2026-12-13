@@ -58,6 +58,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
   an empty array.
 * If `afterQuery` or `afterMethod` throws while the JDBC call itself failed, the listener's exception is added to the JDBC exception
   with `addSuppressed` and the JDBC exception is rethrown. In 1.x the listener's exception replaced it.
+* `MethodExecutionContext.getThrown()`, `setThrown` and `MethodExecutionContext.Builder.thrown` are renamed to
+  `getThrowable()`, `setThrowable` and `throwable`, matching `QueryExecutionContext.getThrowable()`.
 * `QueryExecutionListener` and `MethodExecutionListener` are removed. Implement `ProxyDataSourceListener`:
   `beforeQuery(ExecutionInfo, List<QueryInfo>)` becomes `beforeQuery(QueryExecutionContext)` (queries via
   `context.getQueries()`), and `beforeMethod` / `afterMethod` keep their `MethodExecutionContext` signature.

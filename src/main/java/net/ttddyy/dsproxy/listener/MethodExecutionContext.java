@@ -27,7 +27,7 @@ public class MethodExecutionContext {
         private @Nullable Method method;
         private @Nullable Object[] methodArgs = EMPTY_ARGS;
         private @Nullable Object result;
-        private @Nullable Throwable thrown;
+        private @Nullable Throwable throwable;
         private Duration elapsedTime = Duration.ZERO;
         private @Nullable ConnectionInfo connectionInfo;
         private @Nullable ProxyConfig proxyConfig;
@@ -43,7 +43,7 @@ public class MethodExecutionContext {
             context.method = this.method;
             context.methodArgs = this.methodArgs;
             context.result = this.result;
-            context.thrown = this.thrown;
+            context.throwable = this.throwable;
             context.elapsedTime = this.elapsedTime;
             context.connectionInfo = this.connectionInfo;
             context.proxyConfig = this.proxyConfig;
@@ -71,8 +71,8 @@ public class MethodExecutionContext {
             return this;
         }
 
-        public Builder thrown(@Nullable Throwable thrown) {
-            this.thrown = thrown;
+        public Builder throwable(@Nullable Throwable throwable) {
+            this.throwable = throwable;
             return this;
         }
 
@@ -102,7 +102,7 @@ public class MethodExecutionContext {
     private @Nullable Method method;
     private @Nullable Object[] methodArgs = EMPTY_ARGS;
     private @Nullable Object result;
-    private @Nullable Throwable thrown;
+    private @Nullable Throwable throwable;
     private Duration elapsedTime = Duration.ZERO;
     private @Nullable ConnectionInfo connectionInfo;
     private @Nullable ProxyConfig proxyConfig;
@@ -173,12 +173,12 @@ public class MethodExecutionContext {
         this.result = result;
     }
 
-    public @Nullable Throwable getThrown() {
-        return thrown;
+    public @Nullable Throwable getThrowable() {
+        return throwable;
     }
 
-    public void setThrown(@Nullable Throwable thrown) {
-        this.thrown = thrown;
+    public void setThrowable(@Nullable Throwable throwable) {
+        this.throwable = throwable;
     }
 
     /**

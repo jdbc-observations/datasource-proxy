@@ -114,7 +114,7 @@ public abstract class ProxyLogicSupport {
         } finally {
             methodContext.setElapsedTime(Duration.ofNanos(System.nanoTime() - startNanos));
             methodContext.setResult(result);
-            methodContext.setThrown(thrown);
+            methodContext.setThrowable(thrown);
 
             try {
                 listener.afterMethod(methodContext);

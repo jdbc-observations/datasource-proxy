@@ -66,7 +66,7 @@ public class TracingMethodListener implements ProxyDataSourceListener {
         Method method = Objects.requireNonNull(executionContext.getMethod());
         Class<?> targetClass = Objects.requireNonNull(executionContext.getTarget()).getClass();
 
-        Throwable thrown = executionContext.getThrown();
+        Throwable thrown = executionContext.getThrowable();
         long execTime = executionContext.getElapsedTime().toMillis();
 
         ConnectionInfo connectionInfo = executionContext.getConnectionInfo();

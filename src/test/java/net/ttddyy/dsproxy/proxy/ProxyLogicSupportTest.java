@@ -35,7 +35,7 @@ class ProxyLogicSupportTest {
                 assertThat(executionContext.getMethodArgs()).isSameAs(methodArgs);
                 assertThat(executionContext.getTarget()).isSameAs(target);
                 assertThat(executionContext.getElapsedTime()).isZero();
-                assertThat(executionContext.getThrown()).isNull();
+                assertThat(executionContext.getThrowable()).isNull();
                 assertThat(executionContext.getResult()).isNull();
 
                 assertThat(executionContext.getConnectionInfo()).isSameAs(connectionInfo);
@@ -52,7 +52,7 @@ class ProxyLogicSupportTest {
                 assertThat(executionContext.getMethodArgs()).isSameAs(methodArgs);
                 assertThat(executionContext.getTarget()).isSameAs(target);
                 assertThat(executionContext.getElapsedTime().isNegative()).isFalse();
-                assertThat(executionContext.getThrown()).isNull();
+                assertThat(executionContext.getThrowable()).isNull();
                 assertThat(executionContext.getResult()).isSameAs(returnObj);
 
                 assertThat(executionContext.getConnectionInfo()).isSameAs(connectionInfo);
@@ -92,7 +92,7 @@ class ProxyLogicSupportTest {
             public void beforeMethod(MethodExecutionContext executionContext) {
                 super.beforeMethod(executionContext);
 
-                assertThat(executionContext.getThrown()).isNull();
+                assertThat(executionContext.getThrowable()).isNull();
                 assertThat(executionContext.getResult()).isNull();
             }
 
@@ -100,7 +100,7 @@ class ProxyLogicSupportTest {
             public void afterMethod(MethodExecutionContext executionContext) {
                 super.afterMethod(executionContext);
 
-                assertThat(executionContext.getThrown()).isSameAs(exception);
+                assertThat(executionContext.getThrowable()).isSameAs(exception);
             }
         };
 

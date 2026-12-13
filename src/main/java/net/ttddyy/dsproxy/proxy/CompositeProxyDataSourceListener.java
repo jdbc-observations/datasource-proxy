@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * <li>A listener's after callback runs if and only if its before callback completed, like Spring's
  * {@code HandlerInterceptor.afterCompletion}. If a before callback throws, the context is marked failed with that
  * exception ({@link MutableQueryExecutionContext#setThrowable}, {@code setSuccess(false)};
- * {@link MethodExecutionContext#setThrown}), the after callbacks of the listeners whose before callback already ran
+ * {@link MethodExecutionContext#setThrowable}), the after callbacks of the listeners whose before callback already ran
  * are called in reverse order, and the exception is rethrown. The JDBC operation does not run.
  * <li>If an after callback throws, the remaining after callbacks still run; the first exception is then rethrown with
  * later ones added as suppressed. During the cleanup above, they are suppressed on the before exception.
@@ -71,7 +71,7 @@ public class CompositeProxyDataSourceListener implements ProxyDataSourceListener
     @Override
     public void beforeMethod(MethodExecutionContext context) {
         runBefore(context, ProxyDataSourceListener::beforeMethod, ProxyDataSourceListener::afterMethod,
-                t -> context.setThrown(t));
+                t -> context.setThrowable(t));
     }
 
     @Override

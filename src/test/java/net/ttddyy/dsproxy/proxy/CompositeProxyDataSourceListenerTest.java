@@ -58,7 +58,7 @@ class CompositeProxyDataSourceListenerTest {
         var ctx = methodCtx();
         assertThatThrownBy(() -> composite.beforeMethod(ctx)).isSameAs(ex);
         assertThat(calls).containsExactly("a.beforeMethod", "failing.beforeMethod", "a.afterMethod");
-        assertThat(ctx.getThrown()).isSameAs(ex);
+        assertThat(ctx.getThrowable()).isSameAs(ex);
     }
 
     @Test

@@ -67,7 +67,7 @@ A listener's after callback runs if and only if its before callback completed (l
 close it in after. Exceptions thrown by listeners follow these rules:
 
 * A before callback throws: the query or method does not run. The context is marked failed with that exception
-  (`isSuccess()` is `false` and `getThrowable()` returns it; `getThrown()` for method callbacks), the after callbacks of
+  (`isSuccess()` is `false` and `getThrowable()` returns it), the after callbacks of
   the listeners whose before callback already ran are called in reverse order, and the exception propagates. In the
   example, if `B.beforeQuery` throws, `A.afterQuery` is called with the failed context.
 * An after callback throws: the remaining after callbacks still run, and the first exception propagates with later ones

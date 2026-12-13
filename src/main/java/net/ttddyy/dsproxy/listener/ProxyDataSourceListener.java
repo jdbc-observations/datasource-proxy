@@ -12,8 +12,7 @@ package net.ttddyy.dsproxy.listener;
  * {@code beforeMethod} completed, so it is safe to open a resource (a tracing scope, an MDC entry) in before and close
  * it in after;
  * <li>if a listener registered later throws from its before callback, the JDBC operation does not run and this
- * listener's after callback receives a failed context ({@code isSuccess()} false and {@code getThrowable()} set, or
- * {@code getThrown()} for methods);
+ * listener's after callback receives a failed context ({@code isSuccess()} false and {@code getThrowable()} set);
  * <li>an exception from another listener's after callback does not skip this listener's after callback.
  * </ul>
  * See {@link net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener} for the full rules.
