@@ -459,7 +459,8 @@ public Connection createConnection(Connection connection, ConnectionInfo connect
 
 // 2.0: one method
 public <T> T createProxy(Object target, InvocationHandler handler, Class<T> jdbcType, Class<?>... extraInterfaces) {
-    ProxyFactory factory = new ProxyFactory(jdbcType);  // Spring AOP, as an example
+    ProxyFactory factory = new ProxyFactory();  // Spring AOP, as an example; not new ProxyFactory(jdbcType), the target constructor
+    factory.addInterface(jdbcType);
     for (Class<?> extra : extraInterfaces) {
         factory.addInterface(extra);
     }

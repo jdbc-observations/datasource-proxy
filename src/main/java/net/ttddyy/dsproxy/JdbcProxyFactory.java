@@ -25,7 +25,8 @@ import java.lang.reflect.InvocationHandler;
  * <p>Example with Spring's {@code ProxyFactory}:
  * <pre>{@code
  * public <T> T createProxy(Object target, InvocationHandler handler, Class<T> jdbcType, Class<?>... extraInterfaces) {
- *     ProxyFactory factory = new ProxyFactory(jdbcType);
+ *     ProxyFactory factory = new ProxyFactory();  // not new ProxyFactory(jdbcType): that is the target constructor
+ *     factory.addInterface(jdbcType);
  *     for (Class<?> extra : extraInterfaces) {
  *         factory.addInterface(extra);
  *     }
