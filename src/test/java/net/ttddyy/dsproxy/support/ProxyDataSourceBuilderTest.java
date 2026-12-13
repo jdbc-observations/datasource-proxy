@@ -75,51 +75,110 @@ class ProxyDataSourceBuilderTest {
     }
 
     @Test
+    void logSlowQueryLogsAfterExecution() {
+        Duration threshold = Duration.ofSeconds(2);
+        List<String> out = new ArrayList<>();
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, out::add, () -> true).build(), QueryLoggingListener.class);
+
+        this.ctx.setElapsedTime(Duration.ofSeconds(1));
+        l.afterQuery(this.ctx);
+        assertThat(out).isEmpty();
+
+        // equal to the threshold is logged
+        this.ctx.setElapsedTime(threshold);
+        l.afterQuery(this.ctx);
+        assertThat(out).hasSize(1);
+
+        // a failed query that was slow is logged too
+        this.ctx.setElapsedTime(Duration.ofSeconds(3));
+        this.ctx.setSuccess(false);
+        l.afterQuery(this.ctx);
+        assertThat(out).hasSize(2);
+    }
+
+    @Test
     void logSlowQueryVariants() {
         Duration threshold = Duration.ofSeconds(2);
-        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold).build(), SlowQueryLoggingListener.class);
-        assertThat(s.getThreshold()).isEqualTo(threshold);
+        RecordingSystemLogger rec = new RecordingSystemLogger("s", Level.TRACE);
+        QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, rec, Level.WARNING).build(), QueryLoggingListener.class);
+        this.ctx.setElapsedTime(Duration.ofSeconds(5));
+        l.afterQuery(this.ctx);
+        assertThat(rec.messages).singleElement().asString().startsWith("WARNING ");
 
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, new RecordingSystemLogger("s", Level.TRACE), Level.WARNING).build(), SlowQueryLoggingListener.class);
-        assertThat(s.getThreshold()).isEqualTo(threshold);
-
-        List<String> out = new ArrayList<>();
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold, out::add, () -> true).build(), SlowQueryLoggingListener.class);
-        assertThat(s.getThreshold()).isEqualTo(threshold);
-
-        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryToSysOut(threshold).build(), SlowQueryLoggingListener.class);
-        assertThat(s.getThreshold()).isEqualTo(threshold);
+        getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(threshold).build(), QueryLoggingListener.class);
+        getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryToSysOut(threshold).build(), QueryLoggingListener.class);
 
         assertThatThrownBy(() -> ProxyDataSourceBuilder.create(DS).logSlowQuery(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void queryLogFormatterAppliesToBoth() {
-        QueryLogFormatter json = QueryLogFormatter.json();
+    void logSlowQueryDuringExecutionVariants() {
+        Duration threshold = Duration.ofSeconds(2);
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecution(threshold).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        DataSource ds = ProxyDataSourceBuilder.create(DS).queryLogFormatter(json).logQuery().logSlowQuery(Duration.ofSeconds(1)).build();
-        assertBothUse(ds, json);
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecution(threshold, new RecordingSystemLogger("s", Level.TRACE), Level.WARNING).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
 
-        // order of calls does not matter
-        ds = ProxyDataSourceBuilder.create(DS).logQuery().logSlowQuery(Duration.ofSeconds(1)).queryLogFormatter(json).build();
-        assertBothUse(ds, json);
+        List<String> out = new ArrayList<>();
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecution(threshold, out::add, () -> true).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
+
+        s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecutionToSysOut(threshold).build(), SlowQueryLoggingListener.class);
+        assertThat(s.getThreshold()).isEqualTo(threshold);
+
+        assertThatThrownBy(() -> ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecution(Duration.ZERO)).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static void assertBothUse(DataSource ds, QueryLogFormatter expected) {
-        List<ProxyDataSourceListener> listeners = listeners(config(ds));
+    @Test
+    void slowQueryAfterAndDuringCanBeCombined() {
+        List<ProxyDataSourceListener> listeners = listeners(config(ProxyDataSourceBuilder.create(DS)
+                .logSlowQuery(Duration.ofSeconds(1)).logSlowQueryDuringExecution(Duration.ofSeconds(5)).build()));
         assertThat(listeners).hasSize(2);
+        assertThat(listeners.get(0)).isInstanceOf(QueryLoggingListener.class);
+        assertThat(listeners.get(1)).isInstanceOf(SlowQueryLoggingListener.class);
+    }
+
+    @Test
+    void queryLogFormatterAppliesToAll() {
+        QueryLogFormatter json = QueryLogFormatter.json();
+
+        DataSource ds = ProxyDataSourceBuilder.create(DS).queryLogFormatter(json).logQuery()
+                .logSlowQuery(Duration.ofSeconds(1)).logSlowQueryDuringExecution(Duration.ofSeconds(1)).build();
+        assertAllUse(ds, json);
+
+        // order of calls does not matter
+        ds = ProxyDataSourceBuilder.create(DS).logQuery().logSlowQuery(Duration.ofSeconds(1))
+                .logSlowQueryDuringExecution(Duration.ofSeconds(1)).queryLogFormatter(json).build();
+        assertAllUse(ds, json);
+    }
+
+    private static void assertAllUse(DataSource ds, QueryLogFormatter expected) {
+        List<ProxyDataSourceListener> listeners = listeners(config(ds));
+        assertThat(listeners).hasSize(3);
         assertThat(((QueryLoggingListener) listeners.get(0)).getFormatter()).isSameAs(expected);
-        assertThat(((SlowQueryLoggingListener) listeners.get(1)).getFormatter()).isSameAs(expected);
+        assertThat(((QueryLoggingListener) listeners.get(1)).getFormatter()).isSameAs(expected);
+        assertThat(((SlowQueryLoggingListener) listeners.get(2)).getFormatter()).isSameAs(expected);
     }
 
     @Test
     void secondLogCallReplacesFirst() {
         List<String> first = new ArrayList<>();
         QueryLoggingListener l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logQuery(first::add, () -> true).logQueryToSysOut().build(), QueryLoggingListener.class);
-        l.afterQuery(ctx);
+        l.afterQuery(this.ctx);
         assertThat(first).isEmpty();
 
-        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(Duration.ofSeconds(1)).logSlowQuery(Duration.ofSeconds(5)).build(), SlowQueryLoggingListener.class);
+        List<String> a = new ArrayList<>();
+        List<String> b = new ArrayList<>();
+        l = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQuery(Duration.ofSeconds(1), a::add, () -> true)
+                .logSlowQuery(Duration.ofSeconds(1), b::add, () -> true).build(), QueryLoggingListener.class);
+        this.ctx.setElapsedTime(Duration.ofSeconds(5));
+        l.afterQuery(this.ctx);
+        assertThat(a).isEmpty();
+        assertThat(b).hasSize(1);
+
+        SlowQueryLoggingListener s = getAndVerifyListener(ProxyDataSourceBuilder.create(DS).logSlowQueryDuringExecution(Duration.ofSeconds(1))
+                .logSlowQueryDuringExecution(Duration.ofSeconds(5)).build(), SlowQueryLoggingListener.class);
         assertThat(s.getThreshold()).isEqualTo(Duration.ofSeconds(5));
     }
 

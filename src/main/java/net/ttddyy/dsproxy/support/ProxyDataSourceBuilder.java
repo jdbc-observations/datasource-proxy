@@ -51,7 +51,8 @@ public class ProxyDataSourceBuilder {
 
     // For building the query logging listeners
     private QueryLoggingListener.@Nullable Builder queryLogging;
-    private SlowQueryLoggingListener.@Nullable Builder slowQueryLogging;
+    private QueryLoggingListener.@Nullable Builder slowQueryLogging;
+    private SlowQueryLoggingListener.@Nullable Builder slowQueryDuringExecutionLogging;
     private @Nullable QueryLogFormatter queryLogFormatter;
 
 
@@ -158,22 +159,101 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Log queries that run longer than the threshold to the {@link System.Logger} named
+     * Log queries whose execution took at least the threshold, after they finish, to the {@link System.Logger} named
      * {@code net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener} at {@link System.Logger.Level#WARNING}.
+     * The entry has the actual elapsed time and the result and success status; no extra thread is used.
+     * A query that never returns is not reported: to detect queries that are still running after the threshold, use
+     * {@link #logSlowQueryDuringExecution(Duration)}. Both can be used together.
      * Calling any {@code logSlowQuery*} method again replaces the earlier target.
+     *
+     * @param threshold queries that took at least this long are logged; must be positive
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold) {
+        this.slowQueryLogging = slowQueryAfterExecution(threshold);
+        return this;
+    }
+
+    /**
+     * Log queries that took at least the threshold, after they finish, to the given {@link System.Logger} at the given
+     * level. See {@link #logSlowQuery(Duration)}; for during execution, see
+     * {@link #logSlowQueryDuringExecution(Duration, System.Logger, System.Logger.Level)}.
+     *
+     * @param threshold queries that took at least this long are logged; must be positive
+     * @param logger    logger to write to
+     * @param level     level to log at
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, System.Logger logger, System.Logger.Level level) {
+        this.slowQueryLogging = slowQueryAfterExecution(threshold).logger(logger, level);
+        return this;
+    }
+
+    /**
+     * Log queries that took at least the threshold, after they finish, to a custom sink. See
+     * {@link #logSlowQuery(Duration)}; for during execution, see
+     * {@link #logSlowQueryDuringExecution(Duration, Consumer, BooleanSupplier)}.
+     *
+     * @param threshold queries that took at least this long are logged; must be positive
+     * @param sink      receives each formatted entry
+     * @param enabled   checked before filtering and formatting
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, Consumer<String> sink, BooleanSupplier enabled) {
+        this.slowQueryLogging = slowQueryAfterExecution(threshold).sink(sink, enabled);
+        return this;
+    }
+
+    /**
+     * Log queries that took at least the threshold, after they finish, to {@code System.out}. See
+     * {@link #logSlowQuery(Duration)}; for during execution, see {@link #logSlowQueryDuringExecutionToSysOut(Duration)}.
+     *
+     * @param threshold queries that took at least this long are logged; must be positive
+     * @return builder
+     * @throws IllegalArgumentException if the threshold is not positive
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder logSlowQueryToSysOut(Duration threshold) {
+        this.slowQueryLogging = slowQueryAfterExecution(threshold).systemOut();
+        return this;
+    }
+
+    private static QueryLoggingListener.Builder slowQueryAfterExecution(Duration threshold) {
+        if (threshold == null || threshold.isZero() || threshold.isNegative()) {
+            throw new IllegalArgumentException("threshold must be positive: " + threshold);
+        }
+        return QueryLoggingListener.builder()
+                .logger(System.getLogger(SlowQueryLoggingListener.class.getName()), System.Logger.Level.WARNING)
+                .filter(c -> c.getElapsedTime().compareTo(threshold) >= 0);
+    }
+
+    /**
+     * Log queries that are still running after the threshold, while they run, with {@link SlowQueryLoggingListener},
+     * to the {@link System.Logger} named {@code net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener} at
+     * {@link System.Logger.Level#WARNING}. A check is scheduled for every query and runs on a separate thread; the entry
+     * has the elapsed time at the check and no result. Use this to detect queries that hang or never return; otherwise
+     * {@link #logSlowQuery(Duration)} is cheaper. Both can be used together.
+     * Calling any {@code logSlowQueryDuringExecution*} method again replaces the earlier target.
      *
      * @param threshold time after which a still-running query is reported; must be positive
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
      * @since 2.0.0
      */
-    public ProxyDataSourceBuilder logSlowQuery(Duration threshold) {
-        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold);
+    public ProxyDataSourceBuilder logSlowQueryDuringExecution(Duration threshold) {
+        this.slowQueryDuringExecutionLogging = SlowQueryLoggingListener.builder().threshold(threshold);
         return this;
     }
 
     /**
-     * Log slow queries to the given {@link System.Logger} at the given level.
+     * Log queries that are still running after the threshold to the given {@link System.Logger} at the given level.
+     * See {@link #logSlowQueryDuringExecution(Duration)}.
      *
      * @param threshold time after which a still-running query is reported; must be positive
      * @param logger    logger to write to
@@ -182,13 +262,14 @@ public class ProxyDataSourceBuilder {
      * @throws IllegalArgumentException if the threshold is not positive
      * @since 2.0.0
      */
-    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, System.Logger logger, System.Logger.Level level) {
-        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).logger(logger, level);
+    public ProxyDataSourceBuilder logSlowQueryDuringExecution(Duration threshold, System.Logger logger, System.Logger.Level level) {
+        this.slowQueryDuringExecutionLogging = SlowQueryLoggingListener.builder().threshold(threshold).logger(logger, level);
         return this;
     }
 
     /**
-     * Log slow queries to a custom sink.
+     * Log queries that are still running after the threshold to a custom sink.
+     * See {@link #logSlowQueryDuringExecution(Duration)}.
      *
      * @param threshold time after which a still-running query is reported; must be positive
      * @param sink      receives each formatted entry
@@ -197,28 +278,29 @@ public class ProxyDataSourceBuilder {
      * @throws IllegalArgumentException if the threshold is not positive
      * @since 2.0.0
      */
-    public ProxyDataSourceBuilder logSlowQuery(Duration threshold, Consumer<String> sink, BooleanSupplier enabled) {
-        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).sink(sink, enabled);
+    public ProxyDataSourceBuilder logSlowQueryDuringExecution(Duration threshold, Consumer<String> sink, BooleanSupplier enabled) {
+        this.slowQueryDuringExecutionLogging = SlowQueryLoggingListener.builder().threshold(threshold).sink(sink, enabled);
         return this;
     }
 
     /**
-     * Log slow queries to {@code System.out}.
+     * Log queries that are still running after the threshold to {@code System.out}.
+     * See {@link #logSlowQueryDuringExecution(Duration)}.
      *
      * @param threshold time after which a still-running query is reported; must be positive
      * @return builder
      * @throws IllegalArgumentException if the threshold is not positive
      * @since 2.0.0
      */
-    public ProxyDataSourceBuilder logSlowQueryToSysOut(Duration threshold) {
-        this.slowQueryLogging = SlowQueryLoggingListener.builder().threshold(threshold).systemOut();
+    public ProxyDataSourceBuilder logSlowQueryDuringExecutionToSysOut(Duration threshold) {
+        this.slowQueryDuringExecutionLogging = SlowQueryLoggingListener.builder().threshold(threshold).systemOut();
         return this;
     }
 
     /**
-     * Set the formatter used by both {@link #logQuery()} and {@link #logSlowQuery(Duration)} listeners, whichever
-     * order they are configured in. For example {@code QueryLogFormatter.json()} or
-     * {@code QueryLogFormatter.builder().without(Field.BATCH_SIZE).build()}.
+     * Set the formatter used by the {@link #logQuery()}, {@link #logSlowQuery(Duration)} and
+     * {@link #logSlowQueryDuringExecution(Duration)} listeners, whichever order they are configured in. For example
+     * {@code QueryLogFormatter.json()} or {@code QueryLogFormatter.builder().without(Field.BATCH_SIZE).build()}.
      *
      * @param formatter formatter to use
      * @return builder
@@ -702,6 +784,12 @@ public class ProxyDataSourceBuilder {
                 this.slowQueryLogging.formatter(this.queryLogFormatter);
             }
             listeners.add(this.slowQueryLogging.build());
+        }
+        if (this.slowQueryDuringExecutionLogging != null) {
+            if (this.queryLogFormatter != null) {
+                this.slowQueryDuringExecutionLogging.formatter(this.queryLogFormatter);
+            }
+            listeners.add(this.slowQueryDuringExecutionLogging.build());
         }
 
 
