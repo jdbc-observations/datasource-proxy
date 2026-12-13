@@ -232,7 +232,8 @@ Use during execution (`logSlowQueryDuringExecution(...)`) when you need to detec
 
 Both approaches can be used together.
 For example, use `SlowQueryListener` to get an early notice of long-running queries and use an
-`afterQuery` callback to record their actual execution time.
+`afterQuery` callback to record their actual execution time. With the builder, call both `logSlowQuery(...)` and
+`logSlowQueryDuringExecution(...)`; they register separate listeners.
 
 [[slow-query-after-execution]]
 ==== After execution
@@ -266,7 +267,7 @@ QueryLoggingListener listener = QueryLoggingListener.builder()
 builder.listener(listener);
 ```
 
-This implementation logs queries that took longer than the configured threshold _AFTER_ the query execution
+This implementation logs queries that took at least the configured threshold _AFTER_ the query execution
 has finished, so the actual query execution time is available.
 
 To perform other actions for slow queries, such as recording metrics or sending notifications, register an

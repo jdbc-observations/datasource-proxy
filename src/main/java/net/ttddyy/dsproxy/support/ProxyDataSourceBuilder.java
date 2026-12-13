@@ -164,7 +164,8 @@ public class ProxyDataSourceBuilder {
      * The entry has the actual elapsed time and the result and success status; no extra thread is used.
      * A query that never returns is not reported: to detect queries that are still running after the threshold, use
      * {@link #logSlowQueryDuringExecution(Duration)}. Both can be used together.
-     * Calling any {@code logSlowQuery*} method again replaces the earlier target.
+     * Calling {@code logSlowQuery} or {@code logSlowQueryToSysOut} again replaces the earlier target; it does not
+     * affect {@code logSlowQueryDuringExecution*}.
      *
      * @param threshold queries that took at least this long are logged; must be positive
      * @return builder
