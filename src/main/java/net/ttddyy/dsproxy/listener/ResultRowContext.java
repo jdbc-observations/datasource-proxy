@@ -67,7 +67,7 @@ public final class ResultRowContext {
     }
 
     /**
-     * Name of the proxied data source.
+     * Name of the proxied data source, copied from the connection when the row was read.
      *
      * @return data source name; may be {@code null}
      */
@@ -76,7 +76,7 @@ public final class ResultRowContext {
     }
 
     /**
-     * Id of the connection that produced the result set.
+     * Id of the connection that produced the result set, copied from the connection when the row was read.
      *
      * @return connection id; may be {@code null}
      */
