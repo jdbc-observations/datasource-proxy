@@ -1,6 +1,6 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
+import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 
 import java.lang.reflect.Method;
 import java.time.Duration;

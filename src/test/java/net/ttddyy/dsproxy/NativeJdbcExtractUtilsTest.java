@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.proxy.jdk.JdkJdbcProxyFactory;
+import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.junit.jupiter.api.Test;
 
 import java.sql.CallableStatement;

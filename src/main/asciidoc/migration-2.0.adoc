@@ -113,7 +113,7 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 statement and `getResult()` / `getGeneratedKeys()` are proxies when `ResultSet` / generated-keys proxying is enabled.
 |===
 
-Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext`.
+Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.dsproxy.internal.MutableQueryExecutionContext`.
 
 Common 1.x snippets:
 

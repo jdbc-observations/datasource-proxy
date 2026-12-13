@@ -2,8 +2,8 @@ package net.ttddyy.dsproxy.transform;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.jdk.ConnectionInvocationHandler;
-import net.ttddyy.dsproxy.proxy.jdk.StatementInvocationHandler;
+import net.ttddyy.dsproxy.internal.ConnectionInvocationHandler;
+import net.ttddyy.dsproxy.internal.StatementInvocationHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;

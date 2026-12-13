@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.listener;
 
 import static net.ttddyy.dsproxy.QueryExecutionContextBuilder.withQueries;
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
+import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.ProxyDataSourceBuilder;

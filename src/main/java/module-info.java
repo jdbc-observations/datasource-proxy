@@ -2,8 +2,8 @@
  * datasource-proxy: proxies JDBC objects to observe and intercept query executions and method calls.
  *
  * <p>Integrations that create proxies with their own mechanism implement
- * {@link net.ttddyy.dsproxy.JdbcProxyFactory}; the JDK-proxy implementation
- * ({@code net.ttddyy.dsproxy.proxy.jdk}) and {@code net.ttddyy.dsproxy.internal} are not exported.
+ * {@link net.ttddyy.dsproxy.JdbcProxyFactory}. The proxy engine, {@code net.ttddyy.dsproxy.internal}, is not
+ * exported.
  */
 module net.ttddyy.dsproxy {
     requires transitive java.sql;      // java.sql and javax.sql types are in the API
@@ -14,6 +14,5 @@ module net.ttddyy.dsproxy {
     exports net.ttddyy.dsproxy.listener;
     exports net.ttddyy.dsproxy.listener.lifecycle;
     exports net.ttddyy.dsproxy.listener.logging;
-    exports net.ttddyy.dsproxy.proxy;
     exports net.ttddyy.dsproxy.transform;
 }

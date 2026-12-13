@@ -156,6 +156,7 @@
                 </path>
               </annotationProcessorPaths>
               <compilerArgs>
+                <arg>-Xlint:exports</arg>
                 <arg>-XDcompilePolicy=simple</arg>
                 <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
                 <arg>--should-stop=ifError=FLOW</arg>

@@ -4,7 +4,7 @@ import net.ttddyy.dsproxy.QueryExecutionContextBuilder;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.StatementType;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
+import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.ParameterSetOperation;
 import org.junit.jupiter.api.Test;
 

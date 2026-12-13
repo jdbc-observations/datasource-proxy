@@ -1,12 +1,12 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.proxy.ConnectionProxyLogic;
-import net.ttddyy.dsproxy.proxy.DataSourceProxyLogic;
-import net.ttddyy.dsproxy.proxy.StatementProxyLogic;
+import net.ttddyy.dsproxy.internal.ConnectionProxyLogic;
+import net.ttddyy.dsproxy.internal.DataSourceProxyLogic;
+import net.ttddyy.dsproxy.internal.StatementProxyLogic;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.proxy.jdk.JdkJdbcProxyFactory;
+import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 
 import javax.sql.DataSource;
 import java.sql.CallableStatement;

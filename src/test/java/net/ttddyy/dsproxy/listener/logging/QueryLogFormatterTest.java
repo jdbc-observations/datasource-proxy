@@ -6,7 +6,7 @@ import net.ttddyy.dsproxy.QueryInfoBuilder;
 import net.ttddyy.dsproxy.StatementType;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter.Encoding;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter.Field;
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
+import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.ParameterSetOperation;
 import org.junit.jupiter.api.Test;
 

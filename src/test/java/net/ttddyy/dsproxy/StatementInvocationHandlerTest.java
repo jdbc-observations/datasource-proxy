@@ -1,8 +1,14 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.ConnectionInfo;
+import net.ttddyy.dsproxy.LastQueryListener;
+import net.ttddyy.dsproxy.QueryInfo;
+import net.ttddyy.dsproxy.TestListener;
+import net.ttddyy.dsproxy.TestUtils;
+
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.jdk.JdkJdbcProxyFactory;
+import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

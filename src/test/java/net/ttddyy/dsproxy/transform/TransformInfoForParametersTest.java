@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy.transform;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.StatementType;
-import net.ttddyy.dsproxy.proxy.StatementProxyLogic;
+import net.ttddyy.dsproxy.internal.StatementProxyLogic;
 import net.ttddyy.dsproxy.ProxyConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

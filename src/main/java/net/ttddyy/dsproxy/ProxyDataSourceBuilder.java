@@ -18,7 +18,7 @@ import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
 import net.ttddyy.dsproxy.DefaultConnectionIdManager;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.transform.ParameterTransformer;
 import net.ttddyy.dsproxy.transform.QueryTransformer;
@@ -758,7 +758,7 @@ public class ProxyDataSourceBuilder {
      *
      * @return a proxy {@link DataSource}
      * @throws IllegalStateException if no {@link DataSource} was given
-     * @see net.ttddyy.dsproxy.proxy.DataSourceProxyLogic
+     * @see net.ttddyy.dsproxy.internal.DataSourceProxyLogic
      */
     public DataSource build() {
         if (this.dataSource == null) {

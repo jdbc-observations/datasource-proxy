@@ -5,7 +5,7 @@ import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.ConnectionIdManager;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener;
-import net.ttddyy.dsproxy.proxy.MutableQueryExecutionContext;
+import net.ttddyy.dsproxy.internal.MutableQueryExecutionContext;
 import net.ttddyy.dsproxy.count.DataSourceQueryCounter;
 import net.ttddyy.dsproxy.count.QueryCountListener;
 import net.ttddyy.dsproxy.count.QueryType;
@@ -22,7 +22,7 @@ import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 import org.junit.jupiter.api.Test;
 

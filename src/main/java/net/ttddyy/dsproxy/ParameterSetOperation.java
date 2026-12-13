@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.proxy.StatementMethodNames;
-import net.ttddyy.dsproxy.proxy.StatementProxyLogic;
+import net.ttddyy.dsproxy.internal.StatementMethodNames;
+import net.ttddyy.dsproxy.internal.StatementProxyLogic;
 
 import org.jspecify.annotations.Nullable;
 
