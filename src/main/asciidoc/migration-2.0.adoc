@@ -134,7 +134,7 @@ Common 1.x snippets:
 |`DataSourceQueryCounter counter = new DataSourceQueryCounter();` `countQuery(counter)`, then `counter.snapshot().select()`.
 
 |`create(ds).name("ds").listener(l).countQuery().logQueryBySlf4j().multiline().logSlowQueryBySlf4j(1, TimeUnit.SECONDS).afterQuery(...).beforeQuery(...).proxyResultSet()`
-|`create(ds).name("ds").listener(l).countQuery().logQuery(System.getLogger("q"), Level.DEBUG).queryLogFormatter(QueryLogFormatter.multiline()).logSlowQuery(Duration.ofSeconds(1), System.getLogger("q"), Level.WARN).afterQuery(ctx -> ...).beforeQuery(ctx -> ...).proxyResultSet().build()`
+|`create(ds).name("ds").listener(l).countQuery().logQuery(System.getLogger("q"), Level.DEBUG).queryLogFormatter(QueryLogFormatter.multiline()).logSlowQueryDuringExecution(Duration.ofSeconds(1), System.getLogger("q"), Level.WARNING).afterQuery(ctx -> ...).beforeQuery(ctx -> ...).proxyResultSet().build()`
 |===
 
 [[migration-query-counting]]
@@ -195,13 +195,29 @@ a `System.Logger`, a sink or `System.out`. `commons-logging`, `slf4j-api` and `l
 
 To send `System.Logger` output to SLF4J or Log4j 2, add `slf4j-jdk-platform-logging` or `log4j-jpl`.
 
+[IMPORTANT]
+.`logSlowQuery` now logs after execution
+====
+In 1.x, `logSlowQueryByCommons`, `logSlowQueryBySlf4j`, `logSlowQueryByJUL`, `logSlowQueryByLog4j` and
+`logSlowQueryToSysOut` logged a query *while it was still running*, once it passed the threshold.
+In 2.0, `logSlowQuery(...)` and `logSlowQueryToSysOut(...)` log a query *after it finishes*, if it took at least the
+threshold. The entry has the actual elapsed time and the result, and no scheduler thread is used, but a query that
+never returns is not reported.
+
+For the 1.x behavior, use `logSlowQueryDuringExecution(...)` or `logSlowQueryDuringExecutionToSysOut(...)`.
+See <<slow-query-logging-listener>>.
+====
+
 `ProxyDataSourceBuilder`:
 
 * `logQueryByCommons`, `logQueryBySlf4j`, `logQueryByJUL`, `logQueryByLog4j` (`(level?, name?)`) -> `logQuery(System.getLogger(name), level)` with the JDK bridge, or
   `logQuery(log::debug, log::isDebugEnabled)`. `logQueryToSysOut()` is unchanged.
-* `logSlowQueryByCommons`, `logSlowQueryBySlf4j`, `logSlowQueryByJUL`, `logSlowQueryByLog4j` (`(long, TimeUnit, ...)`) -> `logSlowQuery(Duration, ...)`, `logSlowQuery(Duration, System.Logger, Level)` or
-  `logSlowQuery(Duration, Consumer<String>, BooleanSupplier)`; `logSlowQueryToSysOut(long, TimeUnit)` ->
-  `logSlowQueryToSysOut(Duration)`. A zero or negative threshold now fails at the call.
+* `logSlowQueryByCommons`, `logSlowQueryBySlf4j`, `logSlowQueryByJUL`, `logSlowQueryByLog4j` (`(long, TimeUnit, ...)`) ->
+  `logSlowQueryDuringExecution(Duration)`, `logSlowQueryDuringExecution(Duration, System.Logger, Level)` or
+  `logSlowQueryDuringExecution(Duration, Consumer<String>, BooleanSupplier)`; `logSlowQueryToSysOut(long, TimeUnit)` ->
+  `logSlowQueryDuringExecutionToSysOut(Duration)`. These keep the 1.x behavior. To log after execution instead, use
+  the same arguments with `logSlowQuery(...)` / `logSlowQueryToSysOut(...)` (see the note above). A zero or negative
+  threshold now fails at the call.
 * Using two logging libraries at once -> one `logQuery...` call plus `listener(QueryLoggingListener.builder()...build())`.
   A second `logQuery...` call replaces the first.
 * `multiline()` / `asJson()` / `formatQuery(cb)` -> `queryLogFormatter(QueryLogFormatter.multiline())`,

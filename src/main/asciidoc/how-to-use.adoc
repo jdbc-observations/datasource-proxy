@@ -18,7 +18,7 @@ DataSource dataSource =
     ProxyDataSourceBuilder.create(actualDataSource)  // pass the original datasource
         .logQuery()                 // log queries to System.Logger; also logQueryToSysOut()
         .countQuery()               // enable query count metrics
-        .logSlowQuery(Duration.ofMinutes(10))  // log slow queries to System.Logger
+        .logSlowQuery(Duration.ofMinutes(10))  // log queries that took 10+ minutes, after they finish
         .proxyResultSet()           // enable proxying ResultSet
         .listener(myListener)       // register a custom listener
         .afterMethod(executionContext -> {    // register a custom listener with lambda

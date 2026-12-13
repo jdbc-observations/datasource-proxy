@@ -227,6 +227,9 @@ This approach is sometimes called _non-preemptive_.
 |Compares elapsed time
 |===
 
+After execution is enough for most uses and costs less: `ProxyDataSourceBuilder#logSlowQuery(...)` uses it.
+Use during execution (`logSlowQueryDuringExecution(...)`) when you need to detect queries that hang or never return.
+
 Both approaches can be used together.
 For example, use `SlowQueryListener` to get an early notice of long-running queries and use an
 `afterQuery` callback to record their actual execution time.
@@ -253,10 +256,10 @@ configuring it; the threshold is a `Duration` and must be positive (a zero or ne
 
 ```java
 builder
-  .logSlowQuery(Duration.ofSeconds(1))                                      // System.Logger, WARNING
-  .logSlowQuery(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
-  .logSlowQuery(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
-  .logSlowQueryToSysOut(Duration.ofSeconds(1))                              // System.out
+  .logSlowQueryDuringExecution(Duration.ofSeconds(1))                                      // System.Logger, WARNING
+  .logSlowQueryDuringExecution(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
+  .logSlowQueryDuringExecution(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
+  .logSlowQueryDuringExecutionToSysOut(Duration.ofSeconds(1))                              // System.out
   .build();
 ```
 
@@ -284,15 +287,30 @@ approach.
 [[slow-query-after-execution]]
 ==== After execution
 
-To log queries that exceeded the threshold with their actual execution time, use a `QueryLoggingListener` with a
-filter instead of `SlowQueryListener`:
+`ProxyDataSourceBuilder#logSlowQuery(...)` logs queries that took at least the threshold, after they finish, with
+their actual execution time. No extra thread is used. The threshold is a `Duration` and must be positive.
 
 ```java
-long thresholdInMills = ...
+builder
+  .logSlowQuery(Duration.ofSeconds(1))                                      // System.Logger, WARNING
+  .logSlowQuery(Duration.ofSeconds(1), System.getLogger("slow"), Level.ERROR)  // a specific System.Logger and level
+  .logSlowQuery(Duration.ofSeconds(1), log::warn, log::isWarnEnabled)       // any sink, with an enabled check
+  .logSlowQueryToSysOut(Duration.ofSeconds(1))                              // System.out
+  .build();
+```
+
+The default logger is the same as for during execution: `net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener`
+at `System.Logger.Level.WARNING`. `queryLogFormatter(...)` applies here too.
+
+Under the hood this is a `QueryLoggingListener` with a filter. To customize further, build one yourself and register
+it with `listener(...)`:
+
+```java
+Duration threshold = Duration.ofSeconds(1);
 QueryLoggingListener listener = QueryLoggingListener.builder()
   .logger(System.getLogger("slow"), System.Logger.Level.WARNING)
-  // log only when it took more than the threshold
-  .filter(context -> thresholdInMills <= context.getElapsedTime().toMillis())
+  // log only when it took at least the threshold
+  .filter(context -> context.getElapsedTime().compareTo(threshold) >= 0)
   .build();
 
 builder.listener(listener);
