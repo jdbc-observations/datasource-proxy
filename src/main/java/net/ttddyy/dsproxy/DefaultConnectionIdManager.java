@@ -1,36 +1,30 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.ConnectionIdManager;
 
 import java.sql.Connection;
-import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * {@link ConnectionIdManager} implementation that generates sequential connection IDs that are unique across all
- * data sources in the JVM.
+ * Default implementation of {@link ConnectionIdManager}.
+ *
+ * This implementation returns sequentially increasing unique number as connection id.
  *
  * @author Tadaya Tsuyukubo
- * @since 1.6
+ * @since 1.4.2
  */
-public class GlobalConnectionIdManager implements ConnectionIdManager {
+public class DefaultConnectionIdManager implements ConnectionIdManager {
 
-    private static AtomicLong ID_COUNTER = new AtomicLong(0);
+    private final AtomicLong idCounter = new AtomicLong(0);
 
     private final Set<String> openIds = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Reset internal id counter.
-     */
-    public static void resetId() {
-        ID_COUNTER.set(0);
-    }
-
     @Override
     public String getId(Connection connection) {
-        String id = String.valueOf(ID_COUNTER.incrementAndGet());
+        String id = String.valueOf(this.idCounter.incrementAndGet());
         this.openIds.add(id);
         return id;
     }
@@ -42,7 +36,7 @@ public class GlobalConnectionIdManager implements ConnectionIdManager {
 
     @Override
     public Set<String> getOpenConnectionIds() {
-        return Collections.unmodifiableSet(this.openIds);
+        return new HashSet<>(this.openIds);
     }
 
 }

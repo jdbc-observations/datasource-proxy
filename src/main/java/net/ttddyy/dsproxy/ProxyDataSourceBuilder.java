@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.support;
+package net.ttddyy.dsproxy;
 
 import org.jspecify.annotations.Nullable;
 
@@ -15,11 +15,11 @@ import net.ttddyy.dsproxy.listener.logging.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
 import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
 import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
-import net.ttddyy.dsproxy.proxy.DefaultConnectionIdManager;
-import net.ttddyy.dsproxy.proxy.JdbcProxyFactory;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
+import net.ttddyy.dsproxy.DefaultConnectionIdManager;
+import net.ttddyy.dsproxy.JdbcProxyFactory;
+import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.transform.ParameterTransformer;
 import net.ttddyy.dsproxy.transform.QueryTransformer;
 
@@ -753,7 +753,7 @@ public class ProxyDataSourceBuilder {
      *
      * <p>Every {@link DataSource} method reaches the listeners' {@code beforeMethod} / {@code afterMethod}, except
      * {@code close()}, which is forwarded to the target (or what it wraps) without callbacks.
-     * The returned object also implements {@link net.ttddyy.dsproxy.proxy.ProxyJdbcObject} and
+     * The returned object also implements {@link net.ttddyy.dsproxy.ProxyJdbcObject} and
      * {@link java.io.Closeable}.
      *
      * @return a proxy {@link DataSource}

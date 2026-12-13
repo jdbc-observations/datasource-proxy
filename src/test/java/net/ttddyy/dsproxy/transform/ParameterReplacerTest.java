@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.transform;
 
-import net.ttddyy.dsproxy.proxy.ParameterKey;
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterKey;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;

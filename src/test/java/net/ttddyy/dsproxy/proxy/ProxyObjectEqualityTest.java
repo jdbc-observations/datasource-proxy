@@ -1,5 +1,8 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.ProxyConfig;
+import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+
 import net.ttddyy.dsproxy.proxy.jdk.JdkJdbcProxyFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;

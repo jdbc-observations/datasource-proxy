@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
 
 import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;

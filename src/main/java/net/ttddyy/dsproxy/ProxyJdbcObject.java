@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
 
 /**
  * Provide a method to unwrap the original jdbc object from proxy object.

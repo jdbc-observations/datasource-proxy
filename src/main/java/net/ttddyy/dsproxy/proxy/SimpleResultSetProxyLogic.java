@@ -1,5 +1,10 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.JdbcProxyFactory;
+import net.ttddyy.dsproxy.ProxyConfig;
+import net.ttddyy.dsproxy.ResultSetProxyLogic;
+import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;

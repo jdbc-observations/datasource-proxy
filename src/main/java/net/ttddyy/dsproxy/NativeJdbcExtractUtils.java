@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
 
 import java.sql.CallableStatement;
 import java.sql.Connection;

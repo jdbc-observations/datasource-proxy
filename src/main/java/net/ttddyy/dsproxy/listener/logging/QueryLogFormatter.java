@@ -5,7 +5,7 @@ import net.ttddyy.dsproxy.StatementType;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Kind;
 import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Parameter;
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.CallableStatement;

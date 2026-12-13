@@ -3,8 +3,8 @@ package net.ttddyy.dsproxy.listener;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
+import net.ttddyy.dsproxy.ProxyConfig;
+import net.ttddyy.dsproxy.ProxyJdbcObject;
 
 import java.lang.reflect.Method;
 import java.time.Duration;

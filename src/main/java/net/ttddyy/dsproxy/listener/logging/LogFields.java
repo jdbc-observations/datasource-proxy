@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy.listener.logging;
 
 import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Kind;
 import net.ttddyy.dsproxy.listener.logging.ParameterRenderer.Parameter;
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;

@@ -1,4 +1,8 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
+
+import net.ttddyy.dsproxy.proxy.ConnectionProxyLogic;
+import net.ttddyy.dsproxy.proxy.DataSourceProxyLogic;
+import net.ttddyy.dsproxy.proxy.StatementProxyLogic;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;

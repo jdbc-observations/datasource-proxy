@@ -1,5 +1,8 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.JdbcProxyFactory;
+import net.ttddyy.dsproxy.ProxyConfig;
+
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;

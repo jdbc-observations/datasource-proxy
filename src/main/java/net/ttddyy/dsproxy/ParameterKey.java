@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
 
 import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import org.jspecify.annotations.Nullable;

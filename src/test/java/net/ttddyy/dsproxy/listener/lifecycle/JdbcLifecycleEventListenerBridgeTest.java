@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy.listener.lifecycle;
 
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
-import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
+import net.ttddyy.dsproxy.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 

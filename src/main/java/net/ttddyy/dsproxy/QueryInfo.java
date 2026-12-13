@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy;
 
 import org.jspecify.annotations.Nullable;
 
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 
 import java.util.ArrayList;
 import java.util.HashMap;

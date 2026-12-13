@@ -1,6 +1,6 @@
 package net.ttddyy.dsproxy;
 
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;

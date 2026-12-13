@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.proxy.jdk;
 
 import net.ttddyy.dsproxy.proxy.DataSourceProxyLogic;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
+import net.ttddyy.dsproxy.ProxyConfig;
 
 import javax.sql.DataSource;
 import java.lang.reflect.InvocationHandler;

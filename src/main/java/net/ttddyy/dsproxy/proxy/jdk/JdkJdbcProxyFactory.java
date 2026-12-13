@@ -2,10 +2,10 @@ package net.ttddyy.dsproxy.proxy.jdk;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.proxy.JdbcProxyFactory;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.JdbcProxyFactory;
+import net.ttddyy.dsproxy.ProxyConfig;
+import net.ttddyy.dsproxy.ProxyJdbcObject;
+import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 
 import javax.sql.DataSource;
 import java.io.Closeable;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Dynamic Proxy Class(Jdk Proxy) based {@link net.ttddyy.dsproxy.proxy.JdbcProxyFactory} implementation.
+ * Dynamic Proxy Class(Jdk Proxy) based {@link net.ttddyy.dsproxy.JdbcProxyFactory} implementation.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.2

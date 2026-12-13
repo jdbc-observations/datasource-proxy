@@ -1,4 +1,6 @@
-package net.ttddyy.dsproxy.proxy;
+package net.ttddyy.dsproxy;
+
+import net.ttddyy.dsproxy.proxy.SimpleResultSetProxyLogicFactory;
 
 import org.jspecify.annotations.Nullable;
 import net.ttddyy.dsproxy.ConnectionInfo;

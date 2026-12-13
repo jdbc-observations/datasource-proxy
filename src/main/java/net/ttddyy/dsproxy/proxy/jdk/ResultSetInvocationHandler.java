@@ -2,9 +2,9 @@ package net.ttddyy.dsproxy.proxy.jdk;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
-import net.ttddyy.dsproxy.proxy.ResultSetProxyLogic;
-import net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ProxyConfig;
+import net.ttddyy.dsproxy.ResultSetProxyLogic;
+import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;

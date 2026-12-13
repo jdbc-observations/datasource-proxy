@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy.support;
+package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;

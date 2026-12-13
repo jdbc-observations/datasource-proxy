@@ -3,8 +3,8 @@ package net.ttddyy.dsproxy.transform;
 import org.jspecify.annotations.Nullable;
 
 
-import net.ttddyy.dsproxy.proxy.ParameterKey;
-import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
+import net.ttddyy.dsproxy.ParameterKey;
+import net.ttddyy.dsproxy.ParameterSetOperation;
 
 import java.io.InputStream;
 import java.io.Reader;

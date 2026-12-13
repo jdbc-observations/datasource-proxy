@@ -3,7 +3,7 @@ package net.ttddyy.dsproxy.listener;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.proxy.ProxyConfig;
+import net.ttddyy.dsproxy.ProxyConfig;
 
 import java.sql.ResultSet;
 import java.util.List;
