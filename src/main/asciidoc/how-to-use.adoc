@@ -69,20 +69,18 @@ the type you ask for.
 
 ==== DriverManager and Connection Support
 
-From an instance of `java.sql.Connection`, you can create a proxy that behaves the same way as the one
-returned by the proxy `DataSource`.
+From an instance of `java.sql.Connection`, `ProxyDataSourceBuilder#buildConnection` creates a proxy that behaves the
+same way as one returned by the proxy `DataSource`: same configuration, a connection id from the `ConnectionIdManager`,
+and the data source name given to `name(...)`. No `DataSource` is needed.
 
 ```java
 // obtain a connection
-Class.forName("org.hsqldb.jdbcDriver");
 Connection realConnection = DriverManager.getConnection("jdbc:hsqldb:mem:aname");
 
-ProxyConfig proxyConfig = ProxyConfig.Builder.create()
-                             // configure more
-                            .build();
-
-JdbcProxyFactory jdbcProxyFactory = JdbcProxyFactory.DEFAULT;
-Connection proxyConnection = jdbcProxyFactory.createConnection(realConnection, new ConnectionInfo(), proxyConfig);
+Connection proxyConnection = ProxyDataSourceBuilder.create()
+                                // configure more
+                                .logQueryToSysOut()
+                                .buildConnection(realConnection);
 ...
 ```
 
@@ -196,12 +194,13 @@ Based on `ResultSet` implementation, reading values may be limited to only once;
 `ProxyDataSourceListener` reads values from generated-keys' `ResultSet` and upper layer tries to read values from it,
 the `ResultSet` may not allow the repeated read.
 
-To allow multiple reads, you can proxy the generated-keys' `ResultSet` with `RepeatableReadResultSetProxyLogic`.
+To allow multiple reads, you can proxy the generated-keys' `ResultSet` with the repeatable-read logic
+(`ResultSetProxyLogicFactory.REPEATABLE_READ`).
 
 ```java
 builder
    // specify proxy factory for generated-keys' result-set
-  .autoRetrieveGeneratedKeys(false, new RepeatableReadResultSetProxyLogicFactory())
+  .autoRetrieveGeneratedKeys(false, ResultSetProxyLogicFactory.REPEATABLE_READ)
   // equivalent of above
   //   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
   .build();
@@ -251,23 +250,24 @@ builder
 [[repeatable-read-resultset]]
 ==== Repeatable read ResultSet
 
-`RepeatableReadResultSetProxyLogic` allows `ResultSet` to be consumed more than once.
+The repeatable-read logic (`ResultSetProxyLogicFactory.REPEATABLE_READ`) allows `ResultSet` to be consumed more than once.
 
 
 ```java
 builder
   // configure listeners
   .repeatableReadResultSet()
-//  .proxyResultSet(new RepeatableReadResultSetProxyLogicFactory())  // same as above
+//  .proxyResultSet(ResultSetProxyLogicFactory.REPEATABLE_READ)  // same as above
   .build();
 ```
 
 [[using-a-custom-resultset-proxy]]
 ==== Using a custom ResultSet proxy
 
-The `proxyResultSet` and `autoRetrieveGeneratedKeys` methods on the `ProxyDataSourceBuilder` can take a `ResultSetProxyLogicFactory` factory implementation. If you want to provide custom logic for handling the `ResultSet` object, you can provide a custom implementation by providing a custom factory implementation.
-
-For example, https://github.com/jdbc-observations/datasource-proxy/pull/98/files[this code in the datasource-proxy pull request #98] provides a Spring's `SqlRowSet` based `ResultSet` proxy implementation.
+The `proxyResultSet` and `autoRetrieveGeneratedKeys` methods on the `ProxyDataSourceBuilder` can take a
+`ResultSetProxyLogicFactory`. The built-in logic is available as `ResultSetProxyLogicFactory.DEFAULT` (forward-only) and
+`ResultSetProxyLogicFactory.REPEATABLE_READ`. A custom factory chooses between them, or wraps the logic they create, and
+delegates; the built-in logic is what fires the `beforeMethod`, `afterMethod` and `eachResultRow` callbacks.
 
 For example, to use the repeatable-read logic only for `INSERT ... RETURNING` (databases such as PostgreSQL return the
 generated values through a normal result set), select the logic by query text:
@@ -277,7 +277,7 @@ Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern
 ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
     boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
     return match
-            ? new RepeatableReadResultSetProxyLogicFactory().create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
+            ? ResultSetProxyLogicFactory.REPEATABLE_READ.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
             : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
 };
 builder.proxyResultSet(factory);

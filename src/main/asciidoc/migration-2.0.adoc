@@ -24,6 +24,45 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 * Spring XML (`ProxyConfigSpringXmlSupport`, `ProxyConnectionAdvice`, `BeanNameProxyDataSource`,
   `DataSourceProxyNativeJdbcExtractor`): use Java config with `ProxyDataSourceBuilder`.
 
+[[migration-packages]]
+=== Package changes
+
+Packages are reorganized: the base package `net.ttddyy.dsproxy` holds the entry point, configuration, model and
+extension points; `listener` holds the listener contract; each built-in feature has its own package (`count`,
+`listener.logging`, `listener.lifecycle`, `transform`); the proxy engine is in the non-exported
+`net.ttddyy.dsproxy.internal`. The `proxy`, `proxy.jdk` and `support` packages are gone. Classes that moved keep their
+names:
+
+[cols="1,1"]
+|===
+|1.x |2.0
+
+|`net.ttddyy.dsproxy.support.ProxyDataSourceBuilder` |`net.ttddyy.dsproxy.ProxyDataSourceBuilder`
+|`net.ttddyy.dsproxy.proxy.ProxyConfig` |`net.ttddyy.dsproxy.ProxyConfig`
+|`net.ttddyy.dsproxy.proxy.JdbcProxyFactory` |`net.ttddyy.dsproxy.JdbcProxyFactory` (new shape; see <<migration-integrations>>)
+|`net.ttddyy.dsproxy.proxy.ProxyJdbcObject` |`net.ttddyy.dsproxy.ProxyJdbcObject`
+|`net.ttddyy.dsproxy.proxy.NativeJdbcExtractUtils` |`net.ttddyy.dsproxy.NativeJdbcExtractUtils`
+|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogic` |`net.ttddyy.dsproxy.ResultSetProxyLogic`
+|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory` |`net.ttddyy.dsproxy.ResultSetProxyLogicFactory`
+|`net.ttddyy.dsproxy.proxy.ParameterKey` |`net.ttddyy.dsproxy.ParameterKey`
+|`net.ttddyy.dsproxy.proxy.ParameterSetOperation` |`net.ttddyy.dsproxy.ParameterSetOperation`
+|`net.ttddyy.dsproxy.proxy.DefaultConnectionIdManager` |`net.ttddyy.dsproxy.DefaultConnectionIdManager`
+|`net.ttddyy.dsproxy.proxy.GlobalConnectionIdManager` |`net.ttddyy.dsproxy.GlobalConnectionIdManager`
+|`net.ttddyy.dsproxy.QueryCount` |`net.ttddyy.dsproxy.count.QueryCount`
+|`net.ttddyy.dsproxy.QueryType` |`net.ttddyy.dsproxy.count.QueryType`
+|`net.ttddyy.dsproxy.listener.QueryUtils` |`net.ttddyy.dsproxy.count.QueryUtils`
+|`net.ttddyy.dsproxy.listener.TracingMethodListener` |`net.ttddyy.dsproxy.listener.logging.TracingMethodListener`
+|`net.ttddyy.dsproxy.proxy.SimpleResultSetProxyLogicFactory` |`ResultSetProxyLogicFactory.DEFAULT`
+|`net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory` |`ResultSetProxyLogicFactory.REPEATABLE_READ`
+|`net.ttddyy.dsproxy.proxy.ObjectArrayUtils`, `GeneratedKeysUtils` |not public (internal helpers)
+|`net.ttddyy.dsproxy.proxy` `*ProxyLogic`, `ProxyLogicSupport`, `StatementMethodNames`; `net.ttddyy.dsproxy.proxy.jdk.*` |not public; see <<migration-integrations>>
+|`NoOpQueryTransformer`, `NoOpParameterTransformer` |`QueryTransformer.DEFAULT`, `ParameterTransformer.DEFAULT`
+|===
+
+New in 2.0 and placed by feature: query counting (`QueryCounter`, `QueryCountListener`, `DataSourceQueryCounter`,
+`QueryTypeDetector`) is in `net.ttddyy.dsproxy.count`; `CompositeProxyDataSourceListener` is in
+`net.ttddyy.dsproxy.listener`.
+
 [[migration-listeners]]
 === Listeners
 
@@ -113,7 +152,8 @@ The taglib, JNDI, servlet and Spring support classes are removed. Replacements:
 statement and `getResult()` / `getGeneratedKeys()` are proxies when `ResultSet` / generated-keys proxying is enabled.
 |===
 
-Unit-testing your own listeners: replace `new ExecutionInfo()` with `net.ttddyy.dsproxy.internal.MutableQueryExecutionContext`.
+Unit-testing your own listeners: replace `new ExecutionInfo()` with a mock or your own implementation of the
+`QueryExecutionContext` interface, or run real queries through a proxy `DataSource`.
 
 Common 1.x snippets:
 
@@ -320,26 +360,26 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |`ResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`
 |`create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
 
-|`JdbcProxyFactory.createResultSet(resultSet, connectionInfo, proxyConfig)`, `createGeneratedKeys(...)`
-|`createResultSet(resultSet, queries, connectionInfo, proxyStatement, proxyConfig)`, `createGeneratedKeys(resultSet, queries, connectionInfo, proxyStatement, proxyConfig)`
+|`JdbcProxyFactory.createResultSet(...)`, `createGeneratedKeys(...)`
+|removed; see <<migration-integrations>>
 
-|`new ResultSetInvocationHandler(factory, resultSet, connectionInfo, proxyConfig)`
-|`new ResultSetInvocationHandler(factory, resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
+|`new ResultSetInvocationHandler(...)`
+|removed; see <<migration-integrations>>
 
-|`SimpleResultSetProxyLogicFactory.create(resultSet, connectionInfo, proxyConfig)`, `RepeatableReadResultSetProxyLogicFactory.create(...)`
-|`create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
+|`new SimpleResultSetProxyLogicFactory()`
+|`ResultSetProxyLogicFactory.DEFAULT`
 
-|`new SimpleResultSetProxyLogic(resultSet, connectionInfo, proxyConfig)`
-|`new SimpleResultSetProxyLogic(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)`
+|`new RepeatableReadResultSetProxyLogicFactory()`
+|`ResultSetProxyLogicFactory.REPEATABLE_READ`
 
-|`new RepeatableReadResultSetProxyLogic()` (public no-arg constructor)
-|`RepeatableReadResultSetProxyLogic.Builder`; the constructor is `protected` and takes `(queries, generatedKeys)`
+|`new SimpleResultSetProxyLogic(...)`, `new RepeatableReadResultSetProxyLogic()`, `RepeatableReadResultSetProxyLogic.Builder`
+|not public; create the logic through `ResultSetProxyLogicFactory.DEFAULT` / `REPEATABLE_READ`
 
-|`RepeatableReadResultSetProxyLogic.Builder`
-|adds `queries(List<QueryInfo>)`, `generatedKeys(boolean)` and `proxyStatement(Statement)` (required; `build()` throws without it)
+|subclassing `ProxyLogicSupport` for a custom `ResultSetProxyLogic`
+|not public; choose or wrap the built-in logic in a custom factory, which keeps the listener callbacks
 
 |`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
-|`RepeatableReadResultSetProxyLogicFactory` or `repeatableReadResultSet()` on the builder
+|`ResultSetProxyLogicFactory.REPEATABLE_READ` or `repeatableReadResultSet()` on the builder
 |===
 
 *`ResultSet#getStatement()` returns the proxy.* On a proxy `ResultSet` (including generated keys), `getStatement()` now
@@ -403,25 +443,38 @@ contexts.
 For libraries that create the proxies themselves (a custom `JdbcProxyFactory`), such as datasource-micrometer and
 spring-boot-data-source-decorator.
 
-* The `net.ttddyy.dsproxy.proxy.jdk` classes (`ConnectionInvocationHandler`, `DataSourceInvocationHandler`,
-  `StatementInvocationHandler`, `PreparedStatementInvocationHandler`, `CallableStatementInvocationHandler`,
-  `ResultSetInvocationHandler` and `JdkJdbcProxyFactory`) are not exported from the module. `JdbcProxyFactory.DEFAULT`
-  replaces direct use of `JdkJdbcProxyFactory`. Use the matching proxy logic (`DataSourceProxyLogic`, `ConnectionProxyLogic`,
-  `StatementProxyLogic.Builder`, `ResultSetProxyLogicFactory.create(...)`) and forward calls to its `invoke` method.
+* `JdbcProxyFactory` now only creates proxy objects. Its seven `create*` methods are replaced by one method;
+  datasource-proxy builds the logic for each JDBC object and passes it as a standard `InvocationHandler`, together with
+  the interfaces the proxy must implement (always `ProxyJdbcObject`, plus `java.io.Closeable` for the `DataSource`).
   The contract is in the `JdbcProxyFactory` Javadoc.
 +
 [source,java]
 ----
-// 1.x
-ConnectionInvocationHandler handler = new ConnectionInvocationHandler(connection, connectionInfo, proxyConfig);
-return createProxy(connection, handler, Connection.class);
+// 1.x: one method per JDBC type, each building the handler
+public Connection createConnection(Connection connection, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+    ConnectionInvocationHandler handler = new ConnectionInvocationHandler(connection, connectionInfo, proxyConfig);
+    return createProxy(connection, handler, Connection.class);
+}
+// ... createDataSource, createStatement, createPreparedStatement, createCallableStatement, createResultSet, createGeneratedKeys
 
-// 2.0
-ConnectionProxyLogic logic = new ConnectionProxyLogic(connection, connectionInfo, proxyConfig);
-return createProxy(connection, logic::invoke, Connection.class);
+// 2.0: one method
+public <T> T createProxy(Object target, InvocationHandler handler, Class<T> jdbcType, Class<?>... extraInterfaces) {
+    ProxyFactory factory = new ProxyFactory(jdbcType);  // Spring AOP, as an example
+    for (Class<?> extra : extraInterfaces) {
+        factory.addInterface(extra);
+    }
+    factory.setTarget(target);
+    factory.addAdvice((MethodInterceptor) invocation -> handler.invoke(
+            ((ProxyMethodInvocation) invocation).getProxy(), invocation.getMethod(), invocation.getArguments()));
+    return jdbcType.cast(factory.getProxy(ProxyJdbcObject.class.getClassLoader()));
+}
 ----
-* A custom `createDataSource` must add `java.io.Closeable` to the proxied interfaces, so `close()` on the proxy
-  reaches the pool.
+* The proxy logic and the JDK-proxy classes (`DataSourceProxyLogic`, `ConnectionProxyLogic`, `StatementProxyLogic`,
+  `ProxyLogicSupport`, the `ResultSet` logic classes, `JdkJdbcProxyFactory` and the `*InvocationHandler` classes) are
+  removed from the API; they live in the non-exported `net.ttddyy.dsproxy.internal` package. Use
+  `JdbcProxyFactory.DEFAULT` for the JDK proxy.
+* To proxy a single `Connection` (1.x: `JdbcProxyFactory.DEFAULT.createConnection(conn, new ConnectionInfo(), proxyConfig)`),
+  use `ProxyDataSourceBuilder.create()...buildConnection(conn)`.
 * Checks for `ProxyDataSource` (`instanceof`, Spring's `@ConditionalOnClass(ProxyDataSource.class)`, as in
   spring-boot-data-source-decorator's `DataSourceProxyConfiguration`) must change to `ProxyJdbcObject` /
   `ProxyDataSourceBuilder`. With 2.0 on the classpath, a condition on `ProxyDataSource` is silently false.
@@ -434,6 +487,5 @@ The jar now has a `module-info`. The module name is unchanged (`net.ttddyy.dspro
 `Automatic-Module-Name`); use `requires net.ttddyy.dsproxy;`. It `requires transitive java.sql` and
 `org.jspecify`.
 
-* `net.ttddyy.dsproxy.proxy.jdk` is not exported; see <<migration-integrations>>.
-* `ObjectArrayUtils` and `GeneratedKeysUtils` moved to the non-exported `net.ttddyy.dsproxy.internal` package, and
-  `ReflectionUtils` and `ParameterKeyUtils` are removed. They were internal helpers; there is no replacement.
+* `net.ttddyy.dsproxy.internal` is not exported; see <<migration-packages>> and <<migration-integrations>>.
+* `ReflectionUtils` and `ParameterKeyUtils` are removed. They were internal helpers; there is no replacement.

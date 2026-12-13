@@ -2,6 +2,7 @@
 === 2.0.0-M1
 
 Requires Java 17. This release introduces a unified listener model, scoped and instance query counting, logging via `System.Logger`, `eachResultRow` for result-set traversal, a `DataSource` proxy, and a `module-info` descriptor.
+Packages are organized by feature, the proxy engine is no longer public API, and `JdbcProxyFactory` is reduced to a single `createProxy` method; `ProxyDataSourceBuilder#buildConnection` proxies a single `Connection`.
 This is the first milestone; the API may still change before GA.
 See <<migration-2.0>> for upgrading from 1.x.
 

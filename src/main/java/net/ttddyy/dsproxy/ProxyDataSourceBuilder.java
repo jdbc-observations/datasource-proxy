@@ -755,7 +755,6 @@ public class ProxyDataSourceBuilder {
      *
      * @return a proxy {@link DataSource}
      * @throws IllegalStateException if no {@link DataSource} was given
-     * @see net.ttddyy.dsproxy.internal.DataSourceProxyLogic
      */
     public DataSource build() {
         if (this.dataSource == null) {
