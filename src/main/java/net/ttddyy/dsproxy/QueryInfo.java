@@ -27,7 +27,7 @@ public class QueryInfo {
     public QueryInfo() {
     }
 
-    public QueryInfo(String query) {
+    public QueryInfo(@Nullable String query) {
         this.query = query;
     }
 

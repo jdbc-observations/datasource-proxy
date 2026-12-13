@@ -11,13 +11,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
+import java.sql.BatchUpdateException;
 import java.sql.Connection;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -178,6 +181,22 @@ class StatementQueryTransformTest {
         rs = rawDatasource.getConnection().createStatement().executeQuery("SELECT name FROM bar");
         assertThat(rs.next()).isTrue();
         assertThat(rs.getString("name")).isEqualTo("bar");
+    }
+
+    @Test
+    void executeWithNullQuerySkipsTransformer() throws Exception {
+        Statement st = getProxyConnectionForSelect().createStatement();
+        assertThatThrownBy(() -> st.execute(null)).isInstanceOf(SQLException.class);
+        assertThat(interceptedQueries).isEmpty();
+    }
+
+    @Test
+    void addBatchWithNullQuerySkipsTransformerForNullOnly() throws Exception {
+        Statement st = getProxyConnectionForUpdate().createStatement();
+        st.addBatch("UPDATE foo SET name = 'x'");
+        st.addBatch(null);
+        assertThat(interceptedQueries).containsExactly("UPDATE foo SET name = 'x'");
+        assertThatThrownBy(st::executeBatch).isInstanceOf(BatchUpdateException.class);
     }
 
 }

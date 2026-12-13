@@ -126,7 +126,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     // using a map, so that putting same key will override the entry.
     private Map<ParameterKey, ParameterSetOperation> parameters = new LinkedHashMap<>();
 
-    private List<String> batchQueries = new ArrayList<>();  // used for batch statement
+    private List<@Nullable String> batchQueries = new ArrayList<>();  // used for batch statement
     private List<Map<ParameterKey, ParameterSetOperation>> batchParameters = new ArrayList<>();
 
     private Connection proxyConnection;
@@ -176,13 +176,13 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         if (StatementType.STATEMENT == statementType) {
             if ("addBatch".equals(methodName) || "clearBatch".equals(methodName)) {
                 if ("addBatch".equals(methodName)) {
-                    final String query = castToNonNull((String) args[0]);  // null SQL passes through to the driver
-                    final Class<? extends Statement> clazz = Statement.class;
-                    final int batchCount = batchQueries.size();
-                    final TransformInfo transformInfo = new TransformInfo(clazz, this.connectionInfo.getDataSourceName(), query, true, batchCount);
-                    final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                    args[0] = transformedQuery;  // replace to the new query
-                    batchQueries.add(transformedQuery);
+                    String batchQuery = null;  // null SQL skips the transformer and passes through to the driver
+                    if (args[0] instanceof String query) {
+                        final TransformInfo transformInfo = new TransformInfo(Statement.class, this.connectionInfo.getDataSourceName(), query, true, batchQueries.size());
+                        batchQuery = queryTransformer.transformQuery(transformInfo);
+                        args[0] = batchQuery;  // replace to the new query
+                    }
+                    batchQueries.add(batchQuery);
                 } else {  // for "clearBatch" method
                     batchQueries.clear();
                 }
@@ -253,7 +253,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         if (isBatchExecution) {
             if (StatementType.STATEMENT == statementType) {
 
-                for (String batchQuery : batchQueries) {
+                for (@Nullable String batchQuery : batchQueries) {
                     queries.add(new QueryInfo(batchQuery));
                 }
                 batchSize = batchQueries.size();
@@ -274,12 +274,14 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         } else if (StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
             QueryInfo queryInfo;
             if (StatementType.STATEMENT == statementType) {
-                final String query = castToNonNull((String) args[0]);  // null SQL passes through to the driver
-                final TransformInfo transformInfo = new TransformInfo(Statement.class, this.connectionInfo.getDataSourceName(), query, false, 0);
-                final String transformedQuery = queryTransformer.transformQuery(transformInfo);
-                args[0] = transformedQuery; // replace to the new query
+                String execQuery = null;  // null SQL skips the transformer and passes through to the driver
+                if (args[0] instanceof String query) {
+                    final TransformInfo transformInfo = new TransformInfo(Statement.class, this.connectionInfo.getDataSourceName(), query, false, 0);
+                    execQuery = queryTransformer.transformQuery(transformInfo);
+                    args[0] = execQuery; // replace to the new query
+                }
 
-                queryInfo = new QueryInfo(transformedQuery);
+                queryInfo = new QueryInfo(execQuery);
             } else {
                 PreparedStatement ps = (PreparedStatement) this.statement;
                 transformParameters(parameterTransformer, ps, false, 0);
