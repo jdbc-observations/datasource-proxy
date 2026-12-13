@@ -11,7 +11,7 @@ import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.count.QueryTypeDetector;
 import net.ttddyy.dsproxy.count.QueryUtils;
 import net.ttddyy.dsproxy.listener.ResultRowContext;
-import net.ttddyy.dsproxy.listener.TracingMethodListener;
+import net.ttddyy.dsproxy.listener.logging.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
 import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
 import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
@@ -354,7 +354,7 @@ public class ProxyDataSourceBuilder {
      * outermost; built-in logging, slow-query, counting and tracing ({@code traceMethods}) listeners run innermost, so
      * they run inside scopes your listeners open (for example a tracing observation). Listeners nest: before callbacks
      * run in registration order, after callbacks in reverse; see
-     * {@link net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener} for the order and exception rules.
+     * {@link net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener} for the order and exception rules.
      *
      * @param listener a listener to register
      * @return builder

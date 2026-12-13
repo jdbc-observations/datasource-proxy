@@ -1,7 +1,6 @@
 package net.ttddyy.dsproxy.proxy;
 
 import net.ttddyy.dsproxy.internal.GeneratedKeysUtils;
-import net.ttddyy.dsproxy.listener.lifecycle.JdbcLifecycleEventListenerUtils;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Statement;
@@ -30,8 +29,6 @@ class StatementMethodNamesTest {
 
         assertThat(GeneratedKeysUtils.isMethodToRetrieveGeneratedKeys(
                 Statement.class.getMethod("executeUpdate", String.class))).isTrue();
-        assertThat(JdbcLifecycleEventListenerUtils.getListenerMethod("commit", true)).isNotNull();
-        assertThat(JdbcLifecycleEventListenerUtils.getListenerMethod("commit", false)).isNotNull();
 
         // private constants: initialize the class
         Class.forName(RepeatableReadResultSetProxyLogic.class.getName(), true, getClass().getClassLoader());

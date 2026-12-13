@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * @author Tadaya Tsuyukubo
  */
-public class JdbcLifecycleEventListenerUtils {
+final class JdbcLifecycleEventListenerUtils {
 
     private static final Set<String> JDBC_METHOD_NAMES = getDeclaredMethodNames(
             Wrapper.class,
@@ -91,7 +91,7 @@ public class JdbcLifecycleEventListenerUtils {
      * @param isBefore          before method or not
      * @return corresponding callback method or {@code null} if not found. (e.g.: toString, hashCode)
      */
-    public static @Nullable Method getListenerMethod(String invokedMethodName, boolean isBefore) {
+    static @Nullable Method getListenerMethod(String invokedMethodName, boolean isBefore) {
         if (isBefore) {
             return beforeLifecycleMethodsByMethodName.get(invokedMethodName);
         } else {

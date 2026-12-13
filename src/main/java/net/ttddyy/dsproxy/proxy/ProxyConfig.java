@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.proxy;
 
+import net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener;
+
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionIdManager;

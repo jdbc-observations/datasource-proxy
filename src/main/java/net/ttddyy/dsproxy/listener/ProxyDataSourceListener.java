@@ -15,7 +15,7 @@ package net.ttddyy.dsproxy.listener;
  * listener's after callback receives a failed context ({@code isSuccess()} false and {@code getThrowable()} set);
  * <li>an exception from another listener's after callback does not skip this listener's after callback.
  * </ul>
- * See {@link net.ttddyy.dsproxy.proxy.CompositeProxyDataSourceListener} for the full rules.
+ * See {@link net.ttddyy.dsproxy.listener.CompositeProxyDataSourceListener} for the full rules.
  *
  * @author Tadaya Tsuyukubo
  * @since 2.0.0
