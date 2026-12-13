@@ -160,7 +160,10 @@ public class MethodExecutionContext {
     }
 
     /**
-     * Value returned to the caller; a JDBC object is the proxy when proxying applies to it.
+     * Value returned to the caller. Connections from {@code getConnection} and statements from {@code createStatement},
+     * {@code prepareStatement} or {@code prepareCall} are proxies; a {@code ResultSet} is the proxy when result set or
+     * generated-keys proxying is enabled. Anything else, such as {@code ResultSet#getStatement}, {@code DatabaseMetaData}
+     * or the result of {@code unwrap}, is returned as is.
      */
     public @Nullable Object getResult() {
         return result;

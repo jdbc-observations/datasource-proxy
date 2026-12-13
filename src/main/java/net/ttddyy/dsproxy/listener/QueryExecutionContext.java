@@ -56,6 +56,7 @@ public interface QueryExecutionContext {
 
     /**
      * Generated-keys {@link ResultSet}; the proxy when generated-keys proxying is enabled.
+     * In {@code afterQuery} it is {@code null} unless auto-retrieval of generated keys is enabled.
      */
     @Nullable ResultSet getGeneratedKeys();
 
