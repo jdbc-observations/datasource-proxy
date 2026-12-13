@@ -614,4 +614,14 @@ class RepeatableReadResultSetProxyLogicTest {
                 .isInstanceOf(SQLException.class).hasMessage("closed");
     }
 
+    @Test
+    void builderRequiresProxyStatement() throws Throwable {
+        RepeatableReadResultSetProxyLogic.Builder builder = RepeatableReadResultSetProxyLogic.Builder.create()
+                .resultSet(exampleResultSet())
+                .connectionInfo(new ConnectionInfo())
+                .proxyConfig(ProxyConfig.Builder.create().build());
+
+        assertThatThrownBy(builder::build).isInstanceOf(NullPointerException.class).hasMessageContaining("proxyStatement");
+    }
+
 }

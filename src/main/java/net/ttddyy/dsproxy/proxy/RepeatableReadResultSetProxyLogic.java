@@ -71,7 +71,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             RepeatableReadResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogic(this.queries, this.generatedKeys);
             logic.resultSet = this.resultSet;
             logic.connectionInfo = this.connectionInfo;
-            logic.proxyStatement = this.proxyStatement;
+            logic.proxyStatement = Objects.requireNonNull(this.proxyStatement, "proxyStatement");
             logic.proxyConfig = this.proxyConfig;
             logic.columnNameToIndex = this.columnNameToIndex;
             logic.columnCount = this.columnCount;
@@ -110,7 +110,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
 
         /**
          * @param proxyStatement the proxy {@code Statement} that created the result set; returned from
-         *                       {@code getStatement()}
+         *                       {@code getStatement()}. Required: {@link #build()} throws without it.
          * @return this builder
          * @since 2.0.0
          */

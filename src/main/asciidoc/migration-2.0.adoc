@@ -316,7 +316,7 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |`RepeatableReadResultSetProxyLogic.Builder`; the constructor is `protected` and takes `(queries, generatedKeys)`
 
 |`RepeatableReadResultSetProxyLogic.Builder`
-|adds `queries(List<QueryInfo>)`, `generatedKeys(boolean)` and `proxyStatement(Statement)`
+|adds `queries(List<QueryInfo>)`, `generatedKeys(boolean)` and `proxyStatement(Statement)` (required; `build()` throws without it)
 
 |`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
 |`RepeatableReadResultSetProxyLogicFactory` or `repeatableReadResultSet()` on the builder
@@ -326,7 +326,8 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 returns the proxy `Statement` that created it, as `Statement#getConnection()` returns the proxy `Connection`. Queries run
 on it reach listeners, its `close()` reaches the lifecycle listener, and `rs.getStatement() == statement` holds. In 1.x it
 returned the original `Statement`. The original `ResultSet` (`ProxyJdbcObject#getTarget()`) still returns what the driver
-returns, normally the original `Statement`; with `ResultSet` proxying disabled, `getStatement()` returns the original. A
+returns, normally the original `Statement`; with `ResultSet` proxying disabled (or generated-keys proxying, for
+generated keys), `getStatement()` returns the original. A
 custom `ResultSetProxyLogic` should return `proxyStatement` from `getStatement()` too.
 
 *CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
