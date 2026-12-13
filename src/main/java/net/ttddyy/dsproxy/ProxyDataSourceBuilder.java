@@ -19,6 +19,8 @@ import net.ttddyy.dsproxy.transform.ParameterTransformer;
 import net.ttddyy.dsproxy.transform.QueryTransformer;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -761,6 +763,28 @@ public class ProxyDataSourceBuilder {
         }
         ProxyConfig proxyConfig = buildProxyConfig();
         return JdbcProxies.createDataSource(this.dataSource, proxyConfig);
+    }
+
+    /**
+     * Build a proxy for a single {@link Connection}, for example one obtained from {@link java.sql.DriverManager}.
+     * The configuration is the same as {@link #build()}, and the proxy behaves like a connection obtained from the
+     * proxy {@code DataSource}: it gets a connection id from the configured {@link ConnectionIdManager} (released on
+     * {@code close()}), the configured data source name, and the isolation level when {@link #retrieveIsolation()}
+     * is set. No {@link DataSource} needs to be given.
+     *
+     * @param connection the connection to proxy
+     * @return a proxy {@code Connection}; it also implements {@link ProxyJdbcObject}
+     * @throws DataSourceProxyException if the isolation level cannot be retrieved
+     * @since 2.0.0
+     */
+    public Connection buildConnection(Connection connection) {
+        ProxyConfig proxyConfig = buildProxyConfig();
+        try {
+            ConnectionInfo connectionInfo = JdbcProxies.newConnectionInfo(connection, proxyConfig);
+            return JdbcProxies.createConnection(connection, connectionInfo, proxyConfig);
+        } catch (SQLException e) {
+            throw new DataSourceProxyException("Failed to retrieve the connection's isolation level", e);
+        }
     }
 
     private ProxyConfig buildProxyConfig() {
