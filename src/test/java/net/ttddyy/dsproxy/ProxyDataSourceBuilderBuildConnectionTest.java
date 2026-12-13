@@ -90,6 +90,18 @@ class ProxyDataSourceBuilderBuildConnectionTest {
     }
 
     @Test
+    void buildConnectionReusedBuilderGivesDistinctIds() throws Exception {
+        ProxyDataSourceBuilder builder = ProxyDataSourceBuilder.create().listener(this.listener);
+        try (Connection raw2 = this.hsql.getConnection()) {
+            runQuery(builder.buildConnection(this.raw));
+            runQuery(builder.buildConnection(raw2));
+        }
+
+        assertThat(this.contexts).hasSize(2);
+        assertThat(this.contexts.get(0).getConnectionId()).isNotEqualTo(this.contexts.get(1).getConnectionId());
+    }
+
+    @Test
     void buildConnectionWithoutDataSource() {
         Connection proxy = ProxyDataSourceBuilder.create().buildConnection(this.raw);
 

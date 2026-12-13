@@ -859,11 +859,11 @@ public class ProxyDataSourceBuilder {
 
         }
 
-        if (this.connectionIdManager != null) {
-            proxyConfigBuilder.connectionIdManager(this.connectionIdManager);
-        } else {
-            proxyConfigBuilder.connectionIdManager(new DefaultConnectionIdManager());
+        if (this.connectionIdManager == null) {
+            // created once, so repeated build()/buildConnection() calls on this builder share connection ids
+            this.connectionIdManager = new DefaultConnectionIdManager();
         }
+        proxyConfigBuilder.connectionIdManager(this.connectionIdManager);
 
         // this can be null if creation of resultset proxy is disabled
         proxyConfigBuilder.resultSetProxyLogicFactory(this.resultSetProxyLogicFactory);
