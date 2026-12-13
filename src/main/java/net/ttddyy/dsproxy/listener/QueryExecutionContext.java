@@ -19,8 +19,14 @@ import java.util.List;
  */
 public interface QueryExecutionContext {
 
+    /**
+     * Copied from the connection when the query ran.
+     */
     @Nullable String getDataSourceName();
 
+    /**
+     * Copied from the connection when the query ran.
+     */
     @Nullable String getConnectionId();
 
     int getIsolationLevel();

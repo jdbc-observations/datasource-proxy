@@ -210,6 +210,24 @@ public class MethodExecutionContext {
         this.connectionInfo = connectionInfo;
     }
 
+    /**
+     * Read from the live {@link ConnectionInfo}; {@code null} when there is no connection.
+     *
+     * @since 2.0.0
+     */
+    public @Nullable String getDataSourceName() {
+        return this.connectionInfo == null ? null : this.connectionInfo.getDataSourceName();
+    }
+
+    /**
+     * Read from the live {@link ConnectionInfo}; {@code null} when there is no connection.
+     *
+     * @since 2.0.0
+     */
+    public @Nullable String getConnectionId() {
+        return this.connectionInfo == null ? null : this.connectionInfo.getConnectionId();
+    }
+
     public @Nullable ProxyConfig getProxyConfig() {
         return proxyConfig;
     }
