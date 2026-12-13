@@ -1,8 +1,10 @@
-package net.ttddyy.dsproxy;
+package net.ttddyy.dsproxy.count;
+
+import net.ttddyy.dsproxy.QueryInfo;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.listener.QueryTypeDetector;
+import net.ttddyy.dsproxy.count.QueryTypeDetector;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;

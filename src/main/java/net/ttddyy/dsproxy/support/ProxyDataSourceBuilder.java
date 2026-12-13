@@ -3,13 +3,13 @@ package net.ttddyy.dsproxy.support;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionIdManager;
-import net.ttddyy.dsproxy.DataSourceQueryCounter;
-import net.ttddyy.dsproxy.QueryCountListener;
+import net.ttddyy.dsproxy.count.DataSourceQueryCounter;
+import net.ttddyy.dsproxy.count.QueryCountListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.listener.QueryTypeDetector;
-import net.ttddyy.dsproxy.listener.QueryUtils;
+import net.ttddyy.dsproxy.count.QueryTypeDetector;
+import net.ttddyy.dsproxy.count.QueryUtils;
 import net.ttddyy.dsproxy.listener.ResultRowContext;
 import net.ttddyy.dsproxy.listener.TracingMethodListener;
 import net.ttddyy.dsproxy.listener.logging.QueryLogFormatter;
@@ -313,7 +313,7 @@ public class ProxyDataSourceBuilder {
     }
 
     /**
-     * Enable query counting. Queries are counted into any open {@link net.ttddyy.dsproxy.QueryCounter} scope.
+     * Enable query counting. Queries are counted into any open {@link net.ttddyy.dsproxy.count.QueryCounter} scope.
      * Without this, {@code QueryCounter} scopes see 0 for this DataSource.
      *
      * @return builder

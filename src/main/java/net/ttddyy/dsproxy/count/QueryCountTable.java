@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy;
+package net.ttddyy.dsproxy.count;
 
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import org.jspecify.annotations.Nullable;

@@ -1,8 +1,8 @@
-package net.ttddyy.dsproxy.listener;
+package net.ttddyy.dsproxy.count;
 
 import org.jspecify.annotations.Nullable;
 
-import net.ttddyy.dsproxy.QueryType;
+import net.ttddyy.dsproxy.count.QueryType;
 
 /**
  * @author Tadaya Tsuyukubo

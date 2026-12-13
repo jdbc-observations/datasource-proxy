@@ -10,6 +10,7 @@ module net.ttddyy.dsproxy {
     requires transitive org.jspecify;  // nullness annotations on the API
 
     exports net.ttddyy.dsproxy;
+    exports net.ttddyy.dsproxy.count;
     exports net.ttddyy.dsproxy.listener;
     exports net.ttddyy.dsproxy.listener.lifecycle;
     exports net.ttddyy.dsproxy.listener.logging;

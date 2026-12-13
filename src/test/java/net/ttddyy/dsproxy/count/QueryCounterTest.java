@@ -1,4 +1,6 @@
-package net.ttddyy.dsproxy;
+package net.ttddyy.dsproxy.count;
+
+import net.ttddyy.dsproxy.TestUtils;
 
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;

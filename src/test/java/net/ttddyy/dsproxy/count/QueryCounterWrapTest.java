@@ -1,4 +1,6 @@
-package net.ttddyy.dsproxy;
+package net.ttddyy.dsproxy.count;
+
+import net.ttddyy.dsproxy.TestUtils;
 
 import net.ttddyy.dsproxy.support.ProxyDataSourceBuilder;
 import org.junit.jupiter.api.AfterEach;
@@ -14,7 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
-import static net.ttddyy.dsproxy.QueryCounterTest.select;
+import static net.ttddyy.dsproxy.count.QueryCounterTest.select;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 

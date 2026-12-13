@@ -1,4 +1,4 @@
-package net.ttddyy.dsproxy;
+package net.ttddyy.dsproxy.count;
 
 import java.time.Duration;
 import java.util.Collection;

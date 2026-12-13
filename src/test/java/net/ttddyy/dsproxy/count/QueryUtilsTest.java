@@ -1,6 +1,6 @@
-package net.ttddyy.dsproxy.listener;
+package net.ttddyy.dsproxy.count;
 
-import net.ttddyy.dsproxy.QueryType;
+import net.ttddyy.dsproxy.count.QueryType;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
