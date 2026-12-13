@@ -94,6 +94,16 @@ class JdbcProxiesTest {
     }
 
     @Test
+    void logicIsInvocationHandler() {
+        Object connectionLogic = new ConnectionProxyLogic(mock(Connection.class), new net.ttddyy.dsproxy.ConnectionInfo(), this.config);
+        Object resultSetLogic = ResultSetProxyLogicFactory.DEFAULT.create(mock(ResultSet.class), List.of(), false,
+                new net.ttddyy.dsproxy.ConnectionInfo(), mock(Statement.class), this.config);
+
+        assertThat(connectionLogic).isInstanceOf(InvocationHandler.class);
+        assertThat(resultSetLogic).isInstanceOf(InvocationHandler.class);
+    }
+
+    @Test
     void statementGetConnectionReturnsProxy() throws Exception {
         this.hsql = TestUtils.getDataSourceWithData();
         DataSource ds = JdbcProxies.createDataSource(this.hsql, this.config);

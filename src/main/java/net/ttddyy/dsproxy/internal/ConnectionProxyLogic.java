@@ -41,8 +41,8 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
     }
 
     /**
-     * Handles one call on the proxy {@code Connection}. The proxy forwards every call here: {@link JdbcProxies} passes
-     * {@code logic::invoke} to the {@link net.ttddyy.dsproxy.JdbcProxyFactory} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code Connection}. The proxy forwards every call here: {@link JdbcProxies} passes this logic to the
+     * {@link net.ttddyy.dsproxy.JdbcProxyFactory} as the proxy's {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxyConnection the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
@@ -50,6 +50,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
      * @return the value to return from the proxy
      * @throws Throwable what the target or a listener threw
      */
+    @Override
     public @Nullable Object invoke(Object proxyConnection, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return proceedMethodExecution(this.proxyConfig, this.connection, this.connectionInfo, proxyConnection, method, args);
     }

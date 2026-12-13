@@ -32,7 +32,7 @@ public final class JdbcProxies {
     public static DataSource createDataSource(DataSource dataSource, ProxyConfig proxyConfig) {
         DataSourceProxyLogic logic = new DataSourceProxyLogic(dataSource, proxyConfig);
         // DataSource has no close(); Closeable lets Spring's shutdown and try-with-resources close the pool
-        return proxyConfig.getJdbcProxyFactory().createProxy(dataSource, logic::invoke, DataSource.class,
+        return proxyConfig.getJdbcProxyFactory().createProxy(dataSource, logic, DataSource.class,
                 ProxyJdbcObject.class, Closeable.class);
     }
 
@@ -52,7 +52,7 @@ public final class JdbcProxies {
 
     public static Connection createConnection(Connection connection, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
         ConnectionProxyLogic logic = new ConnectionProxyLogic(connection, connectionInfo, proxyConfig);
-        return proxyConfig.getJdbcProxyFactory().createProxy(connection, logic::invoke, Connection.class,
+        return proxyConfig.getJdbcProxyFactory().createProxy(connection, logic, Connection.class,
                 ProxyJdbcObject.class);
     }
 
@@ -64,7 +64,7 @@ public final class JdbcProxies {
                 .proxyConnection(proxyConnection)
                 .proxyConfig(proxyConfig)
                 .build();
-        return proxyConfig.getJdbcProxyFactory().createProxy(statement, logic::invoke, Statement.class,
+        return proxyConfig.getJdbcProxyFactory().createProxy(statement, logic, Statement.class,
                 ProxyJdbcObject.class);
     }
 
@@ -79,7 +79,7 @@ public final class JdbcProxies {
                 .proxyConfig(proxyConfig)
                 .generateKey(generateKey)
                 .build();
-        return proxyConfig.getJdbcProxyFactory().createProxy(preparedStatement, logic::invoke,
+        return proxyConfig.getJdbcProxyFactory().createProxy(preparedStatement, logic,
                 PreparedStatement.class, ProxyJdbcObject.class);
     }
 
@@ -93,7 +93,7 @@ public final class JdbcProxies {
                 .proxyConnection(proxyConnection)
                 .proxyConfig(proxyConfig)
                 .build();
-        return proxyConfig.getJdbcProxyFactory().createProxy(callableStatement, logic::invoke,
+        return proxyConfig.getJdbcProxyFactory().createProxy(callableStatement, logic,
                 CallableStatement.class, ProxyJdbcObject.class);
     }
 
@@ -117,7 +117,7 @@ public final class JdbcProxies {
                                              ConnectionInfo connectionInfo, Statement proxyStatement,
                                              ProxyConfig proxyConfig) {
         var logic = factory.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
-        return proxyConfig.getJdbcProxyFactory().createProxy(resultSet, logic::invoke, ResultSet.class,
+        return proxyConfig.getJdbcProxyFactory().createProxy(resultSet, logic, ResultSet.class,
                 ProxyJdbcObject.class);
     }
 

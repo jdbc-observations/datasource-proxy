@@ -1,15 +1,17 @@
 package net.ttddyy.dsproxy;
 
 import org.jspecify.annotations.Nullable;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
 /**
- * Proxy logic for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyLogicFactory}.
+ * Proxy logic for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyLogicFactory}. It is the
+ * {@link InvocationHandler} of the proxy {@code ResultSet}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */
-public interface ResultSetProxyLogic {
+public interface ResultSetProxyLogic extends InvocationHandler {
 
     /**
      * Handles one call on the proxy {@code ResultSet}. The proxy forwards every call here.
@@ -20,6 +22,7 @@ public interface ResultSetProxyLogic {
      * @return the value to return from the proxy
      * @throws Throwable what the target or a listener threw
      */
+    @Override
     @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable;
 
 }

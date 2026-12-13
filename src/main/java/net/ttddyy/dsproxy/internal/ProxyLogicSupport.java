@@ -13,6 +13,7 @@ import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.ResultRowContext;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
@@ -29,7 +30,7 @@ import java.util.Set;
  * @author Tadaya Tsuyukubo
  * @since 1.10
  */
-public abstract class ProxyLogicSupport {
+public abstract class ProxyLogicSupport implements InvocationHandler {
 
     protected static final Set<String> COMMON_METHOD_NAMES = Set.of(
                     "getTarget", "getProxyConfig",

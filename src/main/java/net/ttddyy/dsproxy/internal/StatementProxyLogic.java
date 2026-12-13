@@ -141,8 +141,8 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
 
     /**
-     * Handles one call on the proxy {@code Statement}. The proxy forwards every call here: {@link JdbcProxies} passes
-     * {@code logic::invoke} to the {@link net.ttddyy.dsproxy.JdbcProxyFactory} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code Statement}. The proxy forwards every call here: {@link JdbcProxies} passes this logic to the
+     * {@link net.ttddyy.dsproxy.JdbcProxyFactory} as the proxy's {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxy the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
@@ -150,6 +150,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
      * @return the value to return from the proxy
      * @throws Throwable what the target or a listener threw
      */
+    @Override
     public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return proceedMethodExecution(this.proxyConfig, this.statement, this.connectionInfo, proxy, method, args);
     }

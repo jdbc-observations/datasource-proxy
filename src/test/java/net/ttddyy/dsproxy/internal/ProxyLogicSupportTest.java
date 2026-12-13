@@ -180,6 +180,11 @@ class ProxyLogicSupportTest {
         }
 
         @Override
+        public Object invoke(Object proxy, Method method, Object[] args) {
+            throw new UnsupportedOperationException("tests call proceedMethodExecution directly");
+        }
+
+        @Override
         protected Object performProxyLogic(Object proxy, Method method, Object[] args, MethodExecutionContext methodContext) throws Throwable {
             return this.callback.invoke(proxy, method, args);
         }
