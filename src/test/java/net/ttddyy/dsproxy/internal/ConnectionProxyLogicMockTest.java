@@ -7,8 +7,6 @@ import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
-import net.ttddyy.dsproxy.internal.PreparedStatementInvocationHandler;
-import net.ttddyy.dsproxy.internal.StatementInvocationHandler;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
@@ -90,8 +88,7 @@ class ConnectionProxyLogicMockTest {
         assertThat(statement).isNotNull();
 
         assertThat(Proxy.isProxyClass(statement.getClass())).isTrue();
-        InvocationHandler handler = Proxy.getInvocationHandler(statement);
-        assertThat(handler).isInstanceOf(StatementInvocationHandler.class);
+        assertThat(statement).isInstanceOf(ProxyJdbcObject.class);
     }
 
 
@@ -213,8 +210,7 @@ class ConnectionProxyLogicMockTest {
         assertThat(statement).isNotNull();
 
         assertThat(Proxy.isProxyClass(statement.getClass())).isTrue();
-        InvocationHandler handler = Proxy.getInvocationHandler(statement);
-        assertThat(handler).isInstanceOf(PreparedStatementInvocationHandler.class);
+        assertThat(statement).isInstanceOf(ProxyJdbcObject.class);
     }
 
 

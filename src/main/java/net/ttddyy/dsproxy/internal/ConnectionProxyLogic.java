@@ -21,7 +21,7 @@ import java.sql.Statement;
 import java.util.Objects;
 
 /**
- * Proxy logic for {@link Connection}: part of the extension point (see {@link JdbcProxyFactory}).
+ * Proxy logic for {@link Connection}, built by {@link JdbcProxies}.
  *
  * <p>Create one per proxy with {@link #ConnectionProxyLogic(Connection, ConnectionInfo, ProxyConfig)}. Statements it
  * creates are proxied through {@code proxyConfig.getJdbcProxyFactory()}.
@@ -42,8 +42,8 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
     }
 
     /**
-     * Handles one call on the proxy {@code Connection}. A {@link JdbcProxyFactory} forwards every call here, for example by
-     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code Connection}. The proxy forwards every call here: {@link JdbcProxies} passes
+     * {@code logic::invoke} to the {@link net.ttddyy.dsproxy.JdbcProxyFactory} as a {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxyConnection the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
@@ -61,7 +61,6 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         final String methodName = method.getName();
 
         QueryTransformer queryTransformer = this.proxyConfig.getQueryTransformer();
-        JdbcProxyFactory jdbcProxyFactory = this.proxyConfig.getJdbcProxyFactory();
 
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.connection, this.proxyConfig, args);
@@ -106,7 +105,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         // Spring and Hibernate usually use prepareStatement to execute queries in batches.
         if ("createStatement".equals(methodName)) {
             // For regular statements, query transformation is handled by the statement handler.
-            return jdbcProxyFactory.createStatement(castToNonNull((Statement) retVal),  // JDBC: never null
+            return JdbcProxies.createStatement(castToNonNull((Statement) retVal),  // JDBC: never null
                     this.connectionInfo, proxyConnection, this.proxyConfig);
         } else if ("prepareStatement".equals(methodName)) {
             if (args.length > 0 && args[0] instanceof String query) {
@@ -114,12 +113,12 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
                 //   prepareStatement(String,int), prepareStatement(String,int[]), prepareStatement(String,String[])
                 final boolean generateKey = GeneratedKeysUtils.isAutoGenerateEnabledParameters(args);
 
-                return jdbcProxyFactory.createPreparedStatement(castToNonNull((PreparedStatement) retVal), query,
+                return JdbcProxies.createPreparedStatement(castToNonNull((PreparedStatement) retVal), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig, generateKey);
             }
         } else if ("prepareCall".equals(methodName)) {  // For stored procedure calls.
             if (args.length > 0 && args[0] instanceof String query) {
-                return jdbcProxyFactory.createCallableStatement(castToNonNull((CallableStatement) retVal), query,
+                return JdbcProxies.createCallableStatement(castToNonNull((CallableStatement) retVal), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig);
             }
         }

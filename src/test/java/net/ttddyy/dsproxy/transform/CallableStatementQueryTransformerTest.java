@@ -1,10 +1,11 @@
 package net.ttddyy.dsproxy.transform;
 
+import net.ttddyy.dsproxy.internal.JdbcProxies;
+
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.TestUtils;
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,7 +114,7 @@ public class CallableStatementQueryTransformerTest {
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName("myDS");
 
-        return new JdkJdbcProxyFactory().createConnection(rawDatasource.getConnection(), connectionInfo, proxyConfig);
+        return JdbcProxies.createConnection(rawDatasource.getConnection(), connectionInfo, proxyConfig);
     }
 
     @Test

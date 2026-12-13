@@ -1,13 +1,12 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.internal.JdbcProxies;
+
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ParameterSetOperation;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.internal.SimpleResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
-import net.ttddyy.dsproxy.internal.ResultSetInvocationHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +52,7 @@ public class PreparedStatementQueryTest {
                 .build();
 
         final Connection conn = jdbcDataSource.getConnection();
-        connection = new JdkJdbcProxyFactory().createConnection(conn, connectionInfo, proxyConfig);
+        connection = JdbcProxies.createConnection(conn, connectionInfo, proxyConfig);
     }
 
     @AfterEach
@@ -364,17 +363,15 @@ public class PreparedStatementQueryTest {
         String sql = "select * from emp;";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql);
-
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
 
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         ResultSet result = proxyPs.executeQuery();
 
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(result)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(result).isInstanceOf(ProxyJdbcObject.class);
     }
 
     @Test
@@ -382,11 +379,9 @@ public class PreparedStatementQueryTest {
         String sql = "insert into emp_with_auto_id ( name ) values ('BAZ');";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
 
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -394,7 +389,7 @@ public class PreparedStatementQueryTest {
         ResultSet generatedKeys = proxyPs.getGeneratedKeys();
         assertThat(generatedKeys).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(generatedKeys.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(generatedKeys)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(generatedKeys).isInstanceOf(ProxyJdbcObject.class);
 
         // other ResultSet returning methods should not return proxy
         conn.close();
@@ -402,7 +397,7 @@ public class PreparedStatementQueryTest {
         sql = "select * from emp;";
         conn = this.jdbcDataSource.getConnection();
         ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         // verify executeQuery
         ResultSet result = proxyPs.executeQuery();
@@ -438,8 +433,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
 
         proxyPs.executeUpdate();
 
@@ -468,7 +462,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(false)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -499,21 +493,20 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         PreparedStatement proxyPs;
 
         // for execute() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.execute();
         assertThat(listenerReceivedGeneratedKeys.get()).isNotNull();
 
         // for executeUpdate() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.executeUpdate();
         assertThat(listenerReceivedGeneratedKeys.get()).isNotNull();
 
         // for executeLargeUpdate() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.executeLargeUpdate();
         assertThat(listenerReceivedGeneratedKeys.get()).isNotNull();
 
@@ -521,17 +514,17 @@ public class PreparedStatementQueryTest {
         // When generateKey=false is specified
 
         // for execute() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
         proxyPs.execute();
         assertThat(listenerReceivedGeneratedKeys.get()).isNull();
 
         // for executeUpdate() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
         proxyPs.executeUpdate();
         assertThat(listenerReceivedGeneratedKeys.get()).isNull();
 
         // for executeLargeUpdate() method
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
         proxyPs.executeLargeUpdate();
         assertThat(listenerReceivedGeneratedKeys.get()).isNull();
     }
@@ -556,11 +549,10 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         PreparedStatement proxyPs;
 
         // for executeQuery() method, it should NOT retrieve generated-keys
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.executeQuery();
         assertThat(listenerReceivedGeneratedKeys.get()).isNull();
 
@@ -581,7 +573,6 @@ public class PreparedStatementQueryTest {
         };
 
         // for default (expected to retrieve)
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig;
         PreparedStatement proxyPs;
         proxyConfig = ProxyConfig.Builder.create()
@@ -590,7 +581,7 @@ public class PreparedStatementQueryTest {
                 .autoCloseGeneratedKeys(false)
                 .build();
 
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.addBatch();
         proxyPs.addBatch();
         proxyPs.addBatch();
@@ -608,7 +599,7 @@ public class PreparedStatementQueryTest {
                 .retrieveGeneratedKeysForBatchPreparedOrCallable(true)  // set true
                 .build();
 
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.addBatch();
         proxyPs.addBatch();
         proxyPs.addBatch();
@@ -625,7 +616,7 @@ public class PreparedStatementQueryTest {
                 .retrieveGeneratedKeysForBatchPreparedOrCallable(false)  // set false
                 .build();
 
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
         proxyPs.addBatch();
         proxyPs.addBatch();
         proxyPs.addBatch();
@@ -642,8 +633,7 @@ public class PreparedStatementQueryTest {
 
         // when no configuration is specified for generated keys (disabling generated keys related feature)
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -663,7 +653,7 @@ public class PreparedStatementQueryTest {
         proxyConfig = ProxyConfig.Builder.create()
                 .autoRetrieveGeneratedKeys(true)
                 .build();
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -702,8 +692,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -737,8 +726,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(true)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
         proxyPs.executeUpdate();
 
@@ -778,8 +766,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
 
         proxyPs.executeUpdate();
 
@@ -800,7 +787,7 @@ public class PreparedStatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(true)
                 .build();
-        proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
 
         proxyPs.executeUpdate();
 
@@ -831,8 +818,7 @@ public class PreparedStatementQueryTest {
                 .generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory())
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        PreparedStatement proxyPs = proxyFactory.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
+        PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);
 
         proxyPs.executeUpdate();
 
@@ -842,7 +828,7 @@ public class PreparedStatementQueryTest {
 
         ResultSet generatedKeys = info.getGeneratedKeys();
         assertThat(Proxy.isProxyClass(generatedKeys.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(generatedKeys)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(generatedKeys).isInstanceOf(ProxyJdbcObject.class);
 
         generatedKeys.next();
         int generatedId = generatedKeys.getInt(1);

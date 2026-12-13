@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 
 import net.ttddyy.dsproxy.QueryInfo;
@@ -48,7 +47,7 @@ class ProxyDataSourceListenerIntegrationTest {
         for (ProxyDataSourceListener listener : listeners) {
             builder.listener(listener);
         }
-        DataSource proxyDataSource = JdbcProxyFactory.DEFAULT.createDataSource(this.actualDataSource, builder.build());
+        DataSource proxyDataSource = JdbcProxies.createDataSource(this.actualDataSource, builder.build());
         return proxyDataSource;
     }
 

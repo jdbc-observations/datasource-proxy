@@ -1,12 +1,11 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.internal.JdbcProxies;
+
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.internal.SimpleResultSetProxyLogicFactory;
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
-import net.ttddyy.dsproxy.internal.ResultSetInvocationHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,23 +43,21 @@ class StatementQueryTest {
     void resultSetProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify executeQuery
         ResultSet result = proxySt.executeQuery("select * from emp;");
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(result)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(result).isInstanceOf(ProxyJdbcObject.class);
 
         // verify getResultSet
         proxySt.execute("select * from emp;");
         result = proxySt.getResultSet();
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(result)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(result).isInstanceOf(ProxyJdbcObject.class);
 
         // verify getGeneratedKeys
         // Generated keys have a separate proxy factory, so this expects a non-proxied ResultSet.
@@ -73,16 +70,14 @@ class StatementQueryTest {
     void generatedKeysProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(new SimpleResultSetProxyLogicFactory()).build();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify getGeneratedKeys
         ResultSet generatedKeys = proxySt.getGeneratedKeys();
         assertThat(generatedKeys).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(generatedKeys.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(generatedKeys)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(generatedKeys).isInstanceOf(ProxyJdbcObject.class);
 
         // other ResultSet returning methods should not return proxy
 
@@ -130,8 +125,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -160,7 +154,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(false)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -190,8 +184,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // it should NOT generate keys for executeQuery method
         proxySt.executeQuery("insert into emp_with_auto_id ( name ) values ('BAZ');");
@@ -220,15 +213,14 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
 
         // Test without enabling generated-key retrieval.
         proxySt.execute("insert into emp_with_auto_id ( name ) values ('BAZ');");
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNull();
 
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');");
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNull();
 
@@ -238,7 +230,7 @@ class StatementQueryTest {
         proxySt.execute("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.NO_GENERATED_KEYS);
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNull();
 
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.NO_GENERATED_KEYS);
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNull();
 
@@ -246,34 +238,34 @@ class StatementQueryTest {
         // Test with generated-key retrieval enabled.
 
         // with Statement.RETURN_GENERATED_KEYS
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.execute("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
 
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
 
         // with int[]
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.execute("insert into emp_with_auto_id ( name ) values ('BAZ');", new int[]{1});
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
 
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", new int[]{1});
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
 
         // with String[]
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.execute("insert into emp_with_auto_id ( name ) values ('BAZ');", new String[]{"id"});
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
 
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", new String[]{"id"});
         assertThat(listenerReceivedContext.get().getGeneratedKeys()).isNotNull();
         listenerReceivedContext.set(null);
@@ -293,8 +285,6 @@ class StatementQueryTest {
                 listenerReceivedContext.set(execInfo);
             }
         };
-
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig;
         Statement proxySt;
 
@@ -304,7 +294,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
@@ -322,7 +312,7 @@ class StatementQueryTest {
                 .autoCloseGeneratedKeys(false)
                 .retrieveGeneratedKeysForBatchStatement(true)  // set true
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
@@ -339,7 +329,7 @@ class StatementQueryTest {
                 .autoCloseGeneratedKeys(false)
                 .retrieveGeneratedKeysForBatchStatement(false)  // set false
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
         proxySt.addBatch("insert into emp_with_auto_id ( name ) values ('BAZ');");
@@ -356,8 +346,7 @@ class StatementQueryTest {
 
         // when no configuration is specified for generated keys (disabling generated keys related feature)
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -377,7 +366,7 @@ class StatementQueryTest {
         proxyConfig = ProxyConfig.Builder.create()
                 .autoRetrieveGeneratedKeys(true)
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -415,8 +404,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -449,8 +437,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(true)
                 .build();
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -483,13 +470,12 @@ class StatementQueryTest {
         };
 
         // autoCloseGeneratedKeys=false
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(false)
                 .build();
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -510,7 +496,7 @@ class StatementQueryTest {
                 .autoRetrieveGeneratedKeys(true)
                 .autoCloseGeneratedKeys(true)
                 .build();
-        proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('QUX');", Statement.RETURN_GENERATED_KEYS);
 
@@ -534,7 +520,6 @@ class StatementQueryTest {
         };
 
         // specify autoRetrieveGeneratedKeys and proxy factory
-        JdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
@@ -542,7 +527,7 @@ class StatementQueryTest {
                 .autoCloseGeneratedKeys(false)
                 .build();
 
-        Statement proxySt = proxyFactory.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
+        Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         proxySt.executeUpdate("insert into emp_with_auto_id ( name ) values ('BAZ');", Statement.RETURN_GENERATED_KEYS);
 
@@ -552,7 +537,7 @@ class StatementQueryTest {
 
         ResultSet generatedKeys = info.getGeneratedKeys();
         assertThat(Proxy.isProxyClass(generatedKeys.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(generatedKeys)).isExactlyInstanceOf(ResultSetInvocationHandler.class);
+        assertThat(generatedKeys).isInstanceOf(ProxyJdbcObject.class);
 
         generatedKeys.next();
         int generatedId = generatedKeys.getInt(1);

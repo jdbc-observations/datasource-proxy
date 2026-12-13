@@ -17,6 +17,7 @@ import net.ttddyy.dsproxy.listener.logging.QueryLoggingListener;
 import net.ttddyy.dsproxy.listener.logging.SlowQueryLoggingListener;
 import net.ttddyy.dsproxy.DefaultConnectionIdManager;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
+import net.ttddyy.dsproxy.internal.JdbcProxies;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.internal.RepeatableReadResultSetProxyLogicFactory;
 import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
@@ -765,7 +766,7 @@ public class ProxyDataSourceBuilder {
             throw new IllegalStateException("dataSource is required");
         }
         ProxyConfig proxyConfig = buildProxyConfig();
-        return proxyConfig.getJdbcProxyFactory().createDataSource(this.dataSource, proxyConfig);
+        return JdbcProxies.createDataSource(this.dataSource, proxyConfig);
     }
 
     private ProxyConfig buildProxyConfig() {

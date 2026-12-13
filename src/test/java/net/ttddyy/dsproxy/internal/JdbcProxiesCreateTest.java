@@ -4,7 +4,6 @@ import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
@@ -19,16 +18,14 @@ import static org.mockito.Mockito.mock;
 /**
  * @author Tadaya Tsuyukubo
  */
-class JdkJdbcProxyFactoryTest {
-
-    private JdkJdbcProxyFactory factory = new JdkJdbcProxyFactory();
+class JdbcProxiesCreateTest {
 
     @Test
     void createConnection() {
         Connection conn = mock(Connection.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
 
-        Connection result = factory.createConnection(conn, getConnectionInfo(), proxyConfig);
+        Connection result = JdbcProxies.createConnection(conn, getConnectionInfo(), proxyConfig);
 
         assertThat(result).isNotNull().isNotSameAs(conn).isInstanceOf(ProxyJdbcObject.class);
     }
@@ -38,7 +35,7 @@ class JdkJdbcProxyFactoryTest {
         Statement stmt = mock(Statement.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
 
-        Statement result = factory.createStatement(stmt, getConnectionInfo(), null, proxyConfig);
+        Statement result = JdbcProxies.createStatement(stmt, getConnectionInfo(), null, proxyConfig);
 
         assertThat(result).isNotNull().isNotSameAs(stmt).isInstanceOf(ProxyJdbcObject.class);
     }
@@ -49,7 +46,7 @@ class JdkJdbcProxyFactoryTest {
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
 
-        PreparedStatement result = factory.createPreparedStatement(ps, "my-query", getConnectionInfo(), null, proxyConfig, false);
+        PreparedStatement result = JdbcProxies.createPreparedStatement(ps, "my-query", getConnectionInfo(), null, proxyConfig, false);
 
         assertThat(result).isNotNull().isNotSameAs(ps).isInstanceOf(ProxyJdbcObject.class);
     }
@@ -60,7 +57,7 @@ class JdkJdbcProxyFactoryTest {
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
 
-        CallableStatement result = factory.createCallableStatement(cs, "my-query", getConnectionInfo(), null, proxyConfig);
+        CallableStatement result = JdbcProxies.createCallableStatement(cs, "my-query", getConnectionInfo(), null, proxyConfig);
 
         assertThat(result).isNotNull().isNotSameAs(cs).isInstanceOf(ProxyJdbcObject.class);
     }
@@ -70,7 +67,7 @@ class JdkJdbcProxyFactoryTest {
         DataSource ds = mock(DataSource.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().dataSourceName("my-ds").build();
 
-        DataSource result = factory.createDataSource(ds, proxyConfig);
+        DataSource result = JdbcProxies.createDataSource(ds, proxyConfig);
 
         assertThat(result).isNotNull().isNotSameAs(ds).isInstanceOf(ProxyJdbcObject.class);
     }

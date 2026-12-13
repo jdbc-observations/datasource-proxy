@@ -142,8 +142,8 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
 
     /**
-     * Handles one call on the proxy {@code Statement}. A {@link JdbcProxyFactory} forwards every call here, for example by
-     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code Statement}. The proxy forwards every call here: {@link JdbcProxies} passes
+     * {@code logic::invoke} to the {@link net.ttddyy.dsproxy.JdbcProxyFactory} as a {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxy the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
@@ -166,7 +166,6 @@ public class StatementProxyLogic extends ProxyLogicSupport {
         QueryTransformer queryTransformer = this.proxyConfig.getQueryTransformer();
         ParameterTransformer parameterTransformer = this.proxyConfig.getParameterTransformer();
         ProxyDataSourceListener listener = this.proxyConfig.getListener();
-        JdbcProxyFactory proxyFactory = this.proxyConfig.getJdbcProxyFactory();
 
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.statement, this.proxyConfig, args);
@@ -351,9 +350,9 @@ public class StatementProxyLogic extends ProxyLogicSupport {
 
             // create proxy for returned ResultSet
             if (isCreateGeneratedKeysProxy) {
-                retVal = proxyFactory.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
+                retVal = JdbcProxies.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             } else if (isCreateResultSetProxy) {
-                retVal = proxyFactory.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
+                retVal = JdbcProxies.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             }
 
 
@@ -393,7 +392,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
                         if (retrieveGeneratedKey) {
                             ResultSet generatedKeysResultSet = this.statement.getGeneratedKeys();  // auto retrieve generated-keys
                             if (this.proxyConfig.isGeneratedKeysProxyEnabled()) {
-                                generatedKeysResultSet = proxyFactory.createGeneratedKeys(generatedKeysResultSet, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
+                                generatedKeysResultSet = JdbcProxies.createGeneratedKeys(generatedKeysResultSet, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
                             }
                             this.generatedKeys = generatedKeysResultSet;  // cache generated-keys
                         }

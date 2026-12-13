@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy;
 
+
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.ConnectionIdManager;
@@ -206,8 +207,9 @@ class ProxyDataSourceBuilderTest {
         assertThat(config(ds).getJdbcProxyFactory()).as("Default one should be used").isSameAs(JdbcProxyFactory.DEFAULT);
 
         JdbcProxyFactory proxyFactory = mock(JdbcProxyFactory.class);
-        when(proxyFactory.createDataSource(any(), any()))
-                .thenAnswer(inv -> JdbcProxyFactory.DEFAULT.createDataSource(inv.getArgument(0), inv.getArgument(1)));
+        when(proxyFactory.createProxy(any(), any(), any(), any(Class[].class)))
+                .thenAnswer(inv -> JdbcProxyFactory.DEFAULT.createProxy(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), (Class<?>[]) inv.getRawArguments()[3]));
         ds = ProxyDataSourceBuilder.create(DS).jdbcProxyFactory(proxyFactory).build();
         assertThat(config(ds).getJdbcProxyFactory()).isSameAs(proxyFactory);
     }

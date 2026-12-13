@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ResultSetProxyLogic;
 
@@ -29,7 +28,7 @@ import static java.lang.String.format;
 
 /**
  * {@link ResultSetProxyLogic} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
- * reads. Part of the extension point (see {@link JdbcProxyFactory}).
+ * reads.
  *
  * <p>Usually created by {@link RepeatableReadResultSetProxyLogicFactory}; otherwise use {@link Builder}.
  *

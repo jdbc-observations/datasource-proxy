@@ -1,7 +1,8 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.internal.JdbcProxies;
+
 import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.junit.jupiter.api.Test;
 
 import java.sql.CallableStatement;
@@ -20,7 +21,7 @@ class NativeJdbcExtractUtilsTest {
     @Test
     void getConnection() {
         Connection source = mock(Connection.class);
-        Connection proxy = new JdkJdbcProxyFactory().createConnection(source, getConnectionInfo(), ProxyConfig.Builder.create().build());
+        Connection proxy = JdbcProxies.createConnection(source, getConnectionInfo(), ProxyConfig.Builder.create().build());
 
         // check proxy
         Connection result = NativeJdbcExtractUtils.getConnection(proxy);
@@ -34,10 +35,9 @@ class NativeJdbcExtractUtilsTest {
     @Test
     void getConnectionUnwrapsNestedProxies() {
         Connection source = mock(Connection.class);
-        JdkJdbcProxyFactory factory = new JdkJdbcProxyFactory();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        Connection inner = factory.createConnection(source, getConnectionInfo(), proxyConfig);
-        Connection outer = factory.createConnection(inner, getConnectionInfo(), proxyConfig);
+        Connection inner = JdbcProxies.createConnection(source, getConnectionInfo(), proxyConfig);
+        Connection outer = JdbcProxies.createConnection(inner, getConnectionInfo(), proxyConfig);
 
         assertThat(NativeJdbcExtractUtils.getConnection(outer)).isSameAs(source);
     }
@@ -45,7 +45,7 @@ class NativeJdbcExtractUtilsTest {
     @Test
     void getStatement() {
         Statement source = mock(Statement.class);
-        Statement proxy = new JdkJdbcProxyFactory().createStatement(source, getConnectionInfo(), null, ProxyConfig.Builder.create().build());
+        Statement proxy = JdbcProxies.createStatement(source, getConnectionInfo(), null, ProxyConfig.Builder.create().build());
 
         // check proxy
         Statement result = NativeJdbcExtractUtils.getStatement(proxy);
@@ -59,7 +59,7 @@ class NativeJdbcExtractUtilsTest {
     @Test
     void getPreparedStatement() {
         PreparedStatement source = mock(PreparedStatement.class);
-        PreparedStatement proxy = new JdkJdbcProxyFactory().createPreparedStatement(source, null, getConnectionInfo(), null, ProxyConfig.Builder.create().build(), false);
+        PreparedStatement proxy = JdbcProxies.createPreparedStatement(source, null, getConnectionInfo(), null, ProxyConfig.Builder.create().build(), false);
 
         // check proxy
         PreparedStatement result = NativeJdbcExtractUtils.getPreparedStatement(proxy);
@@ -73,7 +73,7 @@ class NativeJdbcExtractUtilsTest {
     @Test
     void getCallableStatement() {
         CallableStatement source = mock(CallableStatement.class);
-        CallableStatement proxy = new JdkJdbcProxyFactory().createCallableStatement(source, null, getConnectionInfo(), null, ProxyConfig.Builder.create().build());
+        CallableStatement proxy = JdbcProxies.createCallableStatement(source, null, getConnectionInfo(), null, ProxyConfig.Builder.create().build());
 
         // check proxy
         CallableStatement result = NativeJdbcExtractUtils.getCallableStatement(proxy);

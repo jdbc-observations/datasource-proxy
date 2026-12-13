@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 
@@ -25,8 +24,7 @@ import java.util.Set;
 
 /**
  * Parent class of the built-in proxy logic classes: runs {@code beforeMethod} / {@code afterMethod} around each call
- * and answers the {@link ProxyJdbcObject} and {@link java.sql.Wrapper} methods. Integrations use the concrete logic
- * classes through {@link JdbcProxyFactory}; subclassing this class is not needed for that.
+ * and answers the {@link ProxyJdbcObject} and {@link java.sql.Wrapper} methods.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.10

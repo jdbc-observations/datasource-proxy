@@ -3,7 +3,6 @@ package net.ttddyy.dsproxy.internal;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
 
-import net.ttddyy.dsproxy.internal.JdkJdbcProxyFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -26,7 +25,6 @@ import static org.mockito.Mockito.mock;
  */
 public class ProxyObjectEqualityTest {
 
-    private static JdkJdbcProxyFactory proxyFactory = new JdkJdbcProxyFactory();
 
 
     public static List<Object[]> inputs() {
@@ -46,9 +44,9 @@ public class ProxyObjectEqualityTest {
         assertThat(ds1).isNotEqualTo(ds2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        DataSource proxy1 = proxyFactory.createDataSource(ds1, proxyConfig);
-        DataSource proxy2 = proxyFactory.createDataSource(ds1, proxyConfig);
-        DataSource proxy3 = proxyFactory.createDataSource(ds2, proxyConfig);
+        DataSource proxy1 = JdbcProxies.createDataSource(ds1, proxyConfig);
+        DataSource proxy2 = JdbcProxies.createDataSource(ds1, proxyConfig);
+        DataSource proxy3 = JdbcProxies.createDataSource(ds2, proxyConfig);
 
         return new Object[]{"DataSource", proxy1, proxy2, proxy3, ds1, ds2};
     }
@@ -59,9 +57,9 @@ public class ProxyObjectEqualityTest {
         assertThat(conn1).isNotEqualTo(conn2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        Connection proxy1 = proxyFactory.createConnection(conn1, null, proxyConfig);
-        Connection proxy2 = proxyFactory.createConnection(conn1, null, proxyConfig);
-        Connection proxy3 = proxyFactory.createConnection(conn2, null, proxyConfig);
+        Connection proxy1 = JdbcProxies.createConnection(conn1, null, proxyConfig);
+        Connection proxy2 = JdbcProxies.createConnection(conn1, null, proxyConfig);
+        Connection proxy3 = JdbcProxies.createConnection(conn2, null, proxyConfig);
 
         return new Object[]{"Connection", proxy1, proxy2, proxy3, conn1, conn2};
     }
@@ -72,9 +70,9 @@ public class ProxyObjectEqualityTest {
         assertThat(stmt1).isNotEqualTo(stmt2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        Statement proxy1 = proxyFactory.createStatement(stmt1, null, null, proxyConfig);
-        Statement proxy2 = proxyFactory.createStatement(stmt1, null, null, proxyConfig);
-        Statement proxy3 = proxyFactory.createStatement(stmt2, null, null, proxyConfig);
+        Statement proxy1 = JdbcProxies.createStatement(stmt1, null, null, proxyConfig);
+        Statement proxy2 = JdbcProxies.createStatement(stmt1, null, null, proxyConfig);
+        Statement proxy3 = JdbcProxies.createStatement(stmt2, null, null, proxyConfig);
 
         return new Object[]{"Statement", proxy1, proxy2, proxy3, stmt1, stmt2};
     }
@@ -85,9 +83,9 @@ public class ProxyObjectEqualityTest {
         assertThat(stmt1).isNotEqualTo(stmt2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        PreparedStatement proxy1 = proxyFactory.createPreparedStatement(stmt1, "query", null, null, proxyConfig, true);
-        PreparedStatement proxy2 = proxyFactory.createPreparedStatement(stmt1, "query", null, null, proxyConfig, true);
-        PreparedStatement proxy3 = proxyFactory.createPreparedStatement(stmt2, "query", null, null, proxyConfig, true);
+        PreparedStatement proxy1 = JdbcProxies.createPreparedStatement(stmt1, "query", null, null, proxyConfig, true);
+        PreparedStatement proxy2 = JdbcProxies.createPreparedStatement(stmt1, "query", null, null, proxyConfig, true);
+        PreparedStatement proxy3 = JdbcProxies.createPreparedStatement(stmt2, "query", null, null, proxyConfig, true);
 
         return new Object[]{"Prepared", proxy1, proxy2, proxy3, stmt1, stmt2};
     }
@@ -98,9 +96,9 @@ public class ProxyObjectEqualityTest {
         assertThat(stmt1).isNotEqualTo(stmt2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        CallableStatement proxy1 = proxyFactory.createCallableStatement(stmt1, "query", null, null, proxyConfig);
-        CallableStatement proxy2 = proxyFactory.createCallableStatement(stmt1, "query", null, null, proxyConfig);
-        CallableStatement proxy3 = proxyFactory.createCallableStatement(stmt2, "query", null, null, proxyConfig);
+        CallableStatement proxy1 = JdbcProxies.createCallableStatement(stmt1, "query", null, null, proxyConfig);
+        CallableStatement proxy2 = JdbcProxies.createCallableStatement(stmt1, "query", null, null, proxyConfig);
+        CallableStatement proxy3 = JdbcProxies.createCallableStatement(stmt2, "query", null, null, proxyConfig);
 
         return new Object[]{"Callable", proxy1, proxy2, proxy3, stmt1, stmt2};
     }
@@ -111,9 +109,9 @@ public class ProxyObjectEqualityTest {
         assertThat(rs1).isNotEqualTo(rs2);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
-        ResultSet proxy1 = proxyFactory.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
-        ResultSet proxy2 = proxyFactory.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
-        ResultSet proxy3 = proxyFactory.createResultSet(rs2, List.of(), null, mock(Statement.class), proxyConfig);
+        ResultSet proxy1 = JdbcProxies.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
+        ResultSet proxy2 = JdbcProxies.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
+        ResultSet proxy3 = JdbcProxies.createResultSet(rs2, List.of(), null, mock(Statement.class), proxyConfig);
 
         return new Object[]{"ResultSet", proxy1, proxy2, proxy3, rs1, rs2};
     }

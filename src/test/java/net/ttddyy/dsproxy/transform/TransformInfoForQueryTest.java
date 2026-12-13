@@ -2,14 +2,15 @@ package net.ttddyy.dsproxy.transform;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.internal.ConnectionInvocationHandler;
-import net.ttddyy.dsproxy.internal.StatementInvocationHandler;
+import net.ttddyy.dsproxy.internal.JdbcProxies;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -57,7 +58,7 @@ class TransformInfoForQueryTest {
         QueryTransformer queryTransformer = getMockQueryTransformer(1);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().queryTransformer(queryTransformer).build();
 
-        StatementInvocationHandler handler = new StatementInvocationHandler(stmt, getConnectionInfo(), null, proxyConfig);
+        InvocationHandler handler = Proxy.getInvocationHandler(JdbcProxies.createStatement(stmt, getConnectionInfo(), null, proxyConfig));
 
         Method method = Statement.class.getMethod("execute", String.class);
         Object[] args = new Object[]{"my-query"};
@@ -82,7 +83,7 @@ class TransformInfoForQueryTest {
         QueryTransformer queryTransformer = getMockQueryTransformer(2);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().queryTransformer(queryTransformer).build();
 
-        StatementInvocationHandler handler = new StatementInvocationHandler(stmt, getConnectionInfo(), null, proxyConfig);
+        InvocationHandler handler = Proxy.getInvocationHandler(JdbcProxies.createStatement(stmt, getConnectionInfo(), null, proxyConfig));
 
         Method method = Statement.class.getMethod("addBatch", String.class);
 
@@ -117,7 +118,7 @@ class TransformInfoForQueryTest {
         QueryTransformer queryTransformer = getMockQueryTransformer(1);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().queryTransformer(queryTransformer).build();
 
-        ConnectionInvocationHandler handler = new ConnectionInvocationHandler(conn, getConnectionInfo(), proxyConfig);
+        InvocationHandler handler = Proxy.getInvocationHandler(JdbcProxies.createConnection(conn, getConnectionInfo(), proxyConfig));
 
         Method method = Connection.class.getMethod("prepareStatement", String.class);
 
@@ -140,7 +141,7 @@ class TransformInfoForQueryTest {
         QueryTransformer queryTransformer = getMockQueryTransformer(1);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().queryTransformer(queryTransformer).build();
 
-        ConnectionInvocationHandler handler = new ConnectionInvocationHandler(conn, getConnectionInfo(), proxyConfig);
+        InvocationHandler handler = Proxy.getInvocationHandler(JdbcProxies.createConnection(conn, getConnectionInfo(), proxyConfig));
 
         Method method = Connection.class.getMethod("prepareCall", String.class);
 

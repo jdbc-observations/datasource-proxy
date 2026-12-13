@@ -7,7 +7,6 @@ import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import org.jspecify.annotations.Nullable;
 
 
-import net.ttddyy.dsproxy.ConnectionIdManager;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
@@ -18,7 +17,7 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 
 /**
- * Proxy logic for {@link DataSource}: part of the extension point (see {@link JdbcProxyFactory}).
+ * Proxy logic for {@link DataSource}, built by {@link JdbcProxies}.
  *
  * <p>Create one per proxy with {@link #DataSourceProxyLogic(DataSource, ProxyConfig)}. {@code getConnection} returns a
  * connection proxy made by {@code proxyConfig.getJdbcProxyFactory()}; {@code close()} closes the target (or what it
@@ -45,8 +44,8 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
     }
 
     /**
-     * Handles one call on the proxy {@code DataSource}. A {@link JdbcProxyFactory} forwards every call here, for example by
-     * passing {@code logic::invoke} as a {@link java.lang.reflect.InvocationHandler}.
+     * Handles one call on the proxy {@code DataSource}. The proxy forwards every call here: {@link JdbcProxies} passes
+     * {@code logic::invoke} to the {@link net.ttddyy.dsproxy.JdbcProxyFactory} as a {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxy the proxy object the call was made on (not the target)
      * @param method the invoked {@code java.sql} / {@code javax.sql} interface method
@@ -65,9 +64,6 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
 
     @Override
     protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
-        JdbcProxyFactory jdbcProxyFactory = this.proxyConfig.getJdbcProxyFactory();
-        ConnectionIdManager connectionIdManager = this.proxyConfig.getConnectionIdManager();
-
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.dataSource, this.proxyConfig, args);
@@ -77,18 +73,12 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
 
         if ("getConnection".equals(methodName)) {
             Connection conn = castToNonNull((Connection) retVal);  // JDBC: never null
-            String connId = connectionIdManager.getId(conn);
-            ConnectionInfo connectionInfo = new ConnectionInfo();
-            connectionInfo.setConnectionId(connId);
-            connectionInfo.setDataSourceName(this.proxyConfig.getDataSourceName());
-            if (this.proxyConfig.isRetrieveIsolationLevel()) {
-                connectionInfo.setIsolationLevel(conn.getTransactionIsolation());
-            }
+            ConnectionInfo connectionInfo = JdbcProxies.newConnectionInfo(conn, this.proxyConfig);
 
             // Make ConnectionInfo available in the afterMethod() callback.
             methodContext.setConnectionInfo(connectionInfo);
 
-            return jdbcProxyFactory.createConnection(conn, connectionInfo, this.proxyConfig);
+            return JdbcProxies.createConnection(conn, connectionInfo, this.proxyConfig);
         }
 
         return retVal;

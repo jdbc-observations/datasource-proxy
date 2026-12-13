@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ResultSetProxyLogic;
 import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
@@ -18,7 +17,7 @@ import java.util.List;
 
 /**
  * Default {@link ResultSetProxyLogic}: delegates every call to the actual {@link ResultSet} and fires
- * {@code eachResultRow} for each row read. Part of the extension point (see {@link JdbcProxyFactory}).
+ * {@code eachResultRow} for each row read.
  *
  * <p>Usually created by {@link ResultSetProxyLogicFactory#DEFAULT}; the constructor takes the same arguments as
  * {@link ResultSetProxyLogicFactory#create}.

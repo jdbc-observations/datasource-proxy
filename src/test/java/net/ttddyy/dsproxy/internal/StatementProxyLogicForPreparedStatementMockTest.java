@@ -11,7 +11,6 @@ import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.StatementType;
 import net.ttddyy.dsproxy.listener.CallCheckMethodListener;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
-import net.ttddyy.dsproxy.internal.ResultSetInvocationHandler;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -569,7 +568,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         result = logic.invoke(null, executeQueryMethod, new Object[]{});
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(result).getClass()).isEqualTo(ResultSetInvocationHandler.class);
+        assertThat(result).isInstanceOf(ProxyJdbcObject.class);
         assertThat(listenerReceivedResult.get()).as("listener should receive proxied resultset").isSameAs(result);
 
         listenerReceivedResult.set(null);
@@ -617,7 +616,7 @@ class StatementProxyLogicForPreparedStatementMockTest {
         result = logic.invoke(null, getGeneratedKeysMethod, new Object[]{});
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
-        assertThat(Proxy.getInvocationHandler(result).getClass()).isEqualTo(ResultSetInvocationHandler.class);
+        assertThat(result).isInstanceOf(ProxyJdbcObject.class);
         assertThat(listenerReceivedResult).as("listener should not be called").hasValue(null);
 
         listenerReceivedResult.set(null);
