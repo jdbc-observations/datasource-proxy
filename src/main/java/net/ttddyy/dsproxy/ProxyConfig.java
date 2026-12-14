@@ -22,7 +22,7 @@ import java.util.List;
 public class ProxyConfig {
 
     private static class GeneratedKeysConfig {
-        private @Nullable ResultSetProxyLogicFactory proxyLogicFactory; // can be null if generated keys proxy is disabled
+        private @Nullable ResultSetProxyHandlerFactory proxyHandlerFactory; // can be null if generated keys proxy is disabled
         private boolean autoRetrieve;
         private boolean retrieveForBatchStatement = false;  // default false
         private boolean retrieveForBatchPreparedOrCallable = true;  // default true
@@ -35,7 +35,7 @@ public class ProxyConfig {
         private QueryTransformer queryTransformer = QueryTransformer.DEFAULT;
         private ParameterTransformer parameterTransformer = ParameterTransformer.DEFAULT;
         private JdbcProxyFactory jdbcProxyFactory = JdbcProxyFactory.DEFAULT;
-        private @Nullable ResultSetProxyLogicFactory resultSetProxyLogicFactory;  // can be null if resultset proxy is disabled
+        private @Nullable ResultSetProxyHandlerFactory resultSetProxyHandlerFactory;  // can be null if resultset proxy is disabled
         private ConnectionIdManager connectionIdManager = new DefaultConnectionIdManager();  // create instance every time
         private GeneratedKeysConfig generatedKeysConfig = new GeneratedKeysConfig();
         private boolean retrieveIsolationLevel;
@@ -52,9 +52,9 @@ public class ProxyConfig {
                     .queryTransformer(proxyConfig.queryTransformer)
                     .parameterTransformer(proxyConfig.parameterTransformer)
                     .jdbcProxyFactory(proxyConfig.jdbcProxyFactory)
-                    .resultSetProxyLogicFactory(proxyConfig.resultSetProxyLogicFactory)
+                    .resultSetProxyHandlerFactory(proxyConfig.resultSetProxyHandlerFactory)
                     .connectionIdManager(proxyConfig.connectionIdManager)
-                    .generatedKeysProxyLogicFactory(proxyConfig.generatedKeysConfig.proxyLogicFactory)
+                    .generatedKeysProxyHandlerFactory(proxyConfig.generatedKeysConfig.proxyHandlerFactory)
                     .autoRetrieveGeneratedKeys(proxyConfig.generatedKeysConfig.autoRetrieve)
                     .retrieveGeneratedKeysForBatchStatement(proxyConfig.generatedKeysConfig.retrieveForBatchStatement)
                     .retrieveGeneratedKeysForBatchPreparedOrCallable(proxyConfig.generatedKeysConfig.retrieveForBatchPreparedOrCallable)
@@ -70,12 +70,12 @@ public class ProxyConfig {
             proxyConfig.queryTransformer = this.queryTransformer;
             proxyConfig.parameterTransformer = this.parameterTransformer;
             proxyConfig.jdbcProxyFactory = this.jdbcProxyFactory;
-            proxyConfig.resultSetProxyLogicFactory = this.resultSetProxyLogicFactory;
+            proxyConfig.resultSetProxyHandlerFactory = this.resultSetProxyHandlerFactory;
             proxyConfig.connectionIdManager = this.connectionIdManager;
             proxyConfig.retrieveIsolationLevel = this.retrieveIsolationLevel;
 
             // generated keys
-            proxyConfig.generatedKeysConfig.proxyLogicFactory = this.generatedKeysConfig.proxyLogicFactory;
+            proxyConfig.generatedKeysConfig.proxyHandlerFactory = this.generatedKeysConfig.proxyHandlerFactory;
             proxyConfig.generatedKeysConfig.autoRetrieve = this.generatedKeysConfig.autoRetrieve;
             proxyConfig.generatedKeysConfig.autoClose = this.generatedKeysConfig.autoClose;
             proxyConfig.generatedKeysConfig.retrieveForBatchStatement = this.generatedKeysConfig.retrieveForBatchStatement;
@@ -117,8 +117,8 @@ public class ProxyConfig {
             return this;
         }
 
-        public Builder resultSetProxyLogicFactory(@Nullable ResultSetProxyLogicFactory resultSetProxyLogicFactory) {
-            this.resultSetProxyLogicFactory = resultSetProxyLogicFactory;
+        public Builder resultSetProxyHandlerFactory(@Nullable ResultSetProxyHandlerFactory resultSetProxyHandlerFactory) {
+            this.resultSetProxyHandlerFactory = resultSetProxyHandlerFactory;
             return this;
         }
 
@@ -142,8 +142,8 @@ public class ProxyConfig {
             return this;
         }
 
-        public Builder generatedKeysProxyLogicFactory(@Nullable ResultSetProxyLogicFactory generatedKeysProxyLogicFactory) {
-            this.generatedKeysConfig.proxyLogicFactory = generatedKeysProxyLogicFactory;
+        public Builder generatedKeysProxyHandlerFactory(@Nullable ResultSetProxyHandlerFactory generatedKeysProxyHandlerFactory) {
+            this.generatedKeysConfig.proxyHandlerFactory = generatedKeysProxyHandlerFactory;
             return this;
         }
 
@@ -171,7 +171,7 @@ public class ProxyConfig {
     private QueryTransformer queryTransformer;
     private ParameterTransformer parameterTransformer;
     private JdbcProxyFactory jdbcProxyFactory;
-    private @Nullable ResultSetProxyLogicFactory resultSetProxyLogicFactory;
+    private @Nullable ResultSetProxyHandlerFactory resultSetProxyHandlerFactory;
     private ConnectionIdManager connectionIdManager;
     private GeneratedKeysConfig generatedKeysConfig = new GeneratedKeysConfig();
     private boolean retrieveIsolationLevel;
@@ -204,28 +204,28 @@ public class ProxyConfig {
         return jdbcProxyFactory;
     }
 
-    public @Nullable ResultSetProxyLogicFactory getResultSetProxyLogicFactory() {
-        return resultSetProxyLogicFactory;
+    public @Nullable ResultSetProxyHandlerFactory getResultSetProxyHandlerFactory() {
+        return resultSetProxyHandlerFactory;
     }
 
     /**
-     * @return {@code true} when {@link ResultSetProxyLogicFactory} for {@link ResultSet} is specified
+     * @return {@code true} when {@link ResultSetProxyHandlerFactory} for {@link ResultSet} is specified
      * @since 1.4.5
      */
     public boolean isResultSetProxyEnabled() {
-        return this.resultSetProxyLogicFactory != null;
+        return this.resultSetProxyHandlerFactory != null;
     }
 
 
     /**
      * @since 1.4.5
      */
-    public @Nullable ResultSetProxyLogicFactory getGeneratedKeysProxyLogicFactory() {
-        return this.generatedKeysConfig.proxyLogicFactory;
+    public @Nullable ResultSetProxyHandlerFactory getGeneratedKeysProxyHandlerFactory() {
+        return this.generatedKeysConfig.proxyHandlerFactory;
     }
 
     /**
-     * When this returns {@code true}, the proxy logic always calls {@link Statement#getGeneratedKeys()} and stores the result in
+     * When this returns {@code true}, the proxy handler always calls {@link Statement#getGeneratedKeys()} and stores the result in
      * {@link net.ttddyy.dsproxy.listener.QueryExecutionContext}.
      * Also, if {@link Statement#getGeneratedKeys()} is called while the cached generated-keys {@link ResultSet} is
      * still open, the cached result set is returned. If it is closed, calling {@link Statement#getGeneratedKeys()}
@@ -242,14 +242,14 @@ public class ProxyConfig {
     }
 
     /**
-     * Returns {@code true} when a proxy logic factory for generated keys is specified.
+     * Returns {@code true} when a proxy handler factory for generated keys is specified.
      *
-     * @return {@code true} when {@link ResultSetProxyLogicFactory} for generated keys is specified
-     * @see ProxyConfig.Builder#generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory)
+     * @return {@code true} when {@link ResultSetProxyHandlerFactory} for generated keys is specified
+     * @see ProxyConfig.Builder#generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory)
      * @since 1.4.5
      */
     public boolean isGeneratedKeysProxyEnabled() {
-        return this.generatedKeysConfig.proxyLogicFactory != null;
+        return this.generatedKeysConfig.proxyHandlerFactory != null;
     }
 
     /**

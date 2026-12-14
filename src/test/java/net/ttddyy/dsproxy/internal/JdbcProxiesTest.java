@@ -3,7 +3,7 @@ package net.ttddyy.dsproxy.internal;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 import net.ttddyy.dsproxy.TestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.withSettings;
 
 /**
- * A custom {@link JdbcProxyFactory} only creates proxy objects; {@link JdbcProxies} builds the logic and
+ * A custom {@link JdbcProxyFactory} only creates proxy objects; {@link JdbcProxies} builds the handler and
  * passes the interfaces every proxy must implement.
  */
 class JdbcProxiesTest {
@@ -48,8 +48,8 @@ class JdbcProxiesTest {
 
     private final ProxyConfig config = ProxyConfig.Builder.create()
             .jdbcProxyFactory(this.recording)
-            .resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
-            .generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
+            .resultSetProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
+            .generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
             .build();
 
     private DataSource hsql;
@@ -95,12 +95,12 @@ class JdbcProxiesTest {
 
     @Test
     void logicIsInvocationHandler() {
-        Object connectionLogic = new ConnectionProxyLogic(mock(Connection.class), new net.ttddyy.dsproxy.ConnectionInfo(), this.config);
-        Object resultSetLogic = ResultSetProxyLogicFactory.DEFAULT.create(mock(ResultSet.class), List.of(), false,
+        Object connectionHandler = new ConnectionProxyHandler(mock(Connection.class), new net.ttddyy.dsproxy.ConnectionInfo(), this.config);
+        Object resultSetHandler = ResultSetProxyHandlerFactory.DEFAULT.create(mock(ResultSet.class), List.of(), false,
                 new net.ttddyy.dsproxy.ConnectionInfo(), mock(Statement.class), this.config);
 
-        assertThat(connectionLogic).isInstanceOf(InvocationHandler.class);
-        assertThat(resultSetLogic).isInstanceOf(InvocationHandler.class);
+        assertThat(connectionHandler).isInstanceOf(InvocationHandler.class);
+        assertThat(resultSetHandler).isInstanceOf(InvocationHandler.class);
     }
 
     @Test

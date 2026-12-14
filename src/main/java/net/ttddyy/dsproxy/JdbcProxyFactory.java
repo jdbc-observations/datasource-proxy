@@ -8,17 +8,17 @@ import java.lang.reflect.InvocationHandler;
  * Creates the proxy objects for JDBC objects: the extension point for plugging in another proxy mechanism (Spring
  * {@code ProxyFactory}, ByteBuddy, ...). {@link #DEFAULT} uses {@link java.lang.reflect.Proxy}.
  *
- * <p>datasource-proxy builds the logic for each JDBC object and asks the factory only for a proxy that forwards every
- * call to that logic, given as a standard {@link InvocationHandler}. One factory proxies the whole tree from
+ * <p>datasource-proxy builds the handler for each JDBC object and asks the factory only for a proxy that forwards every
+ * call to that handler, given as a standard {@link InvocationHandler}. One factory proxies the whole tree from
  * {@code DataSource} down to {@code ResultSet}. The contract:
  * <ol>
  *   <li>The proxy implements {@code jdbcType} and every interface in {@code extraInterfaces}. datasource-proxy always
  *       passes {@link ProxyJdbcObject}, and {@link java.io.Closeable} for the {@code DataSource} proxy.</li>
  *   <li>Every call on the proxy goes to {@code handler.invoke(proxy, method, args)}, where {@code proxy} is the proxy
- *       object itself, not the target: the logic hands it to child objects, for example as the connection
+ *       object itself, not the target: the handler hands it to child objects, for example as the connection
  *       {@code Statement.getConnection()} returns.</li>
  *   <li>{@code method} can be invoked on the target, normally the {@code java.sql} / {@code javax.sql} interface
- *       method; the logic calls {@code method.invoke(target, args)}. {@code args} may be {@code null} or an empty
+ *       method; the handler calls {@code method.invoke(target, args)}. {@code args} may be {@code null} or an empty
  *       array for a no-arg method.</li>
  * </ol>
  *

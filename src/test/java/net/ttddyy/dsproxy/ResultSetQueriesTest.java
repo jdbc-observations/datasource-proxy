@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Queries and the generated-keys flag reach {@link ResultSetProxyLogicFactory}.
+ * Queries and the generated-keys flag reach {@link ResultSetProxyHandlerFactory}.
  */
 class ResultSetQueriesTest {
 
@@ -28,11 +28,11 @@ class ResultSetQueriesTest {
         }
     }
 
-    static class RecordingFactory implements ResultSetProxyLogicFactory {
+    static class RecordingFactory implements ResultSetProxyHandlerFactory {
         final List<Call> calls = new ArrayList<>();
 
         @Override
-        public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
+        public ResultSetProxyHandler create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
                                           ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
             this.calls.add(new Call(queries, generatedKeys));
             return DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);

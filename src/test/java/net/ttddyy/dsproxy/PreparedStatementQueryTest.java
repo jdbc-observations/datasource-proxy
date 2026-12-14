@@ -360,7 +360,7 @@ public class PreparedStatementQueryTest {
         String sql = "select * from emp;";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql);
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT).build();
 
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
@@ -376,7 +376,7 @@ public class PreparedStatementQueryTest {
         String sql = "insert into emp_with_auto_id ( name ) values ('BAZ');";
         Connection conn = this.jdbcDataSource.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT).build();
 
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, false);
 
@@ -812,7 +812,7 @@ public class PreparedStatementQueryTest {
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
-                .generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
+                .generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
                 .autoCloseGeneratedKeys(false)
                 .build();
         PreparedStatement proxyPs = JdbcProxies.createPreparedStatement(ps, sql, new ConnectionInfo(), conn, proxyConfig, true);

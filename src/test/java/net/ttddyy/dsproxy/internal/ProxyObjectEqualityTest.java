@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -108,7 +108,7 @@ public class ProxyObjectEqualityTest {
         ResultSet rs2 = mock(ResultSet.class);
         assertThat(rs1).isNotEqualTo(rs2);
 
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT).build();
         ResultSet proxy1 = JdbcProxies.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
         ResultSet proxy2 = JdbcProxies.createResultSet(rs1, List.of(), null, mock(Statement.class), proxyConfig);
         ResultSet proxy3 = JdbcProxies.createResultSet(rs2, List.of(), null, mock(Statement.class), proxyConfig);

@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 /**
  * @author Tadaya Tsuyukubo
  */
-class StatementProxyLogicMockTest {
+class StatementProxyHandlerMockTest {
 
     private static final String DS_NAME = "myDS";
 
@@ -57,10 +57,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query)).thenReturn(100);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeUpdate", String.class);
-        Object result = logic.invoke(null, method, new Object[]{query});
+        Object result = handler.invoke(null, method, new Object[]{query});
 
         assertThat(result).isEqualTo(100);
         verify(stat).executeUpdate(query);
@@ -75,11 +75,11 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeUpdate", String.class);
-            logic.invoke(null, method, new Object[]{query});
+            handler.invoke(null, method, new Object[]{query});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).executeUpdate(query);
@@ -94,10 +94,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, Statement.RETURN_GENERATED_KEYS)).thenReturn(100);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeUpdate", String.class, int.class);
-        Object result = logic.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
+        Object result = handler.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
 
         assertThat(result).isEqualTo(100);
         verify(stat).executeUpdate(query, Statement.RETURN_GENERATED_KEYS);
@@ -112,11 +112,11 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, Statement.RETURN_GENERATED_KEYS)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeUpdate", String.class, int.class);
-            logic.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
+            handler.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).executeUpdate(query, Statement.RETURN_GENERATED_KEYS);
@@ -132,10 +132,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, columnIndexes)).thenReturn(100);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeUpdate", String.class, int[].class);
-        Object result = logic.invoke(null, method, new Object[]{query, columnIndexes});
+        Object result = handler.invoke(null, method, new Object[]{query, columnIndexes});
 
         assertThat(result).isEqualTo(100);
         verify(stat).executeUpdate(query, columnIndexes);
@@ -151,11 +151,11 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, columnIndexes)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeUpdate", String.class, int[].class);
-            logic.invoke(null, method, new Object[]{query, columnIndexes});
+            handler.invoke(null, method, new Object[]{query, columnIndexes});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).executeUpdate(query, columnIndexes);
@@ -171,10 +171,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, columnNames)).thenReturn(100);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeUpdate", String.class, String[].class);
-        Object result = logic.invoke(null, method, new Object[]{query, columnNames});
+        Object result = handler.invoke(null, method, new Object[]{query, columnNames});
 
         assertThat(result).isEqualTo(100);
         verify(stat).executeUpdate(query, columnNames);
@@ -190,11 +190,11 @@ class StatementProxyLogicMockTest {
         when(stat.executeUpdate(query, columnNames)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeUpdate", String.class, String[].class);
-            logic.invoke(null, method, new Object[]{query, columnNames});
+            handler.invoke(null, method, new Object[]{query, columnNames});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).executeUpdate(query, columnNames);
@@ -209,10 +209,10 @@ class StatementProxyLogicMockTest {
         Statement stat = mock(Statement.class);
         when(stat.execute(query)).thenReturn(true);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("execute", String.class);
-        Object result = logic.invoke(null, method, new Object[]{query});
+        Object result = handler.invoke(null, method, new Object[]{query});
 
         assertThat(result).isEqualTo(true);
         verify(stat).execute(query);
@@ -226,11 +226,11 @@ class StatementProxyLogicMockTest {
         Statement stat = mock(Statement.class);
         when(stat.execute(query)).thenThrow(new SQLException());
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("execute", String.class);
-            logic.invoke(null, method, new Object[]{query});
+            handler.invoke(null, method, new Object[]{query});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).execute(query);
@@ -245,10 +245,10 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, Statement.RETURN_GENERATED_KEYS)).thenReturn(true);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("execute", String.class, int.class);
-        Object result = logic.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
+        Object result = handler.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
 
         assertThat(result).isEqualTo(true);
         verify(stat).execute(query, Statement.RETURN_GENERATED_KEYS);
@@ -263,11 +263,11 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, Statement.RETURN_GENERATED_KEYS)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("execute", String.class, int.class);
-            logic.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
+            handler.invoke(null, method, new Object[]{query, Statement.RETURN_GENERATED_KEYS});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).execute(query, Statement.RETURN_GENERATED_KEYS);
@@ -283,10 +283,10 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, columnIndexes)).thenReturn(true);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("execute", String.class, int[].class);
-        Object result = logic.invoke(null, method, new Object[]{query, columnIndexes});
+        Object result = handler.invoke(null, method, new Object[]{query, columnIndexes});
 
         assertThat(result).isEqualTo(true);
         verify(stat).execute(query, columnIndexes);
@@ -302,11 +302,11 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, columnIndexes)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("execute", String.class, int[].class);
-            logic.invoke(null, method, new Object[]{query, columnIndexes});
+            handler.invoke(null, method, new Object[]{query, columnIndexes});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).execute(query, columnIndexes);
@@ -322,10 +322,10 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, columnNames)).thenReturn(true);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("execute", String.class, String[].class);
-        Object result = logic.invoke(null, method, new Object[]{query, columnNames});
+        Object result = handler.invoke(null, method, new Object[]{query, columnNames});
 
         assertThat(result).isEqualTo(true);
         verify(stat).execute(query, columnNames);
@@ -342,11 +342,11 @@ class StatementProxyLogicMockTest {
         when(stat.execute(query, columnNames)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("execute", String.class, String[].class);
-            logic.invoke(null, method, new Object[]{query, columnNames});
+            handler.invoke(null, method, new Object[]{query, columnNames});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).execute(query, columnNames);
@@ -363,10 +363,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeQuery(query)).thenReturn(rs);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeQuery", String.class);
-        Object result = logic.invoke(null, method, new Object[]{query});
+        Object result = handler.invoke(null, method, new Object[]{query});
 
         assertThat(result).isEqualTo(rs);
         verify(stat).executeQuery(query);
@@ -381,11 +381,11 @@ class StatementProxyLogicMockTest {
         when(stat.executeQuery(query)).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeQuery", String.class);
-            logic.invoke(null, method, new Object[]{query});
+            handler.invoke(null, method, new Object[]{query});
         }).isInstanceOf(SQLException.class);
 
         verify(stat).executeQuery(query);
@@ -400,10 +400,10 @@ class StatementProxyLogicMockTest {
         when(stat.executeLargeUpdate(query)).thenReturn(100L);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("executeLargeUpdate", String.class);
-        Object result = logic.invoke(null, method, new Object[]{query});
+        Object result = handler.invoke(null, method, new Object[]{query});
 
         assertThat(result).isEqualTo(100L);
         verify(stat).executeLargeUpdate(query);
@@ -418,47 +418,47 @@ class StatementProxyLogicMockTest {
 
         List<List<QueryInfo>> receivedQueries = new ArrayList<>();
         List<Boolean> receivedFlags = new ArrayList<>();
-        ResultSetProxyLogicFactory factory = (rs, queries, generatedKeys, ci, ps, pc) -> {
+        ResultSetProxyHandlerFactory factory = (rs, queries, generatedKeys, ci, ps, pc) -> {
             receivedQueries.add(queries);
             receivedFlags.add(generatedKeys);
-            return ResultSetProxyLogicFactory.DEFAULT.create(rs, queries, generatedKeys, ci, ps, pc);
+            return ResultSetProxyHandlerFactory.DEFAULT.create(rs, queries, generatedKeys, ci, ps, pc);
         };
 
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName(DS_NAME);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(new ProxyDataSourceListener() { })
-                .generatedKeysProxyLogicFactory(factory)
+                .generatedKeysProxyHandlerFactory(factory)
                 .build();
-        StatementProxyLogic logic = StatementProxyLogic.Builder.create()
+        StatementProxyHandler handler = StatementProxyHandler.Builder.create()
                 .statement(stat, StatementType.STATEMENT)
                 .connectionInfo(connectionInfo)
                 .proxyConfig(proxyConfig)
                 .build();
 
-        logic.invoke(null, Statement.class.getMethod("getGeneratedKeys"), new Object[]{});
+        handler.invoke(null, Statement.class.getMethod("getGeneratedKeys"), new Object[]{});
 
         assertThat(receivedQueries).hasSize(1);
         assertThat(receivedQueries.get(0)).isEmpty();
         assertThat(receivedFlags).containsExactly(true);
     }
 
-    private StatementProxyLogic getProxyLogic(Statement statement, ProxyDataSourceListener listener, Connection proxyConnection) {
-        return getProxyLogic(statement, listener, proxyConnection, false, false);
+    private StatementProxyHandler getProxyHandler(Statement statement, ProxyDataSourceListener listener, Connection proxyConnection) {
+        return getProxyHandler(statement, listener, proxyConnection, false, false);
     }
 
-    private StatementProxyLogic getProxyLogic(Statement statement, ProxyDataSourceListener listener, Connection proxyConnection,
+    private StatementProxyHandler getProxyHandler(Statement statement, ProxyDataSourceListener listener, Connection proxyConnection,
                                               boolean createResultSetProxy, boolean createGenerateKeysProxy) {
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName(DS_NAME);
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener != null ? listener : new ProxyDataSourceListener() { })  // tests pass null for "no listener"
-                .resultSetProxyLogicFactory(createResultSetProxy ? new SimpleResultSetProxyLogicFactory() : null)
-                .generatedKeysProxyLogicFactory(createGenerateKeysProxy ? new SimpleResultSetProxyLogicFactory() : null)
+                .resultSetProxyHandlerFactory(createResultSetProxy ? new SimpleResultSetProxyHandlerFactory() : null)
+                .generatedKeysProxyHandlerFactory(createGenerateKeysProxy ? new SimpleResultSetProxyHandlerFactory() : null)
                 .build();
 
-        return StatementProxyLogic.Builder.create()
+        return StatementProxyHandler.Builder.create()
                 .statement(statement, StatementType.STATEMENT)
                 .connectionInfo(connectionInfo)
                 .proxyConnection(proxyConnection)
@@ -523,12 +523,12 @@ class StatementProxyLogicMockTest {
         doThrow(new SQLException()).when(stat).addBatch(queryB);
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         Method method = Statement.class.getMethod("addBatch", String.class);
-        logic.invoke(null, method, new Object[]{queryA});
+        handler.invoke(null, method, new Object[]{queryA});
 
-        assertThatThrownBy(() -> logic.invoke(null, method, new Object[]{queryB})).isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> handler.invoke(null, method, new Object[]{queryB})).isInstanceOf(SQLException.class);
 
         verify(stat).addBatch(queryA);
 
@@ -542,16 +542,16 @@ class StatementProxyLogicMockTest {
 
         Statement stat = mock(Statement.class);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         // run
         Method method = Statement.class.getMethod("addBatch", String.class);
-        logic.invoke(null, method, new Object[]{queryA});
-        logic.invoke(null, method, new Object[]{queryB});
-        logic.invoke(null, method, new Object[]{queryC});
+        handler.invoke(null, method, new Object[]{queryA});
+        handler.invoke(null, method, new Object[]{queryB});
+        handler.invoke(null, method, new Object[]{queryC});
 
         method = Statement.class.getMethod("executeBatch");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isNull();
         verify(stat).addBatch(queryA);
@@ -572,17 +572,17 @@ class StatementProxyLogicMockTest {
         when(stat.executeBatch()).thenThrow(new SQLException());
 
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         // run
         Method method = Statement.class.getMethod("addBatch", String.class);
-        logic.invoke(null, method, new Object[]{queryA});
-        logic.invoke(null, method, new Object[]{queryB});
-        logic.invoke(null, method, new Object[]{queryC});
+        handler.invoke(null, method, new Object[]{queryA});
+        handler.invoke(null, method, new Object[]{queryB});
+        handler.invoke(null, method, new Object[]{queryC});
 
         assertThatThrownBy(() -> {
             Method executeBatch = Statement.class.getMethod("executeBatch");
-            logic.invoke(null, executeBatch, null);
+            handler.invoke(null, executeBatch, null);
         }).isInstanceOf(SQLException.class);
 
         verify(stat).addBatch(queryA);
@@ -601,18 +601,18 @@ class StatementProxyLogicMockTest {
 
         Statement stat = mock(Statement.class);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         // run
         Method addBatch = Statement.class.getMethod("addBatch", String.class);
         Method clearBatch = Statement.class.getMethod("clearBatch");
         Method executeBatch = Statement.class.getMethod("executeBatch");
 
-        logic.invoke(null, addBatch, new Object[]{queryA});
-        logic.invoke(null, clearBatch, null);
-        logic.invoke(null, addBatch, new Object[]{queryB});
-        logic.invoke(null, addBatch, new Object[]{queryC});
-        Object result = logic.invoke(null, executeBatch, null);
+        handler.invoke(null, addBatch, new Object[]{queryA});
+        handler.invoke(null, clearBatch, null);
+        handler.invoke(null, addBatch, new Object[]{queryB});
+        handler.invoke(null, addBatch, new Object[]{queryC});
+        Object result = handler.invoke(null, executeBatch, null);
 
         assertThat(result).isNull();
         verify(stat).addBatch(queryA);
@@ -632,16 +632,16 @@ class StatementProxyLogicMockTest {
 
         Statement stat = mock(Statement.class);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         // run
         Method method = Statement.class.getMethod("addBatch", String.class);
-        logic.invoke(null, method, new Object[]{queryA});
-        logic.invoke(null, method, new Object[]{queryB});
-        logic.invoke(null, method, new Object[]{queryC});
+        handler.invoke(null, method, new Object[]{queryA});
+        handler.invoke(null, method, new Object[]{queryB});
+        handler.invoke(null, method, new Object[]{queryC});
 
         method = Statement.class.getMethod("executeLargeBatch");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isNull();
         verify(stat).addBatch(queryA);
@@ -710,10 +710,10 @@ class StatementProxyLogicMockTest {
     @Test
     void getTarget() throws Throwable {
         Statement stmt = mock(Statement.class);
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = ProxyJdbcObject.class.getMethod("getTarget");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result)
                 .isNotNull()
@@ -729,10 +729,10 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
         when(stmt.unwrap(String.class)).thenReturn("called");
 
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = Statement.class.getMethod("unwrap", Class.class);
-        Object result = logic.invoke(null, method, new Object[]{String.class});
+        Object result = handler.invoke(null, method, new Object[]{String.class});
 
         verify(stmt).unwrap(String.class);
         assertThat(result).isEqualTo("called");
@@ -744,10 +744,10 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
         when(stmt.isWrapperFor(String.class)).thenReturn(true);
 
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = Statement.class.getMethod("isWrapperFor", Class.class);
-        Object result = logic.invoke(null, method, new Object[]{String.class});
+        Object result = handler.invoke(null, method, new Object[]{String.class});
 
         verify(stmt).isWrapperFor(String.class);
         assertThat(result).isEqualTo(true);
@@ -759,10 +759,10 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
 
         when(stmt.getConnection()).thenReturn(conn);
-        StatementProxyLogic logic = getProxyLogic(stmt, null, conn);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, conn);
 
         Method method = Statement.class.getMethod("getConnection");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isSameAs(conn);
 
@@ -773,10 +773,10 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
 
         when(stmt.toString()).thenReturn("my ds");
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = Object.class.getMethod("toString");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isEqualTo(stmt.getClass().getSimpleName() + " [my ds]");
 
@@ -785,10 +785,10 @@ class StatementProxyLogicMockTest {
     @Test
     void testHashCode() throws Throwable {
         Statement stmt = mock(Statement.class);
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = Object.class.getMethod("hashCode");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isEqualTo(stmt.hashCode());
 
@@ -797,16 +797,16 @@ class StatementProxyLogicMockTest {
     @Test
     void equals() throws Throwable {
         Statement stmt = mock(Statement.class);
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null);
 
         Method method = Object.class.getMethod("equals", Object.class);
 
         // equals(null)
-        Object result = logic.invoke(null, method, new Object[]{null});
+        Object result = handler.invoke(null, method, new Object[]{null});
         assertThat(result).isEqualTo(false);
 
         // equals(true)
-        result = logic.invoke(null, method, new Object[]{stmt});
+        result = handler.invoke(null, method, new Object[]{stmt});
         assertThat(result).isEqualTo(true);
     }
 
@@ -829,7 +829,7 @@ class StatementProxyLogicMockTest {
         when(stmt.executeQuery(anyString())).thenReturn(resultSet);
         when(stmt.getGeneratedKeys()).thenReturn(resultSet);
         when(stmt.getResultSet()).thenReturn(resultSet);
-        StatementProxyLogic logic = getProxyLogic(stmt, listener, null, true, false);
+        StatementProxyHandler handler = getProxyHandler(stmt, listener, null, true, false);
 
 
         // "executeQuery", "getGeneratedKeys", "getResultSet"
@@ -839,7 +839,7 @@ class StatementProxyLogicMockTest {
         Object result;
 
         // check "executeQuery"
-        result = logic.invoke(null, executeQueryMethod, new Object[]{"SELECT *"});
+        result = handler.invoke(null, executeQueryMethod, new Object[]{"SELECT *"});
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
         assertThat(result).isInstanceOf(ProxyJdbcObject.class);
@@ -848,7 +848,7 @@ class StatementProxyLogicMockTest {
         listenerReceivedResult.set(null);
 
         // check "getResultSet"
-        result = logic.invoke(null, getResultSetMethod, null);
+        result = handler.invoke(null, getResultSetMethod, null);
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
         assertThat(result).isInstanceOf(ProxyJdbcObject.class);
@@ -857,7 +857,7 @@ class StatementProxyLogicMockTest {
         listenerReceivedResult.set(null);
 
         // check "getGeneratedKeys". generated keys has separate configuration
-        result = logic.invoke(null, getGeneratedKeysMethod, null);
+        result = handler.invoke(null, getGeneratedKeysMethod, null);
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isFalse();
     }
@@ -868,8 +868,8 @@ class StatementProxyLogicMockTest {
         when(stmt.getResultSet()).thenReturn(null);
         Method getResultSetMethod = Statement.class.getMethod("getResultSet");
 
-        StatementProxyLogic logic = getProxyLogic(stmt, null, null, true, false);
-        Object result = logic.invoke(null, getResultSetMethod, null);
+        StatementProxyHandler handler = getProxyHandler(stmt, null, null, true, false);
+        Object result = handler.invoke(null, getResultSetMethod, null);
 
         assertThat(result).isNull();
     }
@@ -896,7 +896,7 @@ class StatementProxyLogicMockTest {
         when(stmt.executeQuery(anyString())).thenReturn(resultSet);
         when(stmt.getGeneratedKeys()).thenReturn(resultSet);
         when(stmt.getResultSet()).thenReturn(resultSet);
-        StatementProxyLogic logic = getProxyLogic(stmt, listener, null, false, true);
+        StatementProxyHandler handler = getProxyHandler(stmt, listener, null, false, true);
 
 
         // "executeQuery", "getGeneratedKeys", "getResultSet"
@@ -906,7 +906,7 @@ class StatementProxyLogicMockTest {
         Object result;
 
         // check "getGeneratedKeys"
-        result = logic.invoke(null, getGeneratedKeysMethod, null);
+        result = handler.invoke(null, getGeneratedKeysMethod, null);
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isTrue();
         assertThat(result).isInstanceOf(ProxyJdbcObject.class);
@@ -915,14 +915,14 @@ class StatementProxyLogicMockTest {
         listenerReceivedResult.set(null);
 
         // check "executeQuery"
-        result = logic.invoke(null, executeQueryMethod, new Object[]{"SELECT *"});
+        result = handler.invoke(null, executeQueryMethod, new Object[]{"SELECT *"});
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isFalse();
 
         listenerReceivedResult.set(null);
 
         // check "getResultSet"
-        result = logic.invoke(null, getResultSetMethod, null);
+        result = handler.invoke(null, getResultSetMethod, null);
         assertThat(result).isInstanceOf(ResultSet.class);
         assertThat(Proxy.isProxyClass(result.getClass())).isFalse();
 
@@ -943,7 +943,7 @@ class StatementProxyLogicMockTest {
                 .autoCloseGeneratedKeys(true)
                 .build();
 
-        StatementProxyLogic logic = StatementProxyLogic.Builder.create()
+        StatementProxyHandler handler = StatementProxyHandler.Builder.create()
                 .statement(stmt, StatementType.STATEMENT)
                 .connectionInfo(new ConnectionInfo())
                 .proxyConfig(proxyConfig)
@@ -952,7 +952,7 @@ class StatementProxyLogicMockTest {
 
         // execute
         Method execute = Statement.class.getMethod("execute", String.class, int.class);
-        logic.invoke(null, execute, new Object[]{"SELECT *", Statement.RETURN_GENERATED_KEYS});
+        handler.invoke(null, execute, new Object[]{"SELECT *", Statement.RETURN_GENERATED_KEYS});
 
         verify(resultSet).close();
 
@@ -965,7 +965,7 @@ class StatementProxyLogicMockTest {
                 .autoCloseGeneratedKeys(false)
                 .build();
 
-        logic = StatementProxyLogic.Builder.create()
+        handler = StatementProxyHandler.Builder.create()
                 .statement(stmt, StatementType.STATEMENT)
                 .connectionInfo(new ConnectionInfo())
                 .proxyConfig(proxyConfig)
@@ -973,7 +973,7 @@ class StatementProxyLogicMockTest {
 
 
         // execute
-        logic.invoke(null, execute, new Object[]{"SELECT *", Statement.RETURN_GENERATED_KEYS});
+        handler.invoke(null, execute, new Object[]{"SELECT *", Statement.RETURN_GENERATED_KEYS});
 
         verify(resultSet, never()).close();
 
@@ -992,14 +992,14 @@ class StatementProxyLogicMockTest {
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName(DS_NAME);
 
-        StatementProxyLogic logic = new StatementProxyLogic.Builder()
+        StatementProxyHandler handler = new StatementProxyHandler.Builder()
                 .statement(statement, StatementType.STATEMENT)
                 .connectionInfo(connectionInfo)
                 .proxyConfig(proxyConfig)
                 .build();
 
         Method method = Statement.class.getMethod("executeUpdate", String.class);
-        logic.invoke(null, method, new Object[]{query});
+        handler.invoke(null, method, new Object[]{query});
 
         assertThat(listener.isBeforeMethodCalled()).isTrue();
         assertThat(listener.isAfterMethodCalled()).isTrue();
@@ -1037,11 +1037,11 @@ class StatementProxyLogicMockTest {
                 elapsedTimeHolder.set(execInfo.getElapsedTime().toMillis());
             }
         };
-        StatementProxyLogic logic = getProxyLogic(stat, listener, null);
+        StatementProxyHandler handler = getProxyHandler(stat, listener, null);
 
         assertThatThrownBy(() -> {
             Method method = Statement.class.getMethod("executeUpdate", String.class);
-            logic.invoke(null, method, new Object[]{query});
+            handler.invoke(null, method, new Object[]{query});
         }).isInstanceOf(SQLException.class);
 
         assertThat(elapsedTimeHolder).hasValueGreaterThanOrEqualTo(3);
@@ -1052,11 +1052,11 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
 
-        StatementProxyLogic logic = getProxyLogic(stmt, listener, null, true, false);
+        StatementProxyHandler handler = getProxyHandler(stmt, listener, null, true, false);
 
         Method getGeneratedKeysMethod = Statement.class.getMethod("getGeneratedKeys");
 
-        logic.invoke(null, getGeneratedKeysMethod, null);
+        handler.invoke(null, getGeneratedKeysMethod, null);
 
         // beforeQuery()/afterQuery() should not be called
         verify(listener, never()).beforeQuery(any(QueryExecutionContext.class));
@@ -1068,11 +1068,11 @@ class StatementProxyLogicMockTest {
         Statement stmt = mock(Statement.class);
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
 
-        StatementProxyLogic logic = getProxyLogic(stmt, listener, null, true, false);
+        StatementProxyHandler handler = getProxyHandler(stmt, listener, null, true, false);
 
         Method getResultSet = Statement.class.getMethod("getResultSet");
 
-        logic.invoke(null, getResultSet, null);
+        handler.invoke(null, getResultSet, null);
 
         // beforeQuery()/afterQuery() should not be called
         verify(listener, never()).beforeQuery(any(QueryExecutionContext.class));
@@ -1083,12 +1083,12 @@ class StatementProxyLogicMockTest {
     void proxyConfig() throws Throwable {
         Statement statement = mock(Statement.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        StatementProxyLogic logic = StatementProxyLogic.Builder.create()
+        StatementProxyHandler handler = StatementProxyHandler.Builder.create()
                 .statement(statement, StatementType.STATEMENT)
                 .proxyConfig(proxyConfig)
                 .build();
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
     }
 

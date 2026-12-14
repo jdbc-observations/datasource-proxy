@@ -41,7 +41,7 @@ class StatementQueryTest {
     void resultSetProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().resultSetProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT).build();
         Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify executeQuery
@@ -68,7 +68,7 @@ class StatementQueryTest {
     void generatedKeysProxy() throws Throwable {
         Connection conn = this.jdbcDataSource.getConnection();
         Statement st = conn.createStatement();
-        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT).build();
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create().generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT).build();
         Statement proxySt = JdbcProxies.createStatement(st, new ConnectionInfo(), conn, proxyConfig);
 
         // verify getGeneratedKeys
@@ -521,7 +521,7 @@ class StatementQueryTest {
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener)
                 .autoRetrieveGeneratedKeys(true)
-                .generatedKeysProxyLogicFactory(ResultSetProxyLogicFactory.DEFAULT)
+                .generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
                 .autoCloseGeneratedKeys(false)
                 .build();
 

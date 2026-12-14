@@ -20,28 +20,28 @@ import java.sql.Statement;
 import java.util.Objects;
 
 /**
- * Proxy logic for {@link Connection}, built by {@link JdbcProxies}.
+ * Proxy handler for {@link Connection}, built by {@link JdbcProxies}.
  *
- * <p>Create one per proxy with {@link #ConnectionProxyLogic(Connection, ConnectionInfo, ProxyConfig)}. Statements it
+ * <p>Create one per proxy with {@link #ConnectionProxyHandler(Connection, ConnectionInfo, ProxyConfig)}. Statements it
  * creates are proxied through {@code proxyConfig.getJdbcProxyFactory()}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.2
  */
-public class ConnectionProxyLogic extends ProxyLogicSupport {
+public class ConnectionProxyHandler extends ProxyHandlerSupport {
 
     private final Connection connection;
     private final ConnectionInfo connectionInfo;
     private final ProxyConfig proxyConfig;
 
-    public ConnectionProxyLogic(Connection connection, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
+    public ConnectionProxyHandler(Connection connection, ConnectionInfo connectionInfo, ProxyConfig proxyConfig) {
         this.connection = connection;
         this.connectionInfo = connectionInfo;
         this.proxyConfig = proxyConfig;
     }
 
     /**
-     * Handles one call on the proxy {@code Connection}. The proxy forwards every call here: {@link JdbcProxies} passes this logic to the
+     * Handles one call on the proxy {@code Connection}. The proxy forwards every call here: {@link JdbcProxies} passes this handler to the
      * {@link net.ttddyy.dsproxy.JdbcProxyFactory} as the proxy's {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxyConnection the proxy object the call was made on (not the target)
@@ -56,7 +56,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final Connection proxyConnection = (Connection) proxy;
         final String methodName = method.getName();
 
@@ -88,7 +88,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
         // Invoke method on original Connection.
         final Object retVal = proceedExecution(method, this.connection, args);
 
-        ConnectionInfo connectionInfo = ConnectionProxyLogic.this.connectionInfo;
+        ConnectionInfo connectionInfo = ConnectionProxyHandler.this.connectionInfo;
         if (isCommitMethod) {
             connectionInfo.incrementCommitCount();
         } else if (isRollbackMethod) {
@@ -97,7 +97,7 @@ public class ConnectionProxyLogic extends ProxyLogicSupport {
             connectionInfo.setClosed(true);
             String connId = connectionInfo.getConnectionId();
             if (connId != null) {  // a hand-built ConnectionInfo may have no id; concurrent sets reject null
-                ConnectionProxyLogic.this.proxyConfig.getConnectionIdManager().addClosedId(connId);
+                ConnectionProxyHandler.this.proxyConfig.getConnectionIdManager().addClosedId(connId);
             }
         }
 

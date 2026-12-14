@@ -67,13 +67,13 @@ public class ProxyDataSourceBuilder {
     private @Nullable JdbcProxyFactory jdbcProxyFactory;
     private @Nullable ConnectionIdManager connectionIdManager;
 
-    private @Nullable ResultSetProxyLogicFactory resultSetProxyLogicFactory;
+    private @Nullable ResultSetProxyHandlerFactory resultSetProxyHandlerFactory;
 
     private boolean autoRetrieveGeneratedKeys;
     private @Nullable Boolean retrieveGeneratedKeysForBatchStatement;
     private @Nullable Boolean retrieveGeneratedKeysForBatchPreparedOrCallable;
     private boolean autoCloseGeneratedKeys;
-    private @Nullable ResultSetProxyLogicFactory generatedKeysProxyLogicFactory;
+    private @Nullable ResultSetProxyHandlerFactory generatedKeysProxyHandlerFactory;
 
     public static ProxyDataSourceBuilder create() {
         return new ProxyDataSourceBuilder();
@@ -488,18 +488,18 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.3
      */
     public ProxyDataSourceBuilder proxyResultSet() {
-        this.resultSetProxyLogicFactory = ResultSetProxyLogicFactory.DEFAULT;
+        this.resultSetProxyHandlerFactory = ResultSetProxyHandlerFactory.DEFAULT;
         return this;
     }
 
     /**
-     * Enables result set proxying with the specified proxy logic factory.
+     * Enables result set proxying with the specified proxy handler factory.
      *
      * @return builder
      * @since 1.4.3
      */
-    public ProxyDataSourceBuilder proxyResultSet(ResultSetProxyLogicFactory factory) {
-        this.resultSetProxyLogicFactory = factory;
+    public ProxyDataSourceBuilder proxyResultSet(ResultSetProxyHandlerFactory factory) {
+        this.resultSetProxyHandlerFactory = factory;
         return this;
     }
 
@@ -511,18 +511,18 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.5
      */
     public ProxyDataSourceBuilder proxyGeneratedKeys() {
-        this.generatedKeysProxyLogicFactory = ResultSetProxyLogicFactory.DEFAULT;
+        this.generatedKeysProxyHandlerFactory = ResultSetProxyHandlerFactory.DEFAULT;
         return this;
     }
 
     /**
-     * Enable {@link java.sql.ResultSet} proxy for generated keys with given proxy logic factory.
+     * Enable {@link java.sql.ResultSet} proxy for generated keys with given proxy handler factory.
      *
      * @return builder
      * @since 1.4.5
      */
-    public ProxyDataSourceBuilder proxyGeneratedKeys(ResultSetProxyLogicFactory factory) {
-        this.generatedKeysProxyLogicFactory = factory;
+    public ProxyDataSourceBuilder proxyGeneratedKeys(ResultSetProxyHandlerFactory factory) {
+        this.generatedKeysProxyHandlerFactory = factory;
         return this;
     }
 
@@ -533,7 +533,7 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.5
      */
     public ProxyDataSourceBuilder repeatableReadGeneratedKeys() {
-        this.generatedKeysProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
+        this.generatedKeysProxyHandlerFactory = ResultSetProxyHandlerFactory.REPEATABLE_READ;
         return this;
     }
 
@@ -543,7 +543,7 @@ public class ProxyDataSourceBuilder {
      * <p>When enabled, the proxy always calls {@link Statement#getGeneratedKeys()} after query execution.
      * The retrieved {@link java.sql.ResultSet} is available via {@link QueryExecutionContext#getGeneratedKeys()}.
      *
-     * <p>When this configuration is combined with {@link #proxyGeneratedKeys(ResultSetProxyLogicFactory)}, the proxied
+     * <p>When this configuration is combined with {@link #proxyGeneratedKeys(ResultSetProxyHandlerFactory)}, the proxied
      * {@link java.sql.ResultSet} will be returned from {@link QueryExecutionContext#getGeneratedKeys()}.
      *
      * <p>When the {@code autoClose} parameter is {@code true}, datasource-proxy closes the generated-keys
@@ -551,7 +551,7 @@ public class ProxyDataSourceBuilder {
      * This behavior may not be ideal if an upper layer, such as an ORM or application code, needs to access the
      * generated keys because the result set is already closed when it tries to access them.
      *
-     * <p>To support such a use case, specify {@link ResultSetProxyLogicFactory#REPEATABLE_READ} and set
+     * <p>To support such a use case, specify {@link ResultSetProxyHandlerFactory#REPEATABLE_READ} and set
      * {@code autoClose=false}. This way, even if your {@link ProxyDataSourceListener} has accessed the generated keys,
      * they remain readable in the upper layers of the code, and those layers can close the generated-keys result set.
      *
@@ -575,15 +575,15 @@ public class ProxyDataSourceBuilder {
      * @return builder
      * @since 1.4.5
      */
-    public ProxyDataSourceBuilder autoRetrieveGeneratedKeys(boolean autoClose, ResultSetProxyLogicFactory factory) {
+    public ProxyDataSourceBuilder autoRetrieveGeneratedKeys(boolean autoClose, ResultSetProxyHandlerFactory factory) {
         this.autoRetrieveGeneratedKeys = true;
         this.autoCloseGeneratedKeys = autoClose;
-        this.generatedKeysProxyLogicFactory = factory;
+        this.generatedKeysProxyHandlerFactory = factory;
         return this;
     }
 
     /**
-     * Enables automatic retrieval of generated keys using {@link ResultSetProxyLogicFactory#REPEATABLE_READ}.
+     * Enables automatic retrieval of generated keys using {@link ResultSetProxyHandlerFactory#REPEATABLE_READ}.
      *
      * <p>See {@link #autoRetrieveGeneratedKeys(boolean)} for details.
      *
@@ -594,7 +594,7 @@ public class ProxyDataSourceBuilder {
     public ProxyDataSourceBuilder autoRetrieveGeneratedKeysWithRepeatableReadProxy(boolean autoClose) {
         this.autoRetrieveGeneratedKeys = true;
         this.autoCloseGeneratedKeys = autoClose;
-        this.generatedKeysProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
+        this.generatedKeysProxyHandlerFactory = ResultSetProxyHandlerFactory.REPEATABLE_READ;
         return this;
     }
 
@@ -625,13 +625,13 @@ public class ProxyDataSourceBuilder {
     /**
      * Enables result set proxying that allows repeatable reads.
      *
-     * <p>Equivalent to {@code proxyResultSet(ResultSetProxyLogicFactory.REPEATABLE_READ)}.
+     * <p>Equivalent to {@code proxyResultSet(ResultSetProxyHandlerFactory.REPEATABLE_READ)}.
      *
      * @return builder
      * @since 1.4.3
      */
     public ProxyDataSourceBuilder repeatableReadResultSet() {
-        this.resultSetProxyLogicFactory = ResultSetProxyLogicFactory.REPEATABLE_READ;
+        this.resultSetProxyHandlerFactory = ResultSetProxyHandlerFactory.REPEATABLE_READ;
         return this;
     }
 
@@ -866,7 +866,7 @@ public class ProxyDataSourceBuilder {
         proxyConfigBuilder.connectionIdManager(this.connectionIdManager);
 
         // this can be null if creation of resultset proxy is disabled
-        proxyConfigBuilder.resultSetProxyLogicFactory(this.resultSetProxyLogicFactory);
+        proxyConfigBuilder.resultSetProxyHandlerFactory(this.resultSetProxyHandlerFactory);
 
         // generated keys
         proxyConfigBuilder.autoRetrieveGeneratedKeys(this.autoRetrieveGeneratedKeys);
@@ -878,7 +878,7 @@ public class ProxyDataSourceBuilder {
         }
         proxyConfigBuilder.autoCloseGeneratedKeys(this.autoCloseGeneratedKeys);
         // this can be null if creation of generated keys proxy is disabled
-        proxyConfigBuilder.generatedKeysProxyLogicFactory(this.generatedKeysProxyLogicFactory);
+        proxyConfigBuilder.generatedKeysProxyHandlerFactory(this.generatedKeysProxyHandlerFactory);
 
         proxyConfigBuilder.retrieveIsolationLevel(this.retrieveIsolation);
 

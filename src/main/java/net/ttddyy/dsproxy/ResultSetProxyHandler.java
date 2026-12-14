@@ -5,13 +5,13 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
 /**
- * Proxy logic for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyLogicFactory}. It is the
+ * Proxy handler for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyHandlerFactory}. It is the
  * {@link InvocationHandler} of the proxy {@code ResultSet}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */
-public interface ResultSetProxyLogic extends InvocationHandler {
+public interface ResultSetProxyHandler extends InvocationHandler {
 
     /**
      * Handles one call on the proxy {@code ResultSet}. The proxy forwards every call here.

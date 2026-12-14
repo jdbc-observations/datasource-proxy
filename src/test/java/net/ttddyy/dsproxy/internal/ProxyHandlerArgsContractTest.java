@@ -22,39 +22,39 @@ import static org.mockito.Mockito.when;
  * Pins the {@link JdbcProxyFactory} contract that a no-arg method may arrive with {@code null} args (JDK proxies)
  * or an empty array (Spring {@code ProxyFactory}), with the same result.
  */
-class ProxyLogicArgsContractTest {
+class ProxyHandlerArgsContractTest {
 
     private final ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
 
     private final ConnectionInfo connectionInfo = new ConnectionInfo();
 
     @Test
-    void dataSourceLogicAcceptsEmptyArgs() throws Throwable {
+    void dataSourceHandlerAcceptsEmptyArgs() throws Throwable {
         DataSource ds = mock(DataSource.class);
         when(ds.getLoginTimeout()).thenReturn(7);
-        DataSourceProxyLogic logic = new DataSourceProxyLogic(ds, this.proxyConfig);
+        DataSourceProxyHandler handler = new DataSourceProxyHandler(ds, this.proxyConfig);
         Method method = DataSource.class.getMethod("getLoginTimeout");
 
-        assertThat(logic.invoke(mock(DataSource.class), method, null)).isEqualTo(7);
-        assertThat(logic.invoke(mock(DataSource.class), method, new Object[0])).isEqualTo(7);
+        assertThat(handler.invoke(mock(DataSource.class), method, null)).isEqualTo(7);
+        assertThat(handler.invoke(mock(DataSource.class), method, new Object[0])).isEqualTo(7);
     }
 
     @Test
-    void connectionLogicAcceptsEmptyArgs() throws Throwable {
+    void connectionHandlerAcceptsEmptyArgs() throws Throwable {
         Connection conn = mock(Connection.class);
         when(conn.getAutoCommit()).thenReturn(true);
-        ConnectionProxyLogic logic = new ConnectionProxyLogic(conn, this.connectionInfo, this.proxyConfig);
+        ConnectionProxyHandler handler = new ConnectionProxyHandler(conn, this.connectionInfo, this.proxyConfig);
         Method method = Connection.class.getMethod("getAutoCommit");
 
-        assertThat(logic.invoke(mock(Connection.class), method, null)).isEqualTo(true);
-        assertThat(logic.invoke(mock(Connection.class), method, new Object[0])).isEqualTo(true);
+        assertThat(handler.invoke(mock(Connection.class), method, null)).isEqualTo(true);
+        assertThat(handler.invoke(mock(Connection.class), method, new Object[0])).isEqualTo(true);
     }
 
     @Test
-    void statementLogicAcceptsEmptyArgs() throws Throwable {
+    void statementHandlerAcceptsEmptyArgs() throws Throwable {
         Statement stmt = mock(Statement.class);
         when(stmt.getMaxRows()).thenReturn(3);
-        StatementProxyLogic logic = StatementProxyLogic.Builder.create()
+        StatementProxyHandler handler = StatementProxyHandler.Builder.create()
                 .statement(stmt, StatementType.STATEMENT)
                 .connectionInfo(this.connectionInfo)
                 .proxyConnection(mock(Connection.class))
@@ -62,19 +62,19 @@ class ProxyLogicArgsContractTest {
                 .build();
         Method method = Statement.class.getMethod("getMaxRows");
 
-        assertThat(logic.invoke(mock(Statement.class), method, null)).isEqualTo(3);
-        assertThat(logic.invoke(mock(Statement.class), method, new Object[0])).isEqualTo(3);
+        assertThat(handler.invoke(mock(Statement.class), method, null)).isEqualTo(3);
+        assertThat(handler.invoke(mock(Statement.class), method, new Object[0])).isEqualTo(3);
     }
 
     @Test
-    void resultSetLogicAcceptsEmptyArgs() throws Throwable {
+    void resultSetHandlerAcceptsEmptyArgs() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         when(rs.next()).thenReturn(true);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, this.connectionInfo, mock(Statement.class), this.proxyConfig);
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, this.connectionInfo, mock(Statement.class), this.proxyConfig);
         Method method = ResultSet.class.getMethod("next");
 
-        assertThat(logic.invoke(mock(ResultSet.class), method, null)).isEqualTo(true);
-        assertThat(logic.invoke(mock(ResultSet.class), method, new Object[0])).isEqualTo(true);
+        assertThat(handler.invoke(mock(ResultSet.class), method, null)).isEqualTo(true);
+        assertThat(handler.invoke(mock(ResultSet.class), method, new Object[0])).isEqualTo(true);
     }
 
 }

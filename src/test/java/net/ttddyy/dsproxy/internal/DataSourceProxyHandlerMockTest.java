@@ -22,24 +22,24 @@ import static org.mockito.Mockito.when;
 /**
  * @author Tadaya Tsuyukubo
  */
-class DataSourceProxyLogicMockTest {
+class DataSourceProxyHandlerMockTest {
 
     private static final String DS_NAME = "myDS";
 
     @Test
     void getConnection() throws Throwable {
         DataSource ds = mock(DataSource.class);
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = DataSource.class.getMethod("getConnection");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isInstanceOf(Connection.class);
         verifyConnection((Connection) result);
         verify(ds).getConnection();
     }
 
-    private DataSourceProxyLogic getProxyLogic(DataSource ds) throws Throwable {
+    private DataSourceProxyHandler getProxyHandler(DataSource ds) throws Throwable {
         ProxyDataSourceListener listener = mock(ProxyDataSourceListener.class);
         when(ds.getConnection()).thenReturn(mock(Connection.class));
 
@@ -47,7 +47,7 @@ class DataSourceProxyLogicMockTest {
                 .dataSourceName(DS_NAME)
                 .listener(listener)
                 .build();
-        return new DataSourceProxyLogic(ds, proxyConfig);
+        return new DataSourceProxyHandler(ds, proxyConfig);
     }
 
     private void verifyConnection(Connection conn) {
@@ -62,10 +62,10 @@ class DataSourceProxyLogicMockTest {
     @Test
     void getTarget() throws Throwable {
         DataSource ds = mock(DataSource.class);
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = ProxyJdbcObject.class.getMethod("getTarget");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isInstanceOf(DataSource.class);
         DataSource resultDS = (DataSource) result;
@@ -77,10 +77,10 @@ class DataSourceProxyLogicMockTest {
         DataSource ds = mock(DataSource.class);
         when(ds.unwrap(String.class)).thenReturn("called");
 
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = Connection.class.getMethod("unwrap", Class.class);
-        Object result = logic.invoke(null, method, new Object[]{String.class});
+        Object result = handler.invoke(null, method, new Object[]{String.class});
 
         verify(ds).unwrap(String.class);
         assertThat(result).isEqualTo("called");
@@ -91,10 +91,10 @@ class DataSourceProxyLogicMockTest {
         DataSource ds = mock(DataSource.class);
         when(ds.isWrapperFor(String.class)).thenReturn(true);
 
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = Connection.class.getMethod("isWrapperFor", Class.class);
-        Object result = logic.invoke(null, method, new Object[]{String.class});
+        Object result = handler.invoke(null, method, new Object[]{String.class});
 
         verify(ds).isWrapperFor(String.class);
         assertThat(result).isEqualTo(true);
@@ -105,10 +105,10 @@ class DataSourceProxyLogicMockTest {
         DataSource ds = mock(DataSource.class);
 
         when(ds.toString()).thenReturn("my ds");
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = Object.class.getMethod("toString");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isEqualTo(ds.getClass().getSimpleName() + " [my ds]");
     }
@@ -116,10 +116,10 @@ class DataSourceProxyLogicMockTest {
     @Test
     void testHashCode() throws Throwable {
         DataSource ds = mock(DataSource.class);
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = Object.class.getMethod("hashCode");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isEqualTo(ds.hashCode());
     }
@@ -127,16 +127,16 @@ class DataSourceProxyLogicMockTest {
     @Test
     void equals() throws Throwable {
         DataSource ds = mock(DataSource.class);
-        DataSourceProxyLogic logic = getProxyLogic(ds);
+        DataSourceProxyHandler handler = getProxyHandler(ds);
 
         Method method = Object.class.getMethod("equals", Object.class);
 
         // equals(null)
-        Object result = logic.invoke(null, method, new Object[]{null});
+        Object result = handler.invoke(null, method, new Object[]{null});
         assertThat(result).isEqualTo(false);
 
         // equals(true)
-        result = logic.invoke(null, method, new Object[]{ds});
+        result = handler.invoke(null, method, new Object[]{ds});
         assertThat(result).isEqualTo(true);
     }
 
@@ -151,11 +151,11 @@ class DataSourceProxyLogicMockTest {
                 .dataSourceName(DS_NAME)
                 .listener(listener)
                 .build();
-        DataSourceProxyLogic logic = new DataSourceProxyLogic(ds, proxyConfig);
+        DataSourceProxyHandler handler = new DataSourceProxyHandler(ds, proxyConfig);
 
 
         Method method = DataSource.class.getMethod("getConnection");
-        logic.invoke(null, method, new Object[]{});
+        handler.invoke(null, method, new Object[]{});
 
         assertThat(listener.isBeforeMethodCalled()).isTrue();
         assertThat(listener.isAfterMethodCalled()).isTrue();
@@ -171,10 +171,10 @@ class DataSourceProxyLogicMockTest {
     void proxyConfig() throws Throwable {
         DataSource ds = mock(DataSource.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        DataSourceProxyLogic logic = new DataSourceProxyLogic(ds, proxyConfig);
+        DataSourceProxyHandler handler = new DataSourceProxyHandler(ds, proxyConfig);
 
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isSameAs(proxyConfig);
     }

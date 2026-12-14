@@ -350,63 +350,63 @@ class ProxyDataSourceBuilderTest {
     @Test
     void proxyResultSet() {
         DataSource ds;
-        ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
+        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
         assertThat(config(ds).isResultSetProxyEnabled()).isFalse();
 
-        // with default proxy logic factory
+        // with default proxy handler factory
         ds = ProxyDataSourceBuilder.create(DS).proxyResultSet().build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
+        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.DEFAULT);
 
         // with proxy factory
         ds = ProxyDataSourceBuilder.create(DS).proxyResultSet(factory).build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(factory);
+        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadResultSet().build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
+        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
 
     }
 
     @Test
     void proxyGeneratedKeys() {
         DataSource ds;
-        ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
+        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
-        // with default proxy logic factory
+        // with default proxy handler factory
         ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys().build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.DEFAULT);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.DEFAULT);
 
         // with proxy factory
         ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys(factory).build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadGeneratedKeys().build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
 
     }
 
     @Test
     void autoRetrievalGeneratedKeys() {
         DataSource ds;
-        ResultSetProxyLogicFactory factory = mock(ResultSetProxyLogicFactory.class);
+        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
@@ -432,26 +432,26 @@ class ProxyDataSourceBuilderTest {
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
 
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(false, factory).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(factory);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
 
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(true).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
 
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(false).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyLogicFactory()).isSameAs(ResultSetProxyLogicFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
 
     }
 

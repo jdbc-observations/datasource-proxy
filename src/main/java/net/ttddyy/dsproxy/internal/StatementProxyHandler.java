@@ -37,7 +37,7 @@ import static net.ttddyy.dsproxy.internal.StatementMethodNames.GET_RESULTSET_MET
 import static net.ttddyy.dsproxy.internal.StatementMethodNames.METHODS_TO_RETURN_RESULTSET;
 
 /**
- * Proxy logic for {@link Statement}, {@link PreparedStatement} and {@link CallableStatement}: part of the extension
+ * Proxy handler for {@link Statement}, {@link PreparedStatement} and {@link CallableStatement}: part of the extension
  * point (see {@link JdbcProxyFactory}).
  *
  * <p>Create one per proxy with {@link Builder}: {@code statement(target, StatementType)}, {@code query(sql)} for
@@ -49,14 +49,14 @@ import static net.ttddyy.dsproxy.internal.StatementMethodNames.METHODS_TO_RETURN
  * @author Tadaya Tsuyukubo
  * @since 1.2
  */
-public class StatementProxyLogic extends ProxyLogicSupport {
+public class StatementProxyHandler extends ProxyHandlerSupport {
 
     @SuppressWarnings("NullAway.Init")  // fields are set by Builder.build()
-    public StatementProxyLogic() {
+    public StatementProxyHandler() {
     }
 
     /**
-     * Builder for {@link StatementProxyLogic}.
+     * Builder for {@link StatementProxyHandler}.
      *
      * @since 1.4.2
      */
@@ -77,16 +77,16 @@ public class StatementProxyLogic extends ProxyLogicSupport {
             return new Builder();
         }
 
-        public StatementProxyLogic build() {
-            StatementProxyLogic logic = new StatementProxyLogic();
-            logic.statement = this.statement;
-            logic.query = this.query;
-            logic.connectionInfo = this.connectionInfo;
-            logic.proxyConnection = this.proxyConnection;
-            logic.proxyConfig = this.proxyConfig;
-            logic.statementType = this.statementType;
-            logic.generateKey = this.generateKey;
-            return logic;
+        public StatementProxyHandler build() {
+            StatementProxyHandler handler = new StatementProxyHandler();
+            handler.statement = this.statement;
+            handler.query = this.query;
+            handler.connectionInfo = this.connectionInfo;
+            handler.proxyConnection = this.proxyConnection;
+            handler.proxyConfig = this.proxyConfig;
+            handler.statementType = this.statementType;
+            handler.generateKey = this.generateKey;
+            return handler;
         }
 
         public Builder statement(Statement statement, StatementType statementType) {
@@ -136,12 +136,12 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     private Connection proxyConnection;
     private ProxyConfig proxyConfig;
     private @Nullable ResultSet generatedKeys;
-    // queries of the latest execution; handed to the ResultSet logic, also for getResultSet()/getGeneratedKeys()
+    // queries of the latest execution; handed to the ResultSet handler, also for getResultSet()/getGeneratedKeys()
     private List<QueryInfo> lastQueries = List.of();
     private boolean generateKey;  // set true if auto-generate keys is enabled at "Connection#prepareStatement()"
 
     /**
-     * Handles one call on the proxy {@code Statement}. The proxy forwards every call here: {@link JdbcProxies} passes this logic to the
+     * Handles one call on the proxy {@code Statement}. The proxy forwards every call here: {@link JdbcProxies} passes this handler to the
      * {@link net.ttddyy.dsproxy.JdbcProxyFactory} as the proxy's {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxy the proxy object the call was made on (not the target)
@@ -156,7 +156,7 @@ public class StatementProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
         if (!StatementMethodNames.METHODS_TO_INTERCEPT.contains(methodName)) {

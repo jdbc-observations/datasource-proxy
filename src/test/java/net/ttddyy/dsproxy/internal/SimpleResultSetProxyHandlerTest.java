@@ -23,18 +23,18 @@ import static org.mockito.Mockito.when;
 /**
  * @author Tadaya Tsuyukubo
  */
-class SimpleResultSetProxyLogicTest {
+class SimpleResultSetProxyHandlerTest {
 
     @Test
     void testToString() throws Throwable {
 
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         when(rs.toString()).thenReturn("my rs");
 
         Method method = Object.class.getMethod("toString");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isInstanceOf(String.class).isEqualTo(rs.getClass().getSimpleName() + " [my rs]");
     }
@@ -42,10 +42,10 @@ class SimpleResultSetProxyLogicTest {
     @Test
     void testHashCode() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("hashCode");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
 
         assertThat(result).isInstanceOf(Integer.class).isEqualTo(rs.hashCode());
     }
@@ -53,16 +53,16 @@ class SimpleResultSetProxyLogicTest {
     @Test
     void equals() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("equals", Object.class);
 
         // equals(null)
-        Object result = logic.invoke(null, method, new Object[]{null});
+        Object result = handler.invoke(null, method, new Object[]{null});
         assertThat(result).isEqualTo(false);
 
         // equals(true)
-        result = logic.invoke(null, method, new Object[]{rs});
+        result = handler.invoke(null, method, new Object[]{rs});
         assertThat(result).isEqualTo(true);
     }
 
@@ -73,10 +73,10 @@ class SimpleResultSetProxyLogicTest {
         ResultSet rs = mock(ResultSet.class);
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
-        logic.invoke(null, method, new Object[]{});
+        handler.invoke(null, method, new Object[]{});
 
         assertThat(listener.isBeforeMethodCalled()).isTrue();
         assertThat(listener.isAfterMethodCalled()).isTrue();
@@ -92,9 +92,9 @@ class SimpleResultSetProxyLogicTest {
     void proxyConfig() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
-        Object result = logic.invoke(null, method, null);
+        Object result = handler.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
     }
 
@@ -102,9 +102,9 @@ class SimpleResultSetProxyLogicTest {
     void getStatementReturnsProxyStatement() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         Statement proxyStatement = mock(Statement.class);
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
 
-        Object result = logic.invoke(null, ResultSet.class.getMethod("getStatement"), null);
+        Object result = handler.invoke(null, ResultSet.class.getMethod("getStatement"), null);
 
         assertThat(result).isSameAs(proxyStatement);
         verify(rs).getStatement();  // original still consulted
@@ -114,9 +114,9 @@ class SimpleResultSetProxyLogicTest {
     void getStatementPropagatesDriverException() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         when(rs.getStatement()).thenThrow(new SQLException("closed"));
-        SimpleResultSetProxyLogic logic = new SimpleResultSetProxyLogic(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
-        assertThatThrownBy(() -> logic.invoke(null, ResultSet.class.getMethod("getStatement"), null))
+        assertThatThrownBy(() -> handler.invoke(null, ResultSet.class.getMethod("getStatement"), null))
                 .isInstanceOf(SQLException.class).hasMessage("closed");
     }
 

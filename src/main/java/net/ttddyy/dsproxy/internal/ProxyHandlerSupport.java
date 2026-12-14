@@ -24,13 +24,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Parent class of the built-in proxy logic classes: runs {@code beforeMethod} / {@code afterMethod} around each call
+ * Parent class of the built-in proxy handler classes: runs {@code beforeMethod} / {@code afterMethod} around each call
  * and answers the {@link ProxyJdbcObject} and {@link java.sql.Wrapper} methods.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.10
  */
-public abstract class ProxyLogicSupport implements InvocationHandler {
+public abstract class ProxyHandlerSupport implements InvocationHandler {
 
     protected static final Set<String> COMMON_METHOD_NAMES = Set.of(
                     "getTarget", "getProxyConfig",
@@ -110,7 +110,7 @@ public abstract class ProxyLogicSupport implements InvocationHandler {
         Object result = null;
         Throwable thrown = null;
         try {
-            result = performProxyLogic(proxy, methodToInvoke, methodArgsToInvoke, methodContext);
+            result = performProxyHandler(proxy, methodToInvoke, methodArgsToInvoke, methodContext);
         } catch (Throwable throwable) {
             thrown = throwable;
             throw throwable;
@@ -145,7 +145,7 @@ public abstract class ProxyLogicSupport implements InvocationHandler {
                 connectionInfo.getDataSourceName(), connectionInfo.getConnectionId(), proxyConfig));
     }
 
-    protected abstract @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args,
+    protected abstract @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args,
                                                 MethodExecutionContext methodContext) throws Throwable;
 
 }

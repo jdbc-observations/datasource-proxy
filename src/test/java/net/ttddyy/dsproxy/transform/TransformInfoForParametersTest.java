@@ -2,7 +2,7 @@ package net.ttddyy.dsproxy.transform;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.StatementType;
-import net.ttddyy.dsproxy.internal.StatementProxyLogic;
+import net.ttddyy.dsproxy.internal.StatementProxyHandler;
 import net.ttddyy.dsproxy.ProxyConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,11 +52,11 @@ class TransformInfoForParametersTest {
         ParameterTransformer parameterTransformer = getMockParameterTransformer();
 
         PreparedStatement ps = mock(PreparedStatement.class);
-        StatementProxyLogic proxyLogic = getProxyLogic(ps, parameterTransformer);
+        StatementProxyHandler proxyHandler = getProxyHandler(ps, parameterTransformer);
 
         Method method = PreparedStatement.class.getMethod("execute");
         Object[] args = new Object[]{};
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, only()).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
 
@@ -75,13 +75,13 @@ class TransformInfoForParametersTest {
         ParameterTransformer parameterTransformer = getMockParameterTransformer();
 
         PreparedStatement ps = mock(PreparedStatement.class);
-        StatementProxyLogic proxyLogic = getProxyLogic(ps, parameterTransformer);
+        StatementProxyHandler proxyHandler = getProxyHandler(ps, parameterTransformer);
 
         Method method = PreparedStatement.class.getMethod("addBatch");
         Object[] args = new Object[]{};
 
         // first batch invocation
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, times(1)).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
         assertThat(this.transformInfo).isNotNull();
@@ -92,7 +92,7 @@ class TransformInfoForParametersTest {
         assertThat(this.transformInfo.getCount()).isZero();
 
         // second batch invocation
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, times(2)).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
         assertThat(this.transformInfo).isNotNull();
@@ -109,11 +109,11 @@ class TransformInfoForParametersTest {
         ParameterTransformer parameterTransformer = getMockParameterTransformer();
 
         CallableStatement cs = mock(CallableStatement.class);
-        StatementProxyLogic proxyLogic = getProxyLogic(cs, parameterTransformer);
+        StatementProxyHandler proxyHandler = getProxyHandler(cs, parameterTransformer);
 
         Method method = PreparedStatement.class.getMethod("execute");
         Object[] args = new Object[]{};
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, only()).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
 
@@ -132,13 +132,13 @@ class TransformInfoForParametersTest {
         ParameterTransformer parameterTransformer = getMockParameterTransformer();
 
         CallableStatement cs = mock(CallableStatement.class);
-        StatementProxyLogic proxyLogic = getProxyLogic(cs, parameterTransformer);
+        StatementProxyHandler proxyHandler = getProxyHandler(cs, parameterTransformer);
 
         Method method = PreparedStatement.class.getMethod("addBatch");
         Object[] args = new Object[]{};
 
         // first batch invocation
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, times(1)).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
 
@@ -150,7 +150,7 @@ class TransformInfoForParametersTest {
         assertThat(this.transformInfo.getCount()).isZero();
 
         // second batch invocation
-        proxyLogic.invoke(null, method, args);
+        proxyHandler.invoke(null, method, args);
 
         verify(parameterTransformer, times(2)).transformParameters(isA(ParameterReplacer.class), isA(TransformInfo.class));
         assertThat(this.transformInfo).isNotNull();
@@ -163,13 +163,13 @@ class TransformInfoForParametersTest {
     }
 
 
-    private StatementProxyLogic getProxyLogic(PreparedStatement ps, ParameterTransformer parameterTransformer) {
+    private StatementProxyHandler getProxyHandler(PreparedStatement ps, ParameterTransformer parameterTransformer) {
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName("my-ds");
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().parameterTransformer(parameterTransformer).build();
 
-        return StatementProxyLogic.Builder.create()
+        return StatementProxyHandler.Builder.create()
                 .statement(ps, StatementType.PREPARED)
                 .query("my-query")
                 .connectionInfo(connectionInfo)

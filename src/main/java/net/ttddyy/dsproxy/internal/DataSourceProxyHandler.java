@@ -17,9 +17,9 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 
 /**
- * Proxy logic for {@link DataSource}, built by {@link JdbcProxies}.
+ * Proxy handler for {@link DataSource}, built by {@link JdbcProxies}.
  *
- * <p>Create one per proxy with {@link #DataSourceProxyLogic(DataSource, ProxyConfig)}. {@code getConnection} returns a
+ * <p>Create one per proxy with {@link #DataSourceProxyHandler(DataSource, ProxyConfig)}. {@code getConnection} returns a
  * connection proxy made by {@code proxyConfig.getJdbcProxyFactory()}; {@code close()} closes the target (or what it
  * wraps) without listener callbacks.
  *
@@ -33,18 +33,18 @@ import java.sql.Connection;
  * @author Tadaya Tsuyukubo
  * @since 1.2
  */
-public class DataSourceProxyLogic extends ProxyLogicSupport {
+public class DataSourceProxyHandler extends ProxyHandlerSupport {
 
     private final DataSource dataSource;
     private final ProxyConfig proxyConfig;
 
-    public DataSourceProxyLogic(DataSource dataSource, ProxyConfig proxyConfig) {
+    public DataSourceProxyHandler(DataSource dataSource, ProxyConfig proxyConfig) {
         this.dataSource = dataSource;
         this.proxyConfig = proxyConfig;
     }
 
     /**
-     * Handles one call on the proxy {@code DataSource}. The proxy forwards every call here: {@link JdbcProxies} passes this logic to the
+     * Handles one call on the proxy {@code DataSource}. The proxy forwards every call here: {@link JdbcProxies} passes this handler to the
      * {@link net.ttddyy.dsproxy.JdbcProxyFactory} as the proxy's {@link java.lang.reflect.InvocationHandler}.
      *
      * @param proxy the proxy object the call was made on (not the target)
@@ -64,7 +64,7 @@ public class DataSourceProxyLogic extends ProxyLogicSupport {
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.dataSource, this.proxyConfig, args);

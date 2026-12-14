@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Mutable {@link QueryExecutionContext} used by the proxy logic to populate values.
+ * Mutable {@link QueryExecutionContext} used by the proxy handler to populate values.
  *
  * @author Tadaya Tsuyukubo
  * @since 2.0.0

@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyLogic;
+import net.ttddyy.dsproxy.ResultSetProxyHandler;
 
 import org.jspecify.annotations.Nullable;
 
@@ -27,16 +27,16 @@ import static java.lang.Boolean.TRUE;
 import static java.lang.String.format;
 
 /**
- * {@link ResultSetProxyLogic} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
+ * {@link ResultSetProxyHandler} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
  * reads.
  *
- * <p>Usually created by {@link net.ttddyy.dsproxy.ResultSetProxyLogicFactory#REPEATABLE_READ}; otherwise use {@link Builder}.
+ * <p>Usually created by {@link net.ttddyy.dsproxy.ResultSetProxyHandlerFactory#REPEATABLE_READ}; otherwise use {@link Builder}.
  *
  * @author Liam Williams
  * @author Réda Housni Alaoui
  * @since 1.4
  */
-public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport implements ResultSetProxyLogic {
+public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport implements ResultSetProxyHandler {
 
     private static final Set<String> POSITION_METHODS = Set.of("getRow", "isBeforeFirst", "isAfterLast", "isFirst", "isLast");
 
@@ -70,15 +70,15 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
             return new Builder();
         }
 
-        public RepeatableReadResultSetProxyLogic build() {
-            RepeatableReadResultSetProxyLogic logic = new RepeatableReadResultSetProxyLogic(this.queries, this.generatedKeys);
-            logic.resultSet = this.resultSet;
-            logic.connectionInfo = this.connectionInfo;
-            logic.proxyStatement = Objects.requireNonNull(this.proxyStatement, "proxyStatement");
-            logic.proxyConfig = this.proxyConfig;
-            logic.columnNameToIndex = this.columnNameToIndex;
-            logic.columnCount = this.columnCount;
-            return logic;
+        public RepeatableReadResultSetProxyHandler build() {
+            RepeatableReadResultSetProxyHandler handler = new RepeatableReadResultSetProxyHandler(this.queries, this.generatedKeys);
+            handler.resultSet = this.resultSet;
+            handler.connectionInfo = this.connectionInfo;
+            handler.proxyStatement = Objects.requireNonNull(this.proxyStatement, "proxyStatement");
+            handler.proxyConfig = this.proxyConfig;
+            handler.columnNameToIndex = this.columnNameToIndex;
+            handler.columnCount = this.columnCount;
+            return handler;
         }
 
         public Builder resultSet(ResultSet resultSet) {
@@ -162,7 +162,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
      * @since 2.0.0
      */
     @SuppressWarnings("NullAway.Init")  // the remaining fields are set by Builder.build()
-    protected RepeatableReadResultSetProxyLogic(List<QueryInfo> queries, boolean generatedKeys) {
+    protected RepeatableReadResultSetProxyHandler(List<QueryInfo> queries, boolean generatedKeys) {
         this.queries = queries;
         this.generatedKeys = generatedKeys;
     }
@@ -179,7 +179,7 @@ public class RepeatableReadResultSetProxyLogic extends ProxyLogicSupport impleme
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
         if (isCommonMethod(methodName)) {

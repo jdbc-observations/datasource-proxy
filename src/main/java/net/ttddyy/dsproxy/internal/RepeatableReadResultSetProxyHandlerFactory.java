@@ -1,8 +1,8 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyLogic;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyHandler;
+import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.DataSourceProxyException;
@@ -17,18 +17,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Factory for creating {@link RepeatableReadResultSetProxyLogic}.
+ * Factory for creating {@link RepeatableReadResultSetProxyHandler}.
  *
  * @author Tadaya Tsuyukubo
  * @author Liam Williams
  * @since 1.4.3
  */
-public class RepeatableReadResultSetProxyLogicFactory implements ResultSetProxyLogicFactory {
+public class RepeatableReadResultSetProxyHandlerFactory implements ResultSetProxyHandlerFactory {
 
     @Override
-    public ResultSetProxyLogic create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
+    public ResultSetProxyHandler create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
         Map<String, Integer> columnNameToIndex = columnNameToIndex(resultSet);
-        return RepeatableReadResultSetProxyLogic.Builder.create()
+        return RepeatableReadResultSetProxyHandler.Builder.create()
                 .resultSet(resultSet)
                 .queries(queries)
                 .generatedKeys(generatedKeys)

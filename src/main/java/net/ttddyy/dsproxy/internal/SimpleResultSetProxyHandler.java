@@ -1,8 +1,8 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyLogic;
-import net.ttddyy.dsproxy.ResultSetProxyLogicFactory;
+import net.ttddyy.dsproxy.ResultSetProxyHandler;
+import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 
 import org.jspecify.annotations.Nullable;
 
@@ -16,16 +16,16 @@ import java.sql.Statement;
 import java.util.List;
 
 /**
- * Default {@link ResultSetProxyLogic}: delegates every call to the actual {@link ResultSet} and fires
+ * Default {@link ResultSetProxyHandler}: delegates every call to the actual {@link ResultSet} and fires
  * {@code eachResultRow} for each row read.
  *
- * <p>Usually created by {@link ResultSetProxyLogicFactory#DEFAULT}; the constructor takes the same arguments as
- * {@link ResultSetProxyLogicFactory#create}.
+ * <p>Usually created by {@link ResultSetProxyHandlerFactory#DEFAULT}; the constructor takes the same arguments as
+ * {@link ResultSetProxyHandlerFactory#create}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */
-public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements ResultSetProxyLogic {
+public class SimpleResultSetProxyHandler extends ProxyHandlerSupport implements ResultSetProxyHandler {
 
     private final ResultSet resultSet;
     private final List<QueryInfo> queries;
@@ -44,7 +44,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
      * @param proxyConfig    proxy config
      * @since 2.0.0
      */
-    public SimpleResultSetProxyLogic(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
+    public SimpleResultSetProxyHandler(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys, ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
         this.resultSet = resultSet;
         this.queries = queries;
         this.generatedKeys = generatedKeys;
@@ -64,7 +64,7 @@ public class SimpleResultSetProxyLogic extends ProxyLogicSupport implements Resu
     }
 
     @Override
-    protected @Nullable Object performProxyLogic(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);

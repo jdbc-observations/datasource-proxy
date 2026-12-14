@@ -21,7 +21,7 @@ class StatementMethodNamesTest {
                 StatementMethodNames.BATCH_EXEC_METHODS, StatementMethodNames.QUERY_EXEC_METHODS,
                 StatementMethodNames.EXEC_METHODS, StatementMethodNames.JDBC4_METHODS,
                 StatementMethodNames.METHODS_TO_RETURN_RESULTSET, StatementMethodNames.METHODS_TO_INTERCEPT,
-                StatementMethodNames.METHODS_TO_OPERATE_PARAMETER, ProxyLogicSupport.COMMON_METHOD_NAMES);
+                StatementMethodNames.METHODS_TO_OPERATE_PARAMETER, ProxyHandlerSupport.COMMON_METHOD_NAMES);
         assertThat(sets).allSatisfy(set -> assertThat(set).isNotEmpty());
         assertThat(StatementMethodNames.EXEC_METHODS).contains("executeQuery", "executeBatch");
         assertThat(StatementMethodNames.METHODS_TO_INTERCEPT).contains("getConnection", "setString", "toString");
@@ -30,7 +30,7 @@ class StatementMethodNamesTest {
                 Statement.class.getMethod("executeUpdate", String.class))).isTrue();
 
         // private constants: initialize the class
-        Class.forName(RepeatableReadResultSetProxyLogic.class.getName(), true, getClass().getClassLoader());
+        Class.forName(RepeatableReadResultSetProxyHandler.class.getName(), true, getClass().getClassLoader());
     }
 
 }

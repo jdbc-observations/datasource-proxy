@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Verifies that the proxy logic dispatches through {@link ProxyDataSourceListener} against a real database.
+ * Verifies that the proxy handler dispatches through {@link ProxyDataSourceListener} against a real database.
  *
  * @author Tadaya Tsuyukubo
  */

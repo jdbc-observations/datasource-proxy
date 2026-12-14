@@ -3,10 +3,10 @@ package net.ttddyy.dsproxy.internal;
 import java.util.Arrays;
 import java.util.Set;
 
-import static net.ttddyy.dsproxy.internal.ProxyLogicSupport.COMMON_METHOD_NAMES;
+import static net.ttddyy.dsproxy.internal.ProxyHandlerSupport.COMMON_METHOD_NAMES;
 
 /**
- * Method names that proxy logic classes have interested in.
+ * Method names that proxy handler classes have interested in.
  *
  * @author Tadaya Tsuyukubo
  * @see java.sql.Statement

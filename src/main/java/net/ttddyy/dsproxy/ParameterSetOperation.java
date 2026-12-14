@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.internal.StatementMethodNames;
-import net.ttddyy.dsproxy.internal.StatementProxyLogic;
+import net.ttddyy.dsproxy.internal.StatementProxyHandler;
 
 import org.jspecify.annotations.Nullable;
 
@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
  * Keeps a method and its arguments when a parameter-setting method is called.
  *
  * @author Tadaya Tsuyukubo
- * @see StatementProxyLogic
+ * @see StatementProxyHandler
  * @since 1.2
  */
 public class ParameterSetOperation {

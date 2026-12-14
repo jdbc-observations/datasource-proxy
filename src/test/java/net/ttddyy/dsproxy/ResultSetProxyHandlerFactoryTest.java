@@ -14,9 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The built-in ResultSet logic is reached through {@link ResultSetProxyLogicFactory} constants.
+ * The built-in ResultSet handler is reached through {@link ResultSetProxyHandlerFactory} constants.
  */
-class ResultSetProxyLogicFactoryTest {
+class ResultSetProxyHandlerFactoryTest {
 
     private DataSource hsql;
 
@@ -33,7 +33,7 @@ class ResultSetProxyLogicFactoryTest {
     @Test
     void repeatableReadConstantAllowsRereading() throws Exception {
         DataSource ds = ProxyDataSourceBuilder.create(this.hsql)
-                .proxyResultSet(ResultSetProxyLogicFactory.REPEATABLE_READ).build();
+                .proxyResultSet(ResultSetProxyHandlerFactory.REPEATABLE_READ).build();
 
         try (Connection conn = ds.getConnection(); Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("select name from emp where id = 1")) {
@@ -49,9 +49,9 @@ class ResultSetProxyLogicFactoryTest {
     @Test
     void wrappingFactoryDelegatesByQuery() throws Exception {
         // the user guide example: repeatable read only for selected queries
-        ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
+        ResultSetProxyHandlerFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
             boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && q.getQuery().contains("/* reread */"));
-            return (match ? ResultSetProxyLogicFactory.REPEATABLE_READ : ResultSetProxyLogicFactory.DEFAULT)
+            return (match ? ResultSetProxyHandlerFactory.REPEATABLE_READ : ResultSetProxyHandlerFactory.DEFAULT)
                     .create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
         };
         DataSource ds = ProxyDataSourceBuilder.create(this.hsql).proxyResultSet(factory).build();

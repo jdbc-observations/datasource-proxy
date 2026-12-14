@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * @author Tadaya Tsuyukubo
  */
-class ProxyLogicSupportTest {
+class ProxyHandlerSupportTest {
 
     @Test
     void proceedMethodExecution() throws Throwable {
@@ -171,7 +171,7 @@ class ProxyLogicSupportTest {
         assertThat(invokedMethodArgs.get()).isSameAs(replacedMethodArgs);
     }
 
-    private static class Custom extends ProxyLogicSupport {
+    private static class Custom extends ProxyHandlerSupport {
 
         private final CustomCallback callback;
 
@@ -185,7 +185,7 @@ class ProxyLogicSupportTest {
         }
 
         @Override
-        protected Object performProxyLogic(Object proxy, Method method, Object[] args, MethodExecutionContext methodContext) throws Throwable {
+        protected Object performProxyHandler(Object proxy, Method method, Object[] args, MethodExecutionContext methodContext) throws Throwable {
             return this.callback.invoke(proxy, method, args);
         }
     }
