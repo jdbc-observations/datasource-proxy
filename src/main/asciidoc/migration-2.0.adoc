@@ -31,7 +31,7 @@ Packages are reorganized: the base package `net.ttddyy.dsproxy` holds the entry 
 extension points; `listener` holds the listener contract; each built-in feature has its own package (`count`,
 `listener.logging`, `listener.lifecycle`, `transform`); the proxy engine is in the non-exported
 `net.ttddyy.dsproxy.internal`. The `proxy`, `proxy.jdk` and `support` packages are gone. Classes that moved keep their
-names:
+names, except `ResultSetProxyLogic` and `ResultSetProxyLogicFactory` (see below):
 
 [cols="1,1"]
 |===
@@ -42,8 +42,8 @@ names:
 |`net.ttddyy.dsproxy.proxy.JdbcProxyFactory` |`net.ttddyy.dsproxy.JdbcProxyFactory` (new shape; see <<migration-integrations>>)
 |`net.ttddyy.dsproxy.proxy.ProxyJdbcObject` |`net.ttddyy.dsproxy.ProxyJdbcObject`
 |`net.ttddyy.dsproxy.proxy.NativeJdbcExtractUtils` |`net.ttddyy.dsproxy.NativeJdbcExtractUtils`
-|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogic` |`net.ttddyy.dsproxy.ResultSetProxyLogic`
-|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory` |`net.ttddyy.dsproxy.ResultSetProxyLogicFactory`
+|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogic` |`net.ttddyy.dsproxy.ResultSetProxyHandler`
+|`net.ttddyy.dsproxy.proxy.ResultSetProxyLogicFactory` |`net.ttddyy.dsproxy.ResultSetProxyHandlerFactory`
 |`net.ttddyy.dsproxy.proxy.ParameterKey` |`net.ttddyy.dsproxy.ParameterKey`
 |`net.ttddyy.dsproxy.proxy.ParameterSetOperation` |`net.ttddyy.dsproxy.ParameterSetOperation`
 |`net.ttddyy.dsproxy.proxy.DefaultConnectionIdManager` |`net.ttddyy.dsproxy.DefaultConnectionIdManager`
@@ -52,12 +52,18 @@ names:
 |`net.ttddyy.dsproxy.QueryType` |`net.ttddyy.dsproxy.count.QueryType`
 |`net.ttddyy.dsproxy.listener.QueryUtils` |`net.ttddyy.dsproxy.count.QueryUtils`
 |`net.ttddyy.dsproxy.listener.TracingMethodListener` |`net.ttddyy.dsproxy.listener.logging.TracingMethodListener`
-|`net.ttddyy.dsproxy.proxy.SimpleResultSetProxyLogicFactory` |`ResultSetProxyLogicFactory.DEFAULT`
-|`net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory` |`ResultSetProxyLogicFactory.REPEATABLE_READ`
+|`net.ttddyy.dsproxy.proxy.SimpleResultSetProxyLogicFactory` |`ResultSetProxyHandlerFactory.DEFAULT`
+|`net.ttddyy.dsproxy.proxy.RepeatableReadResultSetProxyLogicFactory` |`ResultSetProxyHandlerFactory.REPEATABLE_READ`
 |`net.ttddyy.dsproxy.proxy.ObjectArrayUtils`, `GeneratedKeysUtils` |not public (internal helpers)
 |`net.ttddyy.dsproxy.proxy` `*ProxyLogic`, `ProxyLogicSupport`, `StatementMethodNames`; `net.ttddyy.dsproxy.proxy.jdk.*` |not public; see <<migration-integrations>>
 |`NoOpQueryTransformer`, `NoOpParameterTransformer` |`QueryTransformer.DEFAULT`, `ParameterTransformer.DEFAULT`
 |===
+
+`ResultSetProxyLogic` and `ResultSetProxyLogicFactory` are renamed to `ResultSetProxyHandler` and
+`ResultSetProxyHandlerFactory`. On `ProxyConfig`, `Builder.resultSetProxyLogicFactory(...)` and
+`generatedKeysProxyLogicFactory(...)` are renamed to `resultSetProxyHandlerFactory(...)` and
+`generatedKeysProxyHandlerFactory(...)`, and `getResultSetProxyLogicFactory()` and `getGeneratedKeysProxyLogicFactory()`
+to `getResultSetProxyHandlerFactory()` and `getGeneratedKeysProxyHandlerFactory()`.
 
 New in 2.0 and placed by feature: query counting (`QueryCounter`, `QueryCountListener`, `DataSourceQueryCounter`,
 `QueryTypeDetector`) is in `net.ttddyy.dsproxy.count`; `CompositeProxyDataSourceListener` is in
@@ -348,7 +354,7 @@ Output changes:
 [[migration-resultset]]
 === ResultSet
 
-`ResultSetProxyLogic` creation now receives the queries that produced the result set, whether it is the generated keys,
+`ResultSetProxyHandler` creation now receives the queries that produced the result set, whether it is the generated keys,
 and the proxy `Statement` that created it (`proxyStatement`).
 The `queries` list is unmodifiable; it is empty when unknown (for example `getGeneratedKeys()` before any execution). For
 `getResultSet()` and `getGeneratedKeys()` it holds the previous execution's queries.
@@ -367,19 +373,19 @@ The `queries` list is unmodifiable; it is empty when unknown (for example `getGe
 |removed; see <<migration-integrations>>
 
 |`new SimpleResultSetProxyLogicFactory()`
-|`ResultSetProxyLogicFactory.DEFAULT`
+|`ResultSetProxyHandlerFactory.DEFAULT`
 
 |`new RepeatableReadResultSetProxyLogicFactory()`
-|`ResultSetProxyLogicFactory.REPEATABLE_READ`
+|`ResultSetProxyHandlerFactory.REPEATABLE_READ`
 
 |`new SimpleResultSetProxyLogic(...)`, `new RepeatableReadResultSetProxyLogic()`, `RepeatableReadResultSetProxyLogic.Builder`
-|not public; create the logic through `ResultSetProxyLogicFactory.DEFAULT` / `REPEATABLE_READ`
+|not public; create the handler through `ResultSetProxyHandlerFactory.DEFAULT` / `REPEATABLE_READ`
 
 |subclassing `ProxyLogicSupport` for a custom `ResultSetProxyLogic`
-|not public; choose or wrap the built-in logic in a custom factory, which keeps the listener callbacks
+|not public; choose or wrap the built-in handler in a custom factory, which keeps the listener callbacks
 
 |`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
-|`ResultSetProxyLogicFactory.REPEATABLE_READ` or `repeatableReadResultSet()` on the builder
+|`ResultSetProxyHandlerFactory.REPEATABLE_READ` or `repeatableReadResultSet()` on the builder
 |===
 
 *`ResultSet#getStatement()` returns the proxy.* On a proxy `ResultSet` (including generated keys), `getStatement()` now
@@ -388,7 +394,7 @@ on it reach listeners, its `close()` reaches the lifecycle listener, and `rs.get
 returned the original `Statement`. The original `ResultSet` (`ProxyJdbcObject#getTarget()`) still returns what the driver
 returns, normally the original `Statement`; with `ResultSet` proxying disabled (or generated-keys proxying, for
 generated keys), `getStatement()` returns the original. A
-custom `ResultSetProxyLogic` should return `proxyStatement` from `getStatement()` too.
+custom `ResultSetProxyHandler` should return `proxyStatement` from `getStatement()` too.
 
 *CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
 (HSQLDB, MySQL), and does not support `getObject(int, Class)`. When moving to repeatable-read, note that scrolling is not supported
@@ -400,14 +406,14 @@ cached objects without type conversion (for example, `getString` on an INT colum
 `ResultRowContext#getProxyResultSet()` is the proxy the application reads (for `executeQuery`, the same object as
 `QueryExecutionContext#getResult()`).
 
-*Repeatable-read `ResultSet` (#85).* The repeatable-read logic now delegates non-cursor methods (`findColumn`,
+*Repeatable-read `ResultSet` (#85).* The repeatable-read handler now delegates non-cursor methods (`findColumn`,
 `getFetchSize`, `getWarnings`, ...), which previously threw `UnsupportedOperationException`. Unsupported cursor moves
 (`absolute`, `relative`, `previous`, `first`, `last`, `afterLast`) and the update/insert/delete methods now throw
 `SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay
 position. `eachResultRow` fires only while reading from the database, not on replay.
 
-*Repeatable read only for `INSERT ... RETURNING` (#114).* Select the logic by query text with a custom
-`ResultSetProxyLogicFactory`; see "Using a custom ResultSet proxy" in the user guide.
+*Repeatable read only for `INSERT ... RETURNING` (#114).* Select the handler by query text with a custom
+`ResultSetProxyHandlerFactory`; see "Using a custom ResultSet proxy" in the user guide.
 
 [[migration-datasource-proxy]]
 === DataSource proxy

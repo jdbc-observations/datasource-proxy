@@ -194,13 +194,13 @@ Based on `ResultSet` implementation, reading values may be limited to only once;
 `ProxyDataSourceListener` reads values from generated-keys' `ResultSet` and upper layer tries to read values from it,
 the `ResultSet` may not allow the repeated read.
 
-To allow multiple reads, you can proxy the generated-keys' `ResultSet` with the repeatable-read logic
-(`ResultSetProxyLogicFactory.REPEATABLE_READ`).
+To allow multiple reads, you can proxy the generated-keys' `ResultSet` with the repeatable-read handler
+(`ResultSetProxyHandlerFactory.REPEATABLE_READ`).
 
 ```java
 builder
    // specify proxy factory for generated-keys' result-set
-  .autoRetrieveGeneratedKeys(false, ResultSetProxyLogicFactory.REPEATABLE_READ)
+  .autoRetrieveGeneratedKeys(false, ResultSetProxyHandlerFactory.REPEATABLE_READ)
   // equivalent of above
   //   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
   .build();
@@ -221,8 +221,8 @@ builder
   .build();
 ```
 
-In addition, the `proxyResultSet()` method takes `ResultSetProxyLogicFactory` to add some logic on
-interacting with `ResultSet`. Default logic is no-op.
+In addition, the `proxyResultSet()` method takes `ResultSetProxyHandlerFactory` to add some logic on
+interacting with `ResultSet`. Default handler is no-op.
 
 NOTE: This proxying does NOT apply to the `ResultSet` from `getGeneratedKeys()`. To proxy the result of
 `getGeneratedKeys()`, see <<proxying-generated-keys>>.
@@ -250,14 +250,14 @@ builder
 [[repeatable-read-resultset]]
 ==== Repeatable read ResultSet
 
-The repeatable-read logic (`ResultSetProxyLogicFactory.REPEATABLE_READ`) allows `ResultSet` to be consumed more than once.
+The repeatable-read handler (`ResultSetProxyHandlerFactory.REPEATABLE_READ`) allows `ResultSet` to be consumed more than once.
 
 
 ```java
 builder
   // configure listeners
   .repeatableReadResultSet()
-//  .proxyResultSet(ResultSetProxyLogicFactory.REPEATABLE_READ)  // same as above
+//  .proxyResultSet(ResultSetProxyHandlerFactory.REPEATABLE_READ)  // same as above
   .build();
 ```
 
@@ -265,20 +265,20 @@ builder
 ==== Using a custom ResultSet proxy
 
 The `proxyResultSet` and `autoRetrieveGeneratedKeys` methods on the `ProxyDataSourceBuilder` can take a
-`ResultSetProxyLogicFactory`. The built-in logic is available as `ResultSetProxyLogicFactory.DEFAULT` (forward-only) and
-`ResultSetProxyLogicFactory.REPEATABLE_READ`. A custom factory chooses between them, or wraps the logic they create, and
-delegates; the built-in logic is what fires the `beforeMethod`, `afterMethod` and `eachResultRow` callbacks.
+`ResultSetProxyHandlerFactory`. The built-in handler is available as `ResultSetProxyHandlerFactory.DEFAULT` (forward-only) and
+`ResultSetProxyHandlerFactory.REPEATABLE_READ`. A custom factory chooses between them, or wraps the handler they create, and
+delegates; the built-in handler is what fires the `beforeMethod`, `afterMethod` and `eachResultRow` callbacks.
 
-For example, to use the repeatable-read logic only for `INSERT ... RETURNING` (databases such as PostgreSQL return the
-generated values through a normal result set), select the logic by query text:
+For example, to use the repeatable-read handler only for `INSERT ... RETURNING` (databases such as PostgreSQL return the
+generated values through a normal result set), select the handler by query text:
 
 ```java
 Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
-ResultSetProxyLogicFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
+ResultSetProxyHandlerFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
     boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
     return match
-            ? ResultSetProxyLogicFactory.REPEATABLE_READ.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
-            : ResultSetProxyLogicFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
+            ? ResultSetProxyHandlerFactory.REPEATABLE_READ.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
+            : ResultSetProxyHandlerFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
 };
 builder.proxyResultSet(factory);
 ```
