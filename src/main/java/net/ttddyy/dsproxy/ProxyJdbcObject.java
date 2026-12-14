@@ -12,7 +12,7 @@ package net.ttddyy.dsproxy;
 public interface ProxyJdbcObject {
 
     /**
-     * Method to return wrapped source object(Connection, Statement, PreparedStatement, CallableStatement).
+     * Method to return wrapped source object (DataSource, Connection, Statement, PreparedStatement, CallableStatement, ResultSet).
      *
      * @return source object
      */

@@ -78,8 +78,9 @@ public final class NativeJdbcExtractUtils {
     /**
      * Returns the {@link ResultSet} wrapped by datasource-proxy proxies.
      *
-     * <p>Calls on the returned result set bypass the proxy: listeners do not see them, and moving its cursor leaves a
-     * proxy that caches values (such as the repeatable-read handler) out of step with the real position.
+     * <p>Calls on the returned result set bypass the proxy, so listeners do not see them. Moving its cursor while a
+     * repeatable-read proxy is still on its first pass leaves rows missing from the proxy's cache, or cached from the
+     * wrong row.
      *
      * @param resultSet a result set, proxied or not
      * @return the innermost non-proxy result set, or {@code resultSet} itself if it is not a proxy
