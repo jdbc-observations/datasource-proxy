@@ -58,7 +58,7 @@ returns the argument unchanged if it is not a proxy:
 ----
 Connection original = NativeJdbcExtractUtils.getConnection(connection);
 Statement originalStatement = NativeJdbcExtractUtils.getStatement(statement);
-// also: getPreparedStatement(...), getCallableStatement(...)
+// also: getPreparedStatement(...), getCallableStatement(...), getResultSet(...), getDataSource(...)
 ----
 
 Use it when you need the object the proxy wraps, for example to call a driver-specific API.

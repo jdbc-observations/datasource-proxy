@@ -8,6 +8,10 @@ import java.lang.reflect.Method;
  * Proxy handler for {@link java.sql.ResultSet}, created by a {@link ResultSetProxyHandlerFactory}. It is the
  * {@link InvocationHandler} of the proxy {@code ResultSet}.
  *
+ * <p>The proxy also implements {@link ProxyJdbcObject}, so the handler must answer
+ * {@link ProxyJdbcObject#getTarget()} with the wrapped {@code ResultSet}; {@link NativeJdbcExtractUtils} relies on it.
+ * Extending {@code net.ttddyy.dsproxy.internal.ProxyHandlerSupport} does this.
+ *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */

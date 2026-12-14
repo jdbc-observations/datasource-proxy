@@ -3,7 +3,10 @@ package net.ttddyy.dsproxy;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Statement;
+
+import javax.sql.DataSource;
 
 /**
  * Retrieves the JDBC object that a datasource-proxy proxy wraps.
@@ -70,6 +73,29 @@ public final class NativeJdbcExtractUtils {
      */
     public static CallableStatement getCallableStatement(CallableStatement callableStatement) {
         return getNativeJdbcObject(callableStatement);
+    }
+
+    /**
+     * Returns the {@link ResultSet} wrapped by datasource-proxy proxies.
+     *
+     * <p>Calls on the returned result set bypass the proxy: listeners do not see them, and moving its cursor leaves a
+     * proxy that caches values (such as the repeatable-read handler) out of step with the real position.
+     *
+     * @param resultSet a result set, proxied or not
+     * @return the innermost non-proxy result set, or {@code resultSet} itself if it is not a proxy
+     */
+    public static ResultSet getResultSet(ResultSet resultSet) {
+        return getNativeJdbcObject(resultSet);
+    }
+
+    /**
+     * Returns the {@link DataSource} wrapped by datasource-proxy proxies.
+     *
+     * @param dataSource a data source, proxied or not
+     * @return the innermost non-proxy data source, or {@code dataSource} itself if it is not a proxy
+     */
+    public static DataSource getDataSource(DataSource dataSource) {
+        return getNativeJdbcObject(dataSource);
     }
 
     @SuppressWarnings("unchecked")

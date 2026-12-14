@@ -1,13 +1,18 @@
 package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.internal.JdbcProxies;
+import net.ttddyy.dsproxy.internal.SimpleResultSetProxyHandlerFactory;
 
 import org.junit.jupiter.api.Test;
 
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.List;
+
+import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -81,6 +86,26 @@ class NativeJdbcExtractUtilsTest {
         // check non-proxy
         result = NativeJdbcExtractUtils.getCallableStatement(source);
         assertThat(result).isSameAs(source);
+    }
+
+    @Test
+    void getResultSet() {
+        ResultSet source = mock(ResultSet.class);
+        ProxyConfig proxyConfig = ProxyConfig.Builder.create()
+                .resultSetProxyHandlerFactory(new SimpleResultSetProxyHandlerFactory()).build();
+        ResultSet proxy = JdbcProxies.createResultSet(source, List.of(), getConnectionInfo(), null, proxyConfig);
+
+        assertThat(NativeJdbcExtractUtils.getResultSet(proxy)).isSameAs(source);
+        assertThat(NativeJdbcExtractUtils.getResultSet(source)).isSameAs(source);
+    }
+
+    @Test
+    void getDataSource() {
+        DataSource source = mock(DataSource.class);
+        DataSource proxy = JdbcProxies.createDataSource(source, ProxyConfig.Builder.create().build());
+
+        assertThat(NativeJdbcExtractUtils.getDataSource(proxy)).isSameAs(source);
+        assertThat(NativeJdbcExtractUtils.getDataSource(source)).isSameAs(source);
     }
 
     private ConnectionInfo getConnectionInfo() {
