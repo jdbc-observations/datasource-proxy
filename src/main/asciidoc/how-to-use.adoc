@@ -222,7 +222,7 @@ builder
 ```
 
 In addition, the `proxyResultSet()` method takes `ResultSetProxyHandlerFactory` to add some logic on
-interacting with `ResultSet`. Default handler is no-op.
+interacting with `ResultSet`. The default handler passes calls through and fires the listener callbacks.
 
 NOTE: This proxying does NOT apply to the `ResultSet` from `getGeneratedKeys()`. To proxy the result of
 `getGeneratedKeys()`, see <<proxying-generated-keys>>.
