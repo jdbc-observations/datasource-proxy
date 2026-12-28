@@ -60,6 +60,7 @@ public class ProxyDataSourceBuilder {
     private boolean retrieveIsolation;
     // all explicitly registered listeners in call order
     private List<ProxyDataSourceListener> registeredListeners = new ArrayList<>();
+    private final List<JdbcInterceptor> interceptors = new ArrayList<>();
 
     private @Nullable ParameterTransformer parameterTransformer;
     private @Nullable QueryTransformer queryTransformer;
@@ -358,6 +359,19 @@ public class ProxyDataSourceBuilder {
      */
     public ProxyDataSourceBuilder listener(ProxyDataSourceListener listener) {
         this.registeredListeners.add(listener);
+        return this;
+    }
+
+    /**
+     * Register a {@link JdbcInterceptor} around the driver calls of the proxies. Interceptors run in call order, the
+     * first registered outermost.
+     *
+     * @param interceptor an interceptor to register
+     * @return builder
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder interceptor(JdbcInterceptor interceptor) {
+        this.interceptors.add(interceptor);
         return this;
     }
 
@@ -864,6 +878,7 @@ public class ProxyDataSourceBuilder {
             this.connectionIdManager = new DefaultConnectionIdManager();
         }
         proxyConfigBuilder.connectionIdManager(this.connectionIdManager);
+        this.interceptors.forEach(proxyConfigBuilder::interceptor);
 
         // this can be null if creation of resultset proxy is disabled
         proxyConfigBuilder.resultSetProxyHandlerFactory(this.resultSetProxyHandlerFactory);

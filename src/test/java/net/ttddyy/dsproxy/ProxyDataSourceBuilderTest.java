@@ -502,4 +502,12 @@ class ProxyDataSourceBuilderTest {
         assertThat(proxyConfig.isRetrieveIsolationLevel()).isTrue();
     }
 
+    @Test
+    void interceptorReachesProxyConfig() {
+        JdbcInterceptor a = invocation -> invocation.proceed();
+        JdbcInterceptor b = invocation -> invocation.proceed();
+        DataSource ds = ProxyDataSourceBuilder.create(DS).interceptor(a).interceptor(b).build();
+        assertThat(config(ds).getInterceptors()).containsExactly(a, b);
+    }
+
 }

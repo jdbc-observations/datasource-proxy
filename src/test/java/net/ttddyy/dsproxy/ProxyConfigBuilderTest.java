@@ -43,4 +43,16 @@ class ProxyConfigBuilderTest {
         assertThat(listeners(copied)).containsExactly(listener1, listener2, listener3);
         assertThat(listeners(original)).as("original is not modified").containsExactly(listener1, listener2);
     }
+
+    @Test
+    void interceptorsKeepOrderAndSurviveFrom() {
+        JdbcInterceptor a = invocation -> invocation.proceed();
+        JdbcInterceptor b = invocation -> invocation.proceed();
+
+        assertThat(ProxyConfig.Builder.create().build().getInterceptors()).isEmpty();
+
+        ProxyConfig original = ProxyConfig.Builder.create().interceptor(a).interceptor(b).build();
+        assertThat(original.getInterceptors()).containsExactly(a, b);
+        assertThat(ProxyConfig.Builder.from(original).build().getInterceptors()).containsExactly(a, b);
+    }
 }

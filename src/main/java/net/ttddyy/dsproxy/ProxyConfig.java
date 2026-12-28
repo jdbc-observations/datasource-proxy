@@ -32,6 +32,7 @@ public class ProxyConfig {
     public static class Builder {
         private String dataSourceName = "";
         private final List<ProxyDataSourceListener> listeners = new ArrayList<>();
+        private final List<JdbcInterceptor> interceptors = new ArrayList<>();
         private QueryTransformer queryTransformer = QueryTransformer.DEFAULT;
         private ParameterTransformer parameterTransformer = ParameterTransformer.DEFAULT;
         private JdbcProxyFactory jdbcProxyFactory = JdbcProxyFactory.DEFAULT;
@@ -47,6 +48,7 @@ public class ProxyConfig {
         public static Builder from(ProxyConfig proxyConfig) {
             Builder builder = new Builder();
             builder.listeners.addAll(proxyConfig.listener.getListeners());
+            builder.interceptors.addAll(proxyConfig.interceptors);
             return builder
                     .dataSourceName(proxyConfig.dataSourceName)
                     .queryTransformer(proxyConfig.queryTransformer)
@@ -67,6 +69,7 @@ public class ProxyConfig {
             ProxyConfig proxyConfig = new ProxyConfig();
             proxyConfig.dataSourceName = this.dataSourceName;
             proxyConfig.listener = new CompositeProxyDataSourceListener(this.listeners);
+            proxyConfig.interceptors = List.copyOf(this.interceptors);
             proxyConfig.queryTransformer = this.queryTransformer;
             proxyConfig.parameterTransformer = this.parameterTransformer;
             proxyConfig.jdbcProxyFactory = this.jdbcProxyFactory;
@@ -99,6 +102,18 @@ public class ProxyConfig {
          */
         public Builder listener(ProxyDataSourceListener listener) {
             this.listeners.add(listener);
+            return this;
+        }
+
+        /**
+         * Register a {@link JdbcInterceptor}. The first registered is the outermost.
+         *
+         * @param interceptor interceptor
+         * @return builder
+         * @since 2.0.0
+         */
+        public Builder interceptor(JdbcInterceptor interceptor) {
+            this.interceptors.add(interceptor);
             return this;
         }
 
@@ -168,6 +183,7 @@ public class ProxyConfig {
 
     private String dataSourceName;
     private CompositeProxyDataSourceListener listener;
+    private List<JdbcInterceptor> interceptors = List.of();
     private QueryTransformer queryTransformer;
     private ParameterTransformer parameterTransformer;
     private JdbcProxyFactory jdbcProxyFactory;
@@ -190,6 +206,14 @@ public class ProxyConfig {
      */
     public ProxyDataSourceListener getListener() {
         return this.listener;
+    }
+
+    /**
+     * @return registered interceptors in registration order (first = outermost); unmodifiable, never {@code null}
+     * @since 2.0.0
+     */
+    public List<JdbcInterceptor> getInterceptors() {
+        return this.interceptors;
     }
 
     public QueryTransformer getQueryTransformer() {
