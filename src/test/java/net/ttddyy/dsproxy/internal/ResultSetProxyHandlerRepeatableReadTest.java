@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
+import net.ttddyy.dsproxy.ResultSetProxyMode;
+
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 
@@ -27,7 +29,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class RepeatableReadResultSetProxyHandlerTest {
+class ResultSetProxyHandlerRepeatableReadTest {
 
     private static final int NUMBER_OF_COLUMNS = 3;
     private static final String COLUMN_1_LABEL = "FIRST";
@@ -41,7 +43,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void nonCursorMethodsDelegate() throws Throwable {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
-            RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+            ResultSetProxyHandler handler = createProxyHandler(rs);
             assertThat(invoke(handler, "findColumn", new Class<?>[]{String.class}, "ID")).isEqualTo(1);
             assertThat(invoke(handler, "getFetchSize")).isEqualTo(rs.getFetchSize());
             invoke(handler, "getWarnings");
@@ -54,7 +56,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void positionMethodsFollowReplay() throws Throwable {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
-            RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+            ResultSetProxyHandler handler = createProxyHandler(rs);
             while (invokeNext(handler)) {
             }
             invokeBeforeFirst(handler);
@@ -78,7 +80,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void positionMethodsDelegateOnFirstPass() throws Throwable {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp order by id")) {
-            RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+            ResultSetProxyHandler handler = createProxyHandler(rs);
             assertThat(invokeNext(handler)).isTrue();
             assertThat(rs.getRow()).isEqualTo(1);
             assertThat(invoke(handler, "getRow")).isEqualTo(rs.getRow());
@@ -91,7 +93,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void wasNullAfterReplay() throws Throwable {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select id, cast(null as varchar(10)) as n from emp order by id")) {
-            RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+            ResultSetProxyHandler handler = createProxyHandler(rs);
             while (invokeNext(handler)) {
                 invoke(handler, "getObject", new Class<?>[]{int.class}, 2);
             }
@@ -110,7 +112,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void positionMethodsOnEmptyReplay() throws Throwable {
         DataSource ds = TestUtils.getDataSourceWithData();
         try (Connection c = ds.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("select * from emp where id = -1")) {
-            RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+            ResultSetProxyHandler handler = createProxyHandler(rs);
             assertThat(invokeNext(handler)).isFalse();
             invokeBeforeFirst(handler);
             assertThat(invoke(handler, "isLast")).isEqualTo(false);
@@ -125,7 +127,7 @@ class RepeatableReadResultSetProxyHandlerTest {
 
     @Test
     void cursorMovesNotSupported() throws Throwable {
-        RepeatableReadResultSetProxyHandler handler = createProxyHandler(exampleResultSet());
+        ResultSetProxyHandler handler = createProxyHandler(exampleResultSet());
         assertThatThrownBy(() -> invoke(handler, "absolute", new Class<?>[]{int.class}, 1)).isInstanceOf(SQLFeatureNotSupportedException.class);
         assertThatThrownBy(() -> invoke(handler, "previous")).isInstanceOf(SQLFeatureNotSupportedException.class);
         assertThatThrownBy(() -> invoke(handler, "last")).isInstanceOf(SQLFeatureNotSupportedException.class);
@@ -134,31 +136,31 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void updateMethodsNotSupported() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler handler = createProxyHandler(resultSet);
+        ResultSetProxyHandler handler = createProxyHandler(resultSet);
         assertUpdatesNotSupported(handler);
         consumeResultSetAndCallBeforeFirst(resultSet, handler);
         invokeNext(handler);
         assertUpdatesNotSupported(handler);
     }
 
-    private void assertUpdatesNotSupported(RepeatableReadResultSetProxyHandler handler) {
+    private void assertUpdatesNotSupported(ResultSetProxyHandler handler) {
         assertThatThrownBy(() -> invoke(handler, "updateInt", new Class<?>[]{int.class, int.class}, 1, 5)).isInstanceOf(SQLFeatureNotSupportedException.class);
         assertThatThrownBy(() -> invoke(handler, "insertRow")).isInstanceOf(SQLFeatureNotSupportedException.class);
         assertThatThrownBy(() -> invoke(handler, "deleteRow")).isInstanceOf(SQLFeatureNotSupportedException.class);
     }
 
-    private Object invoke(RepeatableReadResultSetProxyHandler handler, String name) throws Throwable {
+    private Object invoke(ResultSetProxyHandler handler, String name) throws Throwable {
         return invoke(handler, name, new Class<?>[0]);
     }
 
-    private Object invoke(RepeatableReadResultSetProxyHandler handler, String name, Class<?>[] types, Object... args) throws Throwable {
+    private Object invoke(ResultSetProxyHandler handler, String name, Class<?>[] types, Object... args) throws Throwable {
         return handler.invoke(null, ResultSet.class.getMethod(name, types), args.length == 0 ? null : args);
     }
 
     @Test
     void getTargetReturnsTheResultSetFromTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         Method getTarget = ProxyJdbcObject.class.getMethod("getTarget");
 
@@ -170,7 +172,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getResultSetMetaDataReturnsTheResultSetMetaDataFromTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         Method getMetaData = ResultSet.class.getMethod("getMetaData");
 
@@ -182,7 +184,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void closeCallsCloseOnTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         invokeClose(resultSetProxyHandler);
 
@@ -192,7 +194,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnOnResultSetThatHasBeenConsumedTwiceThrowsException() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        final RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        final ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
         consumeResultSet(resultSet, resultSetProxyHandler);
@@ -200,7 +202,7 @@ class RepeatableReadResultSetProxyHandlerTest {
         assertThatThrownBy(new ThrowableAssert.ThrowingCallable() {
             @Override
             public void call() throws Throwable {
-                RepeatableReadResultSetProxyHandlerTest.this.invokeGetString(resultSetProxyHandler, 1);
+                ResultSetProxyHandlerRepeatableReadTest.this.invokeGetString(resultSetProxyHandler, 1);
             }
         }).isInstanceOf(SQLException.class).hasMessage("Result set exhausted. There were 2 result(s) only");
     }
@@ -208,7 +210,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnOnClosedResultSetThatHasBeenConsumedOnceThrowsException() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        final RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        final ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
         invokeClose(resultSetProxyHandler);
@@ -216,7 +218,7 @@ class RepeatableReadResultSetProxyHandlerTest {
         assertThatThrownBy(new ThrowableAssert.ThrowingCallable() {
             @Override
             public void call() throws Throwable {
-                RepeatableReadResultSetProxyHandlerTest.this.invokeGetString(resultSetProxyHandler, 1);
+                ResultSetProxyHandlerRepeatableReadTest.this.invokeGetString(resultSetProxyHandler, 1);
             }
         }).isInstanceOf(SQLException.class).hasMessage("Already closed");
     }
@@ -224,7 +226,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void nextOnUnconsumedResultSetThatHasMoreResultsDelegatesToTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
         when(resultSet.next()).thenReturn(true);
 
         boolean result = invokeNext(resultSetProxyHandler);
@@ -235,7 +237,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void nextOnUnconsumedResultThatHasNoMoreResultsSetDelegatesToTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
         when(resultSet.next()).thenReturn(false);
 
         boolean result = invokeNext(resultSetProxyHandler);
@@ -246,7 +248,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByIndexOnUnconsumedResultSetThatHasMoreResultsDelegatesToTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
         when(resultSet.next()).thenReturn(true);
         invokeNext(resultSetProxyHandler);
 
@@ -262,7 +264,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByLabelOnUnconsumedResultSetThatHasMoreResultsDelegatesToTheTarget() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
         when(resultSet.next()).thenReturn(true);
         invokeNext(resultSetProxyHandler);
 
@@ -276,14 +278,14 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByIndexOnConsumedResultSetBeforeCallingNextThrowsSQLException() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        final RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        final ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
 
         assertThatThrownBy(new ThrowableAssert.ThrowingCallable() {
             @Override
             public void call() throws Throwable {
-                RepeatableReadResultSetProxyHandlerTest.this.invokeGetString(resultSetProxyHandler, 1);
+                ResultSetProxyHandlerRepeatableReadTest.this.invokeGetString(resultSetProxyHandler, 1);
             }
         }).isInstanceOf(SQLException.class).hasMessage("Result set not advanced. Call next before any get method!");
     }
@@ -291,7 +293,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByIndexOnConsumedResultSetThatHasMoreResultsReturnsTheResultThatTheTargetDidTheFirstTime() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
         invokeNext(resultSetProxyHandler);
@@ -304,7 +306,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByNotExplicitelyConsumedIndexOnConsumedResultSetThatHasMoreResultsReturnsTheResultThatTheTargetDidTheFirstTime() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         when(resultSet.next()).thenReturn(true, true, false);
 
@@ -323,7 +325,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByLabelOnConsumedResultSetThatHasMoreResultsReturnsTheResultThatTheTargetDidTheFirstTime() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
         invokeNext(resultSetProxyHandler);
@@ -336,7 +338,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getColumnByLabelOnConsumedResultSetWithUnknownLabelThrowsIllegalArgumentException() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        final RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        final ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         consumeResultSetAndCallBeforeFirst(resultSet, resultSetProxyHandler);
         invokeNext(resultSetProxyHandler);
@@ -349,16 +351,16 @@ class RepeatableReadResultSetProxyHandlerTest {
         }).isInstanceOf(SQLException.class).hasMessage("Unknown column name 'bad'");
     }
 
-    private RepeatableReadResultSetProxyHandler createProxyHandler(ResultSet resultSet) {
-        return RepeatableReadResultSetProxyHandler.create(resultSet, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+    private ResultSetProxyHandler createProxyHandler(ResultSet resultSet) {
+        return ResultSetProxyHandler.create(ResultSetProxyMode.REPEATABLE_READ, resultSet, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
     }
 
-    private void consumeResultSetAndCallBeforeFirst(ResultSet resultSet, RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private void consumeResultSetAndCallBeforeFirst(ResultSet resultSet, ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         consumeResultSet(resultSet, resultSetProxyHandler);
         invokeBeforeFirst(resultSetProxyHandler);
     }
 
-    private void consumeResultSet(ResultSet resultSet, RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private void consumeResultSet(ResultSet resultSet, ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         when(resultSet.next()).thenReturn(true, true, false);
 
         when(resultSet.getString(1)).thenReturn(COLUMN_1_VALUE);
@@ -388,57 +390,57 @@ class RepeatableReadResultSetProxyHandlerTest {
         assertThat(invokeNext(resultSetProxyHandler)).isFalse();
     }
 
-    private void invokeClose(RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private void invokeClose(ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         Method next = ResultSet.class.getMethod("close");
         resultSetProxyHandler.invoke(null, next, null);
     }
 
-    private void invokeBeforeFirst(RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private void invokeBeforeFirst(ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         Method beforeFirst = ResultSet.class.getMethod("beforeFirst");
         resultSetProxyHandler.invoke(null, beforeFirst, null);
     }
 
-    private boolean invokeNext(RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private boolean invokeNext(ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         Method next = ResultSet.class.getMethod("next");
         return (Boolean) resultSetProxyHandler.invoke(null, next, null);
     }
 
-    private boolean invokeWasNull(RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
+    private boolean invokeWasNull(ResultSetProxyHandler resultSetProxyHandler) throws Throwable {
         Method next = ResultSet.class.getMethod("wasNull");
         return (Boolean) resultSetProxyHandler.invoke(null, next, null);
     }
 
-    private String invokeGetString(RepeatableReadResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
+    private String invokeGetString(ResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
         Method getString = ResultSet.class.getMethod("getString", int.class);
         return (String) resultSetProxyHandler.invoke(null, getString, new Object[]{columnIndex});
     }
 
-    private int invokeGetInt(RepeatableReadResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
+    private int invokeGetInt(ResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
         Method getInt = ResultSet.class.getMethod("getInt", int.class);
         return (Integer) resultSetProxyHandler.invoke(null, getInt, new Object[]{columnIndex});
     }
 
-    private long invokeGetLong(RepeatableReadResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
+    private long invokeGetLong(ResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
         Method getInt = ResultSet.class.getMethod("getLong", int.class);
         return (Long) resultSetProxyHandler.invoke(null, getInt, new Object[]{columnIndex});
     }
 
-    private Timestamp invokeGetTimestamp(RepeatableReadResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
+    private Timestamp invokeGetTimestamp(ResultSetProxyHandler resultSetProxyHandler, int columnIndex) throws Throwable {
         Method getTimestamp = ResultSet.class.getMethod("getTimestamp", int.class);
         return (Timestamp) resultSetProxyHandler.invoke(null, getTimestamp, new Object[]{columnIndex});
     }
 
-    private String invokeGetString(RepeatableReadResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
+    private String invokeGetString(ResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
         Method getString = ResultSet.class.getMethod("getString", String.class);
         return (String) resultSetProxyHandler.invoke(null, getString, new Object[]{columnLabel});
     }
 
-    private int invokeGetInt(RepeatableReadResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
+    private int invokeGetInt(ResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
         Method getInt = ResultSet.class.getMethod("getInt", String.class);
         return (Integer) resultSetProxyHandler.invoke(null, getInt, new Object[]{columnLabel});
     }
 
-    private Timestamp invokeGetTimestamp(RepeatableReadResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
+    private Timestamp invokeGetTimestamp(ResultSetProxyHandler resultSetProxyHandler, String columnLabel) throws Throwable {
         Method getTimestamp = ResultSet.class.getMethod("getTimestamp", String.class);
         return (Timestamp) resultSetProxyHandler.invoke(null, getTimestamp, new Object[]{columnLabel});
     }
@@ -463,7 +465,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void testToString() throws Throwable {
 
         ResultSet rs = exampleResultSet();
-        RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+        ResultSetProxyHandler handler = createProxyHandler(rs);
 
         when(rs.toString()).thenReturn("my rs");
 
@@ -476,7 +478,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void testHashCode() throws Throwable {
         ResultSet rs = exampleResultSet();
-        RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+        ResultSetProxyHandler handler = createProxyHandler(rs);
 
         Method method = Object.class.getMethod("hashCode");
         Object result = handler.invoke(null, method, null);
@@ -487,7 +489,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void equals() throws Throwable {
         ResultSet rs = exampleResultSet();
-        RepeatableReadResultSetProxyHandler handler = createProxyHandler(rs);
+        ResultSetProxyHandler handler = createProxyHandler(rs);
 
         Method method = Object.class.getMethod("equals", Object.class);
 
@@ -509,7 +511,7 @@ class RepeatableReadResultSetProxyHandlerTest {
         when(rs.getMetaData()).thenReturn(metaData);
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
-        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.REPEATABLE_READ, rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         handler.invoke(null, method, new Object[]{});
@@ -527,7 +529,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void wasNullIsSupportedBeforeRepeatedRead() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         when(resultSet.next()).thenReturn(true);
 
@@ -545,7 +547,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void wasNullIsSupportedAfterRepeatedRead() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         when(resultSet.next()).thenReturn(true);
         when(resultSet.getObject(1)).thenReturn(null);
@@ -566,7 +568,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     @Test
     void getIntThenGetLong() throws Throwable {
         ResultSet resultSet = exampleResultSet();
-        RepeatableReadResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
+        ResultSetProxyHandler resultSetProxyHandler = createProxyHandler(resultSet);
 
         when(resultSet.next()).thenReturn(true);
 
@@ -586,7 +588,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void proxyConfig() throws Throwable {
         ResultSet rs = exampleResultSet();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.REPEATABLE_READ, rs, List.of(), false, null, mock(Statement.class), proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = handler.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
@@ -596,7 +598,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void getStatementReturnsProxyStatement() throws Throwable {
         ResultSet rs = exampleResultSet();
         Statement proxyStatement = mock(Statement.class);
-        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.REPEATABLE_READ, rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
 
         Object result = handler.invoke(null, ResultSet.class.getMethod("getStatement"), null);
 
@@ -608,20 +610,18 @@ class RepeatableReadResultSetProxyHandlerTest {
     void getStatementPropagatesDriverException() throws Throwable {
         ResultSet rs = exampleResultSet();
         when(rs.getStatement()).thenThrow(new SQLException("closed"));
-        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.REPEATABLE_READ, rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         assertThatThrownBy(() -> handler.invoke(null, ResultSet.class.getMethod("getStatement"), null))
                 .isInstanceOf(SQLException.class).hasMessage("closed");
     }
 
     @Test
-    void builderRequiresProxyStatement() throws Throwable {
-        RepeatableReadResultSetProxyHandler.Builder builder = RepeatableReadResultSetProxyHandler.Builder.create()
-                .resultSet(exampleResultSet())
-                .connectionInfo(new ConnectionInfo())
-                .proxyConfig(ProxyConfig.Builder.create().build());
-
-        assertThatThrownBy(builder::build).isInstanceOf(NullPointerException.class).hasMessageContaining("proxyStatement");
+    void requiresProxyStatement() throws Exception {
+        ResultSet rs = exampleResultSet();
+        assertThatThrownBy(() -> new ResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(),
+                null, ProxyConfig.Builder.create().build(), RepeatableReadCache.from(rs)))
+                .isInstanceOf(NullPointerException.class).hasMessageContaining("proxyStatement");
     }
 
 }

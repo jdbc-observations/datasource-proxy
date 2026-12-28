@@ -96,7 +96,7 @@ class JdbcProxiesTest {
     @Test
     void logicIsInvocationHandler() {
         Object connectionHandler = new ConnectionProxyHandler(mock(Connection.class), new net.ttddyy.dsproxy.ConnectionInfo(), this.config);
-        Object resultSetHandler = new SimpleResultSetProxyHandler(mock(ResultSet.class), List.of(), false,
+        Object resultSetHandler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, mock(ResultSet.class), List.of(), false,
                 new net.ttddyy.dsproxy.ConnectionInfo(), mock(Statement.class), this.config);
 
         assertThat(connectionHandler).isInstanceOf(InvocationHandler.class);

@@ -30,7 +30,7 @@ class StatementMethodNamesTest {
                 Statement.class.getMethod("executeUpdate", String.class))).isTrue();
 
         // private constants: initialize the class
-        Class.forName(RepeatableReadResultSetProxyHandler.class.getName(), true, getClass().getClassLoader());
+        Class.forName(RepeatableReadCache.class.getName(), true, getClass().getClassLoader());
     }
 
 }

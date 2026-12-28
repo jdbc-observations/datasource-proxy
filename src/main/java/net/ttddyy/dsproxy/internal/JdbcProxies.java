@@ -9,7 +9,6 @@ import net.ttddyy.dsproxy.StatementType;
 
 import javax.sql.DataSource;
 import java.io.Closeable;
-import java.lang.reflect.InvocationHandler;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -117,9 +116,8 @@ public final class JdbcProxies {
                                              List<QueryInfo> queries, boolean generatedKeys,
                                              ConnectionInfo connectionInfo, Statement proxyStatement,
                                              ProxyConfig proxyConfig) {
-        InvocationHandler handler = mode == ResultSetProxyMode.REPEATABLE_READ
-                ? RepeatableReadResultSetProxyHandler.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
-                : new SimpleResultSetProxyHandler(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(mode, resultSet, queries, generatedKeys,
+                connectionInfo, proxyStatement, proxyConfig);
         return proxyConfig.getJdbcProxyFactory().createProxy(resultSet, handler, ResultSet.class,
                 ProxyJdbcObject.class);
     }

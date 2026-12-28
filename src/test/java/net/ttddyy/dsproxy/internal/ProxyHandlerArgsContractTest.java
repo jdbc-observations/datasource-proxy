@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
+import net.ttddyy.dsproxy.ResultSetProxyMode;
+
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 
@@ -70,7 +72,7 @@ class ProxyHandlerArgsContractTest {
     void resultSetHandlerAcceptsEmptyArgs() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         when(rs.next()).thenReturn(true);
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, this.connectionInfo, mock(Statement.class), this.proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, this.connectionInfo, mock(Statement.class), this.proxyConfig);
         Method method = ResultSet.class.getMethod("next");
 
         assertThat(handler.invoke(mock(ResultSet.class), method, null)).isEqualTo(true);

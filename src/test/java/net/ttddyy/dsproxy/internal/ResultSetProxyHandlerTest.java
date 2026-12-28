@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
+import net.ttddyy.dsproxy.ResultSetProxyMode;
+
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 
@@ -23,13 +25,13 @@ import static org.mockito.Mockito.when;
 /**
  * @author Tadaya Tsuyukubo
  */
-class SimpleResultSetProxyHandlerTest {
+class ResultSetProxyHandlerTest {
 
     @Test
     void testToString() throws Throwable {
 
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         when(rs.toString()).thenReturn("my rs");
 
@@ -42,7 +44,7 @@ class SimpleResultSetProxyHandlerTest {
     @Test
     void testHashCode() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("hashCode");
         Object result = handler.invoke(null, method, null);
@@ -53,7 +55,7 @@ class SimpleResultSetProxyHandlerTest {
     @Test
     void equals() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         Method method = Object.class.getMethod("equals", Object.class);
 
@@ -73,7 +75,7 @@ class SimpleResultSetProxyHandlerTest {
         ResultSet rs = mock(ResultSet.class);
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         handler.invoke(null, method, new Object[]{});
@@ -92,7 +94,7 @@ class SimpleResultSetProxyHandlerTest {
     void proxyConfig() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, null, mock(Statement.class), proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = handler.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
@@ -102,7 +104,7 @@ class SimpleResultSetProxyHandlerTest {
     void getStatementReturnsProxyStatement() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         Statement proxyStatement = mock(Statement.class);
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
 
         Object result = handler.invoke(null, ResultSet.class.getMethod("getStatement"), null);
 
@@ -114,7 +116,7 @@ class SimpleResultSetProxyHandlerTest {
     void getStatementPropagatesDriverException() throws Throwable {
         ResultSet rs = mock(ResultSet.class);
         when(rs.getStatement()).thenThrow(new SQLException("closed"));
-        SimpleResultSetProxyHandler handler = new SimpleResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        ResultSetProxyHandler handler = ResultSetProxyHandler.create(ResultSetProxyMode.SIMPLE, rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         assertThatThrownBy(() -> handler.invoke(null, ResultSet.class.getMethod("getStatement"), null))
                 .isInstanceOf(SQLException.class).hasMessage("closed");

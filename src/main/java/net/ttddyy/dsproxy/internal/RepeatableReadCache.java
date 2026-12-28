@@ -1,13 +1,9 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.DataSourceProxyException;
+import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import org.jspecify.annotations.Nullable;
-
-import net.ttddyy.dsproxy.ConnectionInfo;
-import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -15,7 +11,6 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -29,17 +24,15 @@ import static java.lang.Boolean.TRUE;
 import static java.lang.String.format;
 
 /**
- * {@link java.sql.ResultSet} proxy handler that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
- * reads.
- *
- * <p>Created by {@link JdbcProxies} for {@link net.ttddyy.dsproxy.ResultSetProxyMode#REPEATABLE_READ} through
- * {@link #create}; otherwise use {@link Builder}.
+ * Per-{@link ResultSet} row cache for {@link net.ttddyy.dsproxy.ResultSetProxyMode#REPEATABLE_READ}: lets a result
+ * set be consumed more than once. Cache hits answer without calling the driver, so they never reach
+ * {@link net.ttddyy.dsproxy.JdbcInterceptor}s; first-pass reads delegate through the chain and record what it returns.
  *
  * @author Liam Williams
  * @author Réda Housni Alaoui
- * @since 1.4
+ * @since 2.0.0
  */
-public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
+final class RepeatableReadCache {
 
     private static final Set<String> POSITION_METHODS = Set.of("getRow", "isBeforeFirst", "isAfterLast", "isFirst", "isLast");
 
@@ -55,112 +48,6 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
 
     private static final Object UNCONSUMED_RESULT_COLUMN = new Object();
 
-    public static class Builder {
-        private ResultSet resultSet;
-        private List<QueryInfo> queries = List.of();
-        private boolean generatedKeys;
-        private ConnectionInfo connectionInfo;
-        private Statement proxyStatement;
-        private ProxyConfig proxyConfig;
-        private Map<String, Integer> columnNameToIndex;
-        private int columnCount;
-
-        @SuppressWarnings("NullAway.Init")  // required values are set through the builder methods
-        public Builder() {
-        }
-
-        public static Builder create() {
-            return new Builder();
-        }
-
-        public RepeatableReadResultSetProxyHandler build() {
-            RepeatableReadResultSetProxyHandler handler = new RepeatableReadResultSetProxyHandler(this.queries, this.generatedKeys);
-            handler.resultSet = this.resultSet;
-            handler.connectionInfo = this.connectionInfo;
-            handler.proxyStatement = Objects.requireNonNull(this.proxyStatement, "proxyStatement");
-            handler.proxyConfig = this.proxyConfig;
-            handler.columnNameToIndex = this.columnNameToIndex;
-            handler.columnCount = this.columnCount;
-            return handler;
-        }
-
-        public Builder resultSet(ResultSet resultSet) {
-            this.resultSet = resultSet;
-            return this;
-        }
-
-        /**
-         * @param queries queries that produced the result set
-         * @return this builder
-         * @since 2.0.0
-         */
-        public Builder queries(List<QueryInfo> queries) {
-            this.queries = Objects.requireNonNull(queries, "queries");
-            return this;
-        }
-
-        /**
-         * @param generatedKeys whether the result set holds generated keys
-         * @return this builder
-         * @since 2.0.0
-         */
-        public Builder generatedKeys(boolean generatedKeys) {
-            this.generatedKeys = generatedKeys;
-            return this;
-        }
-
-        public Builder connectionInfo(ConnectionInfo connectionInfo) {
-            this.connectionInfo = connectionInfo;
-            return this;
-        }
-
-        /**
-         * @param proxyStatement the proxy {@code Statement} that created the result set; returned from
-         *                       {@code getStatement()}. Required: {@link #build()} throws without it.
-         * @return this builder
-         * @since 2.0.0
-         */
-        public Builder proxyStatement(Statement proxyStatement) {
-            this.proxyStatement = proxyStatement;
-            return this;
-        }
-
-        public Builder proxyConfig(ProxyConfig proxyConfig) {
-            this.proxyConfig = proxyConfig;
-            return this;
-        }
-
-        public Builder columnNameToIndex(Map<String, Integer> columnNameToIndex) {
-            this.columnNameToIndex = columnNameToIndex;
-            return this;
-        }
-
-        public Builder columnCount(int columnCount) {
-            this.columnCount = columnCount;
-            return this;
-        }
-    }
-
-    /**
-     * Create a handler, reading the column labels from the result set's metadata.
-     *
-     * @since 2.0.0
-     */
-    public static RepeatableReadResultSetProxyHandler create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
-                                                             ConnectionInfo connectionInfo, Statement proxyStatement,
-                                                             ProxyConfig proxyConfig) {
-        Map<String, Integer> columnNameToIndex = columnNameToIndex(resultSet);
-        return Builder.create()
-                .resultSet(resultSet)
-                .queries(queries)
-                .generatedKeys(generatedKeys)
-                .connectionInfo(connectionInfo)
-                .proxyStatement(proxyStatement)
-                .proxyConfig(proxyConfig)
-                .columnNameToIndex(columnNameToIndex)
-                .columnCount(columnNameToIndex.size())
-                .build();
-    }
 
     private static Map<String, Integer> columnNameToIndex(ResultSet resultSet) {
         try {
@@ -176,16 +63,11 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
         }
     }
 
-    private final List<QueryInfo> queries;
-    private final boolean generatedKeys;
-    private Map<String, Integer> columnNameToIndex;
-    private ResultSet resultSet;
-    private ConnectionInfo connectionInfo;
-    private Statement proxyStatement;
-    private int columnCount;
-    private ProxyConfig proxyConfig;
 
-    private int rowCount;
+    private final ResultSet resultSet;
+    private final Map<String, Integer> columnNameToIndex;
+    private final int columnCount;
+
     private int resultPointer;
     private boolean resultSetConsumed;
     private boolean closed;
@@ -194,40 +76,30 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
 
     private boolean wasNull;
 
+    RepeatableReadCache(ResultSet resultSet, Map<String, Integer> columnNameToIndex, int columnCount) {
+        this.resultSet = resultSet;
+        this.columnNameToIndex = columnNameToIndex;
+        this.columnCount = columnCount;
+    }
+
+    static RepeatableReadCache from(ResultSet resultSet) {
+        Map<String, Integer> columnNameToIndex = columnNameToIndex(resultSet);
+        return new RepeatableReadCache(resultSet, columnNameToIndex, columnNameToIndex.size());
+    }
+
     /**
-     * @param queries queries that produced the result set
-     * @param generatedKeys whether the result set holds generated keys
-     * @since 2.0.0
+     * @return {@code true} once the result set was consumed and calls are served from the cache (replay)
      */
-    @SuppressWarnings("NullAway.Init")  // the remaining fields are set by Builder.build()
-    protected RepeatableReadResultSetProxyHandler(List<QueryInfo> queries, boolean generatedKeys) {
-        this.queries = queries;
-        this.generatedKeys = generatedKeys;
+    boolean isConsumed() {
+        return this.resultSetConsumed;
     }
 
-    @Override
-    public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
-        boolean consumedBefore = this.resultSetConsumed;
-        Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
-        // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)
-        if (!consumedBefore && isNextMethod(method) && TRUE.equals(result)) {
-            fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);
-        }
-        return result;
-    }
-
-    @Override
-    protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    @Nullable Object handle(ResultSetProxyHandler handler, Method method, @Nullable Object[] args,
+                            MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
-
-        if (isCommonMethod(methodName)) {
-            return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);
-        } else if (methodName.equals("close")) {
+        if (methodName.equals("close")) {
             this.closed = true;
-            return proceedExecution(method, this.resultSet, args, methodContext, null);
-        } else if (methodName.equals("getStatement")) {
-            proceedExecution(method, this.resultSet, args, methodContext, null);  // keep the driver's checks, e.g. closed result set
-            return this.proxyStatement;
+            return handler.proceedExecution(method, this.resultSet, args, methodContext, null);
         }
 
         if (UNSUPPORTED_METHODS.contains(methodName) || methodName.startsWith("update")) {
@@ -237,7 +109,7 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
         boolean intercepted = isGetMethod(method) || isWasNullMethod(method) || isNextMethod(method)
                 || isBeforeFirstMethod(method) || POSITION_METHODS.contains(methodName);
         if (!intercepted) {
-            return proceedExecution(method, this.resultSet, args, methodContext, null);
+            return handler.proceedExecution(method, this.resultSet, args, methodContext, null);
         }
 
         if (this.closed) {
@@ -261,18 +133,18 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
             return handlePositionMethodUsingCache(methodName);
         } else {
             if (isWasNullMethod(method)) {
-                return proceedExecution(method, this.resultSet, args, methodContext, null);
+                return handler.proceedExecution(method, this.resultSet, args, methodContext, null);
             }
             if (isGetMethod(method)) {
-                return handleGetMethodByDelegating(method, args, methodContext);
+                return handleGetMethodByDelegating(handler, method, args, methodContext);
             }
             if (POSITION_METHODS.contains(methodName)) {
-                return proceedExecution(method, this.resultSet, args, methodContext, null);
+                return handler.proceedExecution(method, this.resultSet, args, methodContext, null);
             }
 
             beforeNextOrBeforeFirst();
             if (isNextMethod(method)) {
-                return handleNextMethodByDelegating(method, args, methodContext);
+                return handleNextMethodByDelegating(handler, method, args, methodContext);
             }
             if (isBeforeFirstMethod(method)) {
                 resultPointer = -1;
@@ -307,8 +179,8 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
         }
     }
 
-    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
-        Object result = proceedExecution(method, this.resultSet, args, methodContext, null);
+    private @Nullable Object handleNextMethodByDelegating(ResultSetProxyHandler handler, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+        Object result = handler.proceedExecution(method, this.resultSet, args, methodContext, null);
         if (TRUE.equals(result)) {
             @Nullable Object[] row = new Object[columnCount + 1];
             Arrays.fill(row, UNCONSUMED_RESULT_COLUMN);
@@ -318,9 +190,9 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
         return result;
     }
 
-    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+    private @Nullable Object handleGetMethodByDelegating(ResultSetProxyHandler handler, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         int columnIndex = determineColumnIndex(args);
-        Object result = proceedExecution(method, this.resultSet, args, methodContext, null);
+        Object result = handler.proceedExecution(method, this.resultSet, args, methodContext, null);
         Objects.requireNonNull(currentResult)[columnIndex] = result;  // set by next(); the driver rejects get before next
         return result;
     }
@@ -353,16 +225,7 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
         }
     }
 
-    /**
-     * Determine whether the retrieved value is {@code null} for {@link #wasNull}.
-     * <p>Subclasses may override this method to provide a more sophisticated {@code wasNull} check.
-     *
-     * @param value  result value
-     * @param method getX method
-     * @param args   method arguments
-     * @return {@code true} if value is considered as {@code null}.
-     */
-    protected boolean isNullValue(@Nullable Object value, Method method, @Nullable Object[] args) {
+    private boolean isNullValue(@Nullable Object value, Method method, @Nullable Object[] args) {
         return value == null;
     }
 
