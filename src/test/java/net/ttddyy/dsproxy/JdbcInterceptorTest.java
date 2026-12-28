@@ -120,6 +120,21 @@ class JdbcInterceptorTest {
     }
 
     @Test
+    void queryContextNullForGetResultSetAndGetGeneratedKeys() throws Exception {
+        DataSource ds = builder().proxyResultSet().proxyGeneratedKeys().interceptor(this.recorder).build();
+        try (Connection conn = ds.getConnection(); Statement stmt = conn.createStatement()) {
+            stmt.execute(SELECT);
+            stmt.getResultSet().close();
+            stmt.executeUpdate("insert into emp_with_auto_id (name) values ('x')", Statement.RETURN_GENERATED_KEYS);
+            stmt.getGeneratedKeys().close();
+        }
+        assertThat(this.invocations).filteredOn(i -> i.getMethod().getName().equals("getResultSet")).singleElement()
+                .satisfies(i -> assertThat(i.getQueryContext()).isNull());
+        assertThat(this.invocations).filteredOn(i -> i.getMethod().getName().equals("getGeneratedKeys")).singleElement()
+                .satisfies(i -> assertThat(i.getQueryContext()).isNull());
+    }
+
+    @Test
     void interceptorSeesTransformedSql() throws Exception {
         DataSource ds = builder().queryTransformer(info -> info.getQuery() + " ").interceptor(this.recorder).build();
         try (Connection conn = ds.getConnection(); Statement stmt = conn.createStatement()) {

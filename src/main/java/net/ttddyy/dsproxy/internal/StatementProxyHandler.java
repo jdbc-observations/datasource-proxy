@@ -339,7 +339,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
 
             Object retVal;
             try {
-                retVal = proceedExecution(method, this.statement, args, methodContext, queryContext);
+                retVal = proceedExecution(method, this.statement, args, methodContext, performQueryListener ? queryContext : null);  // query context only for executions
             } catch (Throwable ex) {
                 queryContext.setElapsedTime(Duration.ofNanos(System.nanoTime() - startNanos));
                 queryContext.setThrowable(ex);
