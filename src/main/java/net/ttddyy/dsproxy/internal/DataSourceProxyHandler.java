@@ -70,7 +70,7 @@ public class DataSourceProxyHandler extends ProxyHandlerSupport {
             return handleCommonMethod(methodName, this.dataSource, this.proxyConfig, args);
         }
 
-        final Object retVal = proceedExecution(method, this.dataSource, args);
+        final Object retVal = proceedExecution(method, this.dataSource, args, methodContext, null);
 
         if ("getConnection".equals(methodName)) {
             Connection conn = castToNonNull((Connection) retVal);  // JDBC: never null

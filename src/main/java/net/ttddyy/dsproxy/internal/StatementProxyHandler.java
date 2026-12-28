@@ -160,7 +160,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
         final String methodName = method.getName();
 
         if (!StatementMethodNames.METHODS_TO_INTERCEPT.contains(methodName)) {
-            return proceedExecution(method, this.statement, args);
+            return proceedExecution(method, this.statement, args, methodContext, null);
         }
 
         QueryTransformer queryTransformer = this.proxyConfig.getQueryTransformer();
@@ -192,7 +192,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
                 }
 
                 // proceed execution, no need to call listener
-                return proceedExecution(method, this.statement, args);
+                return proceedExecution(method, this.statement, args, methodContext, null);
             }
 
         } else {
@@ -215,7 +215,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
                         } else if (key instanceof String name) {
                             parameterKey = new ParameterKey(name);
                         } else {
-                            return proceedExecution(method, ps, args);
+                            return proceedExecution(method, ps, args, methodContext, null);
                         }
 
                         // when same key is specified, old value will be overridden
@@ -241,7 +241,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
                 }
 
                 // proceed execution, no need to call listener
-                return proceedExecution(method, ps, args);
+                return proceedExecution(method, ps, args, methodContext, null);
             }
 
         }
@@ -337,7 +337,15 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
         // Invoke method on original Statement.
         try {
 
-            Object retVal = method.invoke(this.statement, args);
+            Object retVal;
+            try {
+                retVal = proceedExecution(method, this.statement, args, methodContext, queryContext);
+            } catch (Throwable ex) {
+                queryContext.setElapsedTime(Duration.ofNanos(System.nanoTime() - startNanos));
+                queryContext.setThrowable(ex);
+                queryContext.setSuccess(false);
+                throw ex;
+            }
 
             final Duration elapsedTime = Duration.ofNanos(System.nanoTime() - startNanos);
 
@@ -350,9 +358,11 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
 
             // create proxy for returned ResultSet
             if (isCreateGeneratedKeysProxy) {
-                retVal = JdbcProxies.createGeneratedKeys((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
+                retVal = JdbcProxies.createGeneratedKeys(castToNonNull((ResultSet) retVal),  // JDBC: never null
+                        this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             } else if (isCreateResultSetProxy) {
-                retVal = JdbcProxies.createResultSet((ResultSet) retVal, this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
+                retVal = JdbcProxies.createResultSet(castToNonNull((ResultSet) retVal),  // checked non-null above
+                        this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             }
 
 
@@ -406,13 +416,6 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
             queryContext.setSuccess(true);
 
             return retVal;
-        } catch (InvocationTargetException ex) {
-            final Duration elapsedTime = Duration.ofNanos(System.nanoTime() - startNanos);
-
-            queryContext.setElapsedTime(elapsedTime);
-            queryContext.setThrowable(ex.getTargetException());
-            queryContext.setSuccess(false);
-            throw ex.getTargetException();
         } finally {
 
             if (performQueryListener) {

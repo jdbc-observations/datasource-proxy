@@ -186,9 +186,9 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);
         } else if (methodName.equals("close")) {
             this.closed = true;
-            return proceedExecution(method, this.resultSet, args);
+            return proceedExecution(method, this.resultSet, args, methodContext, null);
         } else if (methodName.equals("getStatement")) {
-            proceedExecution(method, this.resultSet, args);  // keep the driver's checks, e.g. closed result set
+            proceedExecution(method, this.resultSet, args, methodContext, null);  // keep the driver's checks, e.g. closed result set
             return this.proxyStatement;
         }
 
@@ -199,7 +199,7 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
         boolean intercepted = isGetMethod(method) || isWasNullMethod(method) || isNextMethod(method)
                 || isBeforeFirstMethod(method) || POSITION_METHODS.contains(methodName);
         if (!intercepted) {
-            return proceedExecution(method, this.resultSet, args);
+            return proceedExecution(method, this.resultSet, args, methodContext, null);
         }
 
         if (this.closed) {
@@ -223,18 +223,18 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
             return handlePositionMethodUsingCache(methodName);
         } else {
             if (isWasNullMethod(method)) {
-                return proceedExecution(method, this.resultSet, args);
+                return proceedExecution(method, this.resultSet, args, methodContext, null);
             }
             if (isGetMethod(method)) {
-                return handleGetMethodByDelegating(method, args);
+                return handleGetMethodByDelegating(method, args, methodContext);
             }
             if (POSITION_METHODS.contains(methodName)) {
-                return proceedExecution(method, this.resultSet, args);
+                return proceedExecution(method, this.resultSet, args, methodContext, null);
             }
 
             beforeNextOrBeforeFirst();
             if (isNextMethod(method)) {
-                return handleNextMethodByDelegating(method, args);
+                return handleNextMethodByDelegating(method, args, methodContext);
             }
             if (isBeforeFirstMethod(method)) {
                 resultPointer = -1;
@@ -269,8 +269,8 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
         }
     }
 
-    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object[] args) throws IllegalAccessException, InvocationTargetException {
-        Object result = method.invoke(resultSet, args);
+    private @Nullable Object handleNextMethodByDelegating(Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
+        Object result = proceedExecution(method, this.resultSet, args, methodContext, null);
         if (TRUE.equals(result)) {
             @Nullable Object[] row = new Object[columnCount + 1];
             Arrays.fill(row, UNCONSUMED_RESULT_COLUMN);
@@ -280,9 +280,9 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
         return result;
     }
 
-    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object[] args) throws SQLException, IllegalAccessException, InvocationTargetException {
+    private @Nullable Object handleGetMethodByDelegating(Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         int columnIndex = determineColumnIndex(args);
-        Object result = method.invoke(resultSet, args);
+        Object result = proceedExecution(method, this.resultSet, args, methodContext, null);
         Objects.requireNonNull(currentResult)[columnIndex] = result;  // set by next(); the driver rejects get before next
         return result;
     }

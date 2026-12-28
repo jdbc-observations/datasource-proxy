@@ -2,6 +2,8 @@ package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
+import net.ttddyy.dsproxy.JdbcInterceptor;
+import net.ttddyy.dsproxy.listener.QueryExecutionContext;
 
 import org.jspecify.annotations.Nullable;
 
@@ -75,9 +77,17 @@ public abstract class ProxyHandlerSupport implements InvocationHandler {
     }
 
     /**
-     * Invoke the method on target object.
+     * Invoke the method on target object through the registered {@link JdbcInterceptor}s.
+     * Only for calls made on behalf of the application; the proxy's own helper calls go to the target directly.
      */
-    protected @Nullable Object proceedExecution(Method method, Object target, @Nullable Object[] args) throws Throwable {
+    protected @Nullable Object proceedExecution(Method method, Object target, @Nullable Object[] args,
+                                                MethodExecutionContext methodContext,
+                                                @Nullable QueryExecutionContext queryContext) throws Throwable {
+        ProxyConfig proxyConfig = Objects.requireNonNull(methodContext.getProxyConfig(), "proxyConfig");
+        List<JdbcInterceptor> interceptors = proxyConfig.getInterceptors();
+        if (!interceptors.isEmpty()) {
+            return new DefaultJdbcInvocation(interceptors, target, method, args, methodContext, queryContext).proceed();
+        }
         try {
             return method.invoke(target, args);
         } catch (InvocationTargetException ex) {

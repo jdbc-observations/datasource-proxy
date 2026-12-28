@@ -70,10 +70,10 @@ public class SimpleResultSetProxyHandler extends ProxyHandlerSupport implements 
             return handleCommonMethod(methodName, this.resultSet, this.proxyConfig, args);
         }
         if ("getStatement".equals(methodName)) {
-            proceedExecution(method, this.resultSet, args);  // keep the driver's checks, e.g. closed result set
+            proceedExecution(method, this.resultSet, args, methodContext, null);  // keep the driver's checks, e.g. closed result set
             return this.proxyStatement;
         }
-        return proceedExecution(method, this.resultSet, args);
+        return proceedExecution(method, this.resultSet, args, methodContext, null);
     }
 
 }

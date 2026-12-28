@@ -86,7 +86,7 @@ public class ConnectionProxyHandler extends ProxyHandlerSupport {
         boolean isRollbackMethod = "rollback".equals(method.getName());
 
         // Invoke method on original Connection.
-        final Object retVal = proceedExecution(method, this.connection, args);
+        final Object retVal = proceedExecution(method, this.connection, args, methodContext, null);
 
         ConnectionInfo connectionInfo = ConnectionProxyHandler.this.connectionInfo;
         if (isCommitMethod) {
