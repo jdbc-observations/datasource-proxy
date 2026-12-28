@@ -1,3 +1,13 @@
+[[changelog-1.11.2]]
+=== 1.11.2
+====  Bug Fixes
+* `SlowQueryListener` now cancels and removes the scheduled slow query check when a query completes
+(https://github.com/jdbc-observations/datasource-proxy/issues/138[Issue-138]).
++
+Previously, each query left a scheduled task in the executor's queue for the whole threshold window, even after it finished. With high query throughput and a long threshold, this retained a large amount of heap.
++
+Thanks _https://github.com/JordiMartinezVicent[Jordi Martínez Vicent]_ for this contribution!!
+
 [[changelog-1.11.1]]
 === 1.11.1
 ====  Bug Fixes

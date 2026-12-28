@@ -5,8 +5,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+
+import org.jspecify.annotations.Nullable;
 
 
 /**
@@ -63,6 +67,7 @@ public class SlowQueryListener implements ProxyDataSourceListener {
     protected static class RunningQueryContext {
         protected final QueryExecutionContext queryExecutionContext;
         protected final long startNanos;
+        protected volatile @Nullable ScheduledFuture<?> scheduledFuture;
 
         public RunningQueryContext(QueryExecutionContext queryExecutionContext, long startNanos) {
             this.queryExecutionContext = queryExecutionContext;
@@ -72,14 +77,7 @@ public class SlowQueryListener implements ProxyDataSourceListener {
 
     protected boolean useDaemonThread = true;
 
-    protected ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
-        @Override
-        public Thread newThread(Runnable r) {
-            Thread thread = Executors.defaultThreadFactory().newThread(r);
-            thread.setDaemon(SlowQueryListener.this.useDaemonThread);
-            return thread;
-        }
-    });
+    protected ScheduledExecutorService executor = createExecutor();
     protected final Duration threshold;
     protected Map<String, RunningQueryContext> inExecution = new ConcurrentHashMap<>();
 
@@ -97,9 +95,26 @@ public class SlowQueryListener implements ProxyDataSourceListener {
         this.threshold = threshold;
     }
 
+    private ScheduledExecutorService createExecutor() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable r) {
+                Thread thread = Executors.defaultThreadFactory().newThread(r);
+                thread.setDaemon(SlowQueryListener.this.useDaemonThread);
+                return thread;
+            }
+        });
+        // drop cancelled checks from the queue so fast queries don't accumulate tasks
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
+    }
+
     @Override
     public void beforeQuery(QueryExecutionContext queryExecutionContext) {
         final String execInfoKey = getExecutionInfoKey(queryExecutionContext);
+
+        RunningQueryContext context = new RunningQueryContext(queryExecutionContext, System.nanoTime());
+        this.inExecution.put(execInfoKey, context);
 
         // Pass only the key to prevent a hard reference from the Runnable to the context. (Issue-53)
         Runnable check = new Runnable() {
@@ -114,16 +129,22 @@ public class SlowQueryListener implements ProxyDataSourceListener {
                 }
             }
         };
-        RunningQueryContext context = new RunningQueryContext(queryExecutionContext, System.nanoTime());
-        this.inExecution.put(execInfoKey, context);
-        this.executor.schedule(check, this.threshold.toNanos(), TimeUnit.NANOSECONDS);
+        try {
+            context.scheduledFuture = this.executor.schedule(check, this.threshold.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (RuntimeException e) {
+            this.inExecution.remove(execInfoKey);
+            throw e;
+        }
 
     }
 
     @Override
     public void afterQuery(QueryExecutionContext queryExecutionContext) {
         String executionInfoKey = getExecutionInfoKey(queryExecutionContext);
-        this.inExecution.remove(executionInfoKey);
+        RunningQueryContext context = this.inExecution.remove(executionInfoKey);
+        if (context != null && context.scheduledFuture != null) {
+            context.scheduledFuture.cancel(false);
+        }
     }
 
 
