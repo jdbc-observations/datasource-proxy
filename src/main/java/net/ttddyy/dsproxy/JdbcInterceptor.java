@@ -32,7 +32,8 @@ public interface JdbcInterceptor {
      * Intercept one driver call.
      *
      * @param invocation the call; {@link JdbcInvocation#proceed()} continues the chain
-     * @return the value to return; must be assignable to the method's return type
+     * @return the value to return; must be assignable to the method's return type, not {@code null} for a primitive
+     *         return type or for a JDBC object the driver never returns as {@code null}
      * @throws Throwable what the driver or the interceptor threw
      */
     @Nullable Object intercept(JdbcInvocation invocation) throws Throwable;

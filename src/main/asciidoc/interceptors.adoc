@@ -121,6 +121,16 @@ listeners see.
   or partial batch. Retry the whole unit of work instead.
 * *Return type*: an interceptor must return a value assignable to the method's return type (`null` for `void`). A
   mismatch surfaces as `ClassCastException` from the proxy; it is not checked earlier.
+* *`null` for a primitive return type*: returning `null` from a method that returns a primitive (`next()`, `wasNull()`,
+  `executeUpdate()`, `getInt()`, ...) fails with `NullPointerException` when the proxy unboxes it. Return the boxed
+  value (`Boolean.FALSE`, `0`) instead.
+* *`null` for a JDBC object*: `DataSource#getConnection()`, `Connection#createStatement()` / `prepareStatement()` /
+  `prepareCall()` and `Statement#getGeneratedKeys()` never return `null`; if an interceptor returns `null` for one of
+  them, the call fails with `NullPointerException` naming the method (for example
+  `Connection.createStatement returned null; an interceptor must not return null for it`).
+* *Checked exceptions*: throw `SQLException` (or a subclass) or an unchecked exception. Any other checked exception is
+  not declared by the JDBC method, so the application receives it wrapped in `UndeclaredThrowableException`, while
+  `afterQuery` / `afterMethod` see the exception unwrapped.
 * *Fakes and helper calls*: the proxy's helper calls go to the driver even after a faked call. Faking an execution while
   auto-retrieval of generated keys is on, or faking `next()` to return `true` on a repeatable-read `ResultSet` (the cache
   reads unread columns from the driver), is not supported. Fakes on a forward-only `ResultSet`, and executions without

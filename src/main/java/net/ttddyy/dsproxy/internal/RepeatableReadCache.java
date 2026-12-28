@@ -215,7 +215,7 @@ final class RepeatableReadCache {
         } else if (resultPointer < cachedResults.size()) {
             int columnIndex = determineColumnIndex(args);
             Object columnValue = Objects.requireNonNull(currentResult)[columnIndex];  // pointer is on a cached row
-            this.wasNull = isNullValue(columnValue, method, args);
+            this.wasNull = columnValue == null;
             if (!(columnValue instanceof Number)) {
                 return columnValue;
             }
@@ -223,10 +223,6 @@ final class RepeatableReadCache {
         } else {
             throw new SQLException(format("Result set exhausted. There were %d result(s) only", cachedResults.size()));
         }
-    }
-
-    private boolean isNullValue(@Nullable Object value, Method method, @Nullable Object[] args) {
-        return value == null;
     }
 
     private Object convertNumberToExpectedType(String getMethodName, Number value) throws InvocationTargetException, IllegalAccessException {

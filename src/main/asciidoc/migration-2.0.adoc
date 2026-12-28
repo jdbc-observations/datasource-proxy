@@ -388,8 +388,12 @@ The queries list is unmodifiable; it is empty when unknown (for example `getGene
 |`new SimpleResultSetProxyLogic(...)`, `new RepeatableReadResultSetProxyLogic()`, `RepeatableReadResultSetProxyLogic.Builder`
 |not public
 
-|subclassing `ProxyLogicSupport` or `RepeatableReadResultSetProxyLogic` (for example overriding `isNullValue`)
-|not public; use `eachResultRow` or a `JdbcInterceptor`
+|subclassing `ProxyLogicSupport` for a custom `ResultSetProxyLogic`
+|not public; use `eachResultRow` + `afterMethod`, or a `JdbcInterceptor`
+
+|overriding `RepeatableReadResultSetProxyLogic#isNullValue` (custom `wasNull` on replay)
+|no replacement: on replay `wasNull()` is answered from the row cache (a cached `null` value) and never reaches listeners or
+interceptors
 
 |`CachedRowSetResultSetProxyLogicFactory`, `CachedRowSetResultSetProxyLogic` (removed)
 |`repeatableReadResultSet()` on the builder
