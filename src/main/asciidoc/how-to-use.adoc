@@ -194,15 +194,15 @@ Based on `ResultSet` implementation, reading values may be limited to only once;
 `ProxyDataSourceListener` reads values from generated-keys' `ResultSet` and upper layer tries to read values from it,
 the `ResultSet` may not allow the repeated read.
 
-To allow multiple reads, you can proxy the generated-keys' `ResultSet` with the repeatable-read handler
-(`ResultSetProxyHandlerFactory.REPEATABLE_READ`).
+To allow multiple reads, you can proxy the generated-keys' `ResultSet` with the repeatable-read proxy
+(`ResultSetProxyMode.REPEATABLE_READ`).
 
 ```java
 builder
-   // specify proxy factory for generated-keys' result-set
-  .autoRetrieveGeneratedKeys(false, ResultSetProxyHandlerFactory.REPEATABLE_READ)
-  // equivalent of above
-  //   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
+  // auto-retrieve generated keys with a repeatable-read proxy
+  .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
+  // or, without auto-retrieval
+  //   .repeatableReadGeneratedKeys()
   .build();
 ```
 
@@ -221,8 +221,8 @@ builder
   .build();
 ```
 
-In addition, the `proxyResultSet()` method takes `ResultSetProxyHandlerFactory` to add some logic on
-interacting with `ResultSet`. The default handler passes calls through and fires the listener callbacks.
+The proxy passes calls through and fires the listener callbacks. For a `ResultSet` that can be read more than once,
+see <<repeatable-read-resultset>>; to change what the `ResultSet` calls do, see <<interceptors>>.
 
 NOTE: This proxying does NOT apply to the `ResultSet` from `getGeneratedKeys()`. To proxy the result of
 `getGeneratedKeys()`, see <<proxying-generated-keys>>.
@@ -250,35 +250,23 @@ builder
 [[repeatable-read-resultset]]
 ==== Repeatable read ResultSet
 
-The repeatable-read handler (`ResultSetProxyHandlerFactory.REPEATABLE_READ`) allows `ResultSet` to be consumed more than once.
+The repeatable-read proxy (`ResultSetProxyMode.REPEATABLE_READ`) allows `ResultSet` to be consumed more than once.
 
 
 ```java
 builder
   // configure listeners
   .repeatableReadResultSet()
-//  .proxyResultSet(ResultSetProxyHandlerFactory.REPEATABLE_READ)  // same as above
   .build();
 ```
 
+Calls answered from the row cache (a second pass after `beforeFirst()`) do not reach the driver, so they do not fire
+`eachResultRow` again and are not seen by <<interceptors, interceptors>>.
+
 [[using-a-custom-resultset-proxy]]
-==== Using a custom ResultSet proxy
+==== Custom ResultSet behavior
 
-The `proxyResultSet` and `autoRetrieveGeneratedKeys` methods on the `ProxyDataSourceBuilder` can take a
-`ResultSetProxyHandlerFactory`. The built-in handler is available as `ResultSetProxyHandlerFactory.DEFAULT` (forward-only) and
-`ResultSetProxyHandlerFactory.REPEATABLE_READ`. A custom factory chooses between them, or wraps the handler they create, and
-delegates; the built-in handler is what fires the `beforeMethod`, `afterMethod` and `eachResultRow` callbacks.
-
-For example, to use the repeatable-read handler only for `INSERT ... RETURNING` (databases such as PostgreSQL return the
-generated values through a normal result set), select the handler by query text:
-
-```java
-Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
-ResultSetProxyHandlerFactory factory = (resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig) -> {
-    boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
-    return match
-            ? ResultSetProxyHandlerFactory.REPEATABLE_READ.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
-            : ResultSetProxyHandlerFactory.DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
-};
-builder.proxyResultSet(factory);
-```
+There is no pluggable `ResultSet` proxy factory in 2.0. To observe rows, use `eachResultRow` (see above); to change
+what a `ResultSet` call returns or throws, register a <<interceptors, `JdbcInterceptor`>>, which also sees every
+`ResultSet` call that reaches the driver. The proxy mode (`proxyResultSet()` or `repeatableReadResultSet()`) applies to
+every result set of the data source.

@@ -1,0 +1,129 @@
+[[interceptors]]
+== Interceptors
+
+Listeners run before and after a call and cannot change it. A `JdbcInterceptor` runs *around* the call the proxy makes
+to the JDBC driver object, in the style of an AOP Alliance `MethodInterceptor`: it can call `proceed()` zero, one or
+more times, return a different value, or translate the exception. Typical uses are retrying on a deadlock, translating
+vendor exceptions, faking results or injecting faults in tests, and holding a scope (tracing span, MDC) open around the
+call in one `try`/`finally`.
+
+```java
+builder
+  .interceptor(invocation -> {
+      try (Scope scope = tracer.open(invocation.getMethod().getName())) {
+          return invocation.proceed();
+      }
+  })
+  .build();
+```
+
+`JdbcInvocation` gives the raw JDBC object (`getTarget()`, not the proxy), the `Method`, a copy of the arguments
+(`getArgs()`), the `MethodExecutionContext` listeners receive, and, for `Statement` execution methods only, the
+`QueryExecutionContext` (`getQueryContext()`; it carries the queries and parameters, which for
+`PreparedStatement#execute()` are not in the arguments). Result and throwable on these contexts are not set yet; do not
+modify them.
+
+[[interceptors-what-is-intercepted]]
+=== What is intercepted
+
+Interceptors apply to the `DataSource`, `Connection`, `Statement` (all three kinds) and `ResultSet` (including generated
+keys) proxies. Each call the application makes that reaches the driver is intercepted *once*, with the method and
+arguments exactly as sent to the driver: after a `beforeMethod` listener replaced them, and after `QueryTransformer`.
+
+Not intercepted, because they do not reach the driver or are the proxy's own work:
+
+* `toString`, `equals`, `hashCode`, `unwrap`, `isWrapperFor` and the `ProxyJdbcObject` methods (`getTarget`,
+  `getProxyConfig`, `getDataSourceName`);
+* `Statement#getConnection()` (answered by the proxy) and `DataSource#close()`;
+* `getGeneratedKeys()` served from the auto-retrieved cache;
+* repeatable-read replays (calls answered from the row cache after `beforeFirst()`);
+* the proxy's helper calls: auto-retrieving generated keys after an execution, re-applying parameters after a
+  `ParameterTransformer`, and the repeatable-read cache reading columns the application did not read.
+
+Interceptors run only on proxied objects; registering one does not turn on `ResultSet` or generated-keys proxying.
+
+[[interceptors-chain-order]]
+=== Where interceptors run
+
+```
+application call
+ └ eachResultRow           (ResultSet next(), after afterMethod; not on replay)
+ └ beforeMethod / afterMethod listeners
+    └ common methods       answered here (not intercepted)
+       └ proxy work        query/parameter transformers, beforeQuery / afterQuery,
+                           generated-keys cache, repeatable-read cache, result wrapping
+          └ interceptors   first registered = outermost
+             └ driver call
+```
+
+Because the proxy's work runs outside the interceptors, listeners see what the interceptors did:
+
+* A retry loop inside an interceptor produces *one* `beforeQuery` / `afterQuery` pair, with the final result or
+  exception. The elapsed time covers every attempt.
+* A value an interceptor returns without calling `proceed()` is treated like a real one: a faked `ResultSet` from
+  `executeQuery` is proxied, fires `eachResultRow`, and is the `afterQuery` result.
+* An exception an interceptor throws is what `afterQuery` / `afterMethod` and the application see.
+* The query and method elapsed times include the time spent in interceptors, so a slow interceptor shows up in
+  slow-query detection.
+
+[[interceptors-ordering]]
+=== Multiple interceptors
+
+Interceptors nest like servlet filters. The first registered is the outermost: code before `proceed()` runs in
+registration order, code after it in reverse.
+
+```
+registered: A, B, C
+
+A: before proceed
+  B: before proceed
+    C: before proceed
+      driver call
+    C: after proceed
+  B: after proceed
+A: after proceed
+```
+
+* *Short-circuit*: if B returns without calling `proceed()`, C and the driver do not run; A receives B's value from its
+  `proceed()`.
+* *Exceptions* travel outward: C sees the driver's exception first (never wrapped in `InvocationTargetException`), then
+  B, then A. An inner interceptor can translate or swallow it before outer ones see it.
+* *Retry*: if B calls `proceed()` twice, C and the driver run twice, A once.
+
+Registration order is the only ordering mechanism. Put retry outermost and fakes or fault injection innermost, so the
+retry wraps the faults it should retry:
+
+```java
+builder
+  .interceptor(invocation -> {                    // outermost: retry once on deadlock
+      try {
+          return invocation.proceed();
+      } catch (SQLTransactionRollbackException ex) {
+          return invocation.proceed();
+      }
+  })
+  .interceptor(new FaultInjector())               // innermost: throws on selected calls
+  .build();
+```
+
+[[interceptors-args]]
+=== Arguments are read-only
+
+`getArgs()` returns a copy; changing it does not change what `proceed()` sends. Listeners record the SQL and parameters
+before interceptors run, so an interceptor that rewrote them would make logs show something other than what ran. To
+rewrite queries or parameters, use `QueryTransformer` / `ParameterTransformer` (see <<how-to-use>>), whose changes
+listeners see.
+
+[[interceptors-caveats]]
+=== Caveats
+
+* *Batch retry*: drivers clear the batch on `executeBatch`, even on failure, so calling `proceed()` again sends an empty
+  or partial batch. Retry the whole unit of work instead.
+* *Return type*: an interceptor must return a value assignable to the method's return type (`null` for `void`). A
+  mismatch surfaces as `ClassCastException` from the proxy; it is not checked earlier.
+* *Fakes and helper calls*: the proxy's helper calls go to the driver even after a faked call. Faking an execution while
+  auto-retrieval of generated keys is on, or faking `next()` to return `true` on a repeatable-read `ResultSet` (the cache
+  reads unread columns from the driver), is not supported. Fakes on a forward-only `ResultSet`, and executions without
+  auto-retrieval, are.
+* *One instance for all proxies*: an interceptor serves every connection, statement and result set. Keep per-object state
+  keyed by `getTarget()` (for example in an identity map) and remove it on `close()`.
