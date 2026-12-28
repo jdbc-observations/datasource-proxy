@@ -350,7 +350,6 @@ class ProxyDataSourceBuilderTest {
     @Test
     void proxyResultSet() {
         DataSource ds;
-        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
@@ -359,24 +358,18 @@ class ProxyDataSourceBuilderTest {
         // with default proxy handler factory
         ds = ProxyDataSourceBuilder.create(DS).proxyResultSet().build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.DEFAULT);
-
-        // with proxy factory
-        ds = ProxyDataSourceBuilder.create(DS).proxyResultSet(factory).build();
-        assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(factory);
+        assertThat(config(ds).getResultSetProxyMode()).isSameAs(ResultSetProxyMode.SIMPLE);
 
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadResultSet().build();
         assertThat(config(ds).isResultSetProxyEnabled()).isTrue();
-        assertThat(config(ds).getResultSetProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
+        assertThat(config(ds).getResultSetProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
 
     }
 
     @Test
     void proxyGeneratedKeys() {
         DataSource ds;
-        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
@@ -387,26 +380,19 @@ class ProxyDataSourceBuilderTest {
         ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys().build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.DEFAULT);
-
-        // with proxy factory
-        ds = ProxyDataSourceBuilder.create(DS).proxyGeneratedKeys(factory).build();
-        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
+        assertThat(config(ds).getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.SIMPLE);
 
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).repeatableReadGeneratedKeys().build();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isFalse();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
 
     }
 
     @Test
     void autoRetrievalGeneratedKeys() {
         DataSource ds;
-        ResultSetProxyHandlerFactory factory = mock(ResultSetProxyHandlerFactory.class);
 
         // default
         ds = ProxyDataSourceBuilder.create(DS).build();
@@ -427,31 +413,18 @@ class ProxyDataSourceBuilderTest {
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isFalse();
 
 
-        // with proxy factory
-        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(true, factory).build();
-        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
-        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
-
-        ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeys(false, factory).build();
-        assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
-        assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
-        assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(factory);
-
         // with repeatable read proxy factory
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(true).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isTrue();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
 
         ds = ProxyDataSourceBuilder.create(DS).autoRetrieveGeneratedKeysWithRepeatableReadProxy(false).build();
         assertThat(config(ds).isAutoRetrieveGeneratedKeys()).isTrue();
         assertThat(config(ds).isAutoCloseGeneratedKeys()).isFalse();
         assertThat(config(ds).isGeneratedKeysProxyEnabled()).isTrue();
-        assertThat(config(ds).getGeneratedKeysProxyHandlerFactory()).isSameAs(ResultSetProxyHandlerFactory.REPEATABLE_READ);
+        assertThat(config(ds).getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
 
     }
 

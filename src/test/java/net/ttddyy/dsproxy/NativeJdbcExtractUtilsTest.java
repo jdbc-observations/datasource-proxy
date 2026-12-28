@@ -1,7 +1,6 @@
 package net.ttddyy.dsproxy;
 
 import net.ttddyy.dsproxy.internal.JdbcProxies;
-import net.ttddyy.dsproxy.internal.SimpleResultSetProxyHandlerFactory;
 
 import org.junit.jupiter.api.Test;
 
@@ -92,7 +91,7 @@ class NativeJdbcExtractUtilsTest {
     void getResultSet() {
         ResultSet source = mock(ResultSet.class);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
-                .resultSetProxyHandlerFactory(new SimpleResultSetProxyHandlerFactory()).build();
+                .resultSetProxyMode(ResultSetProxyMode.SIMPLE).build();
         ResultSet proxy = JdbcProxies.createResultSet(source, List.of(), getConnectionInfo(), null, proxyConfig);
 
         assertThat(NativeJdbcExtractUtils.getResultSet(proxy)).isSameAs(source);

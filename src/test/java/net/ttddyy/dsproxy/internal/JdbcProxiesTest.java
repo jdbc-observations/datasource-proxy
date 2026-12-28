@@ -3,7 +3,7 @@ package net.ttddyy.dsproxy.internal;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
+import net.ttddyy.dsproxy.ResultSetProxyMode;
 import net.ttddyy.dsproxy.TestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -48,8 +48,8 @@ class JdbcProxiesTest {
 
     private final ProxyConfig config = ProxyConfig.Builder.create()
             .jdbcProxyFactory(this.recording)
-            .resultSetProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
-            .generatedKeysProxyHandlerFactory(ResultSetProxyHandlerFactory.DEFAULT)
+            .resultSetProxyMode(ResultSetProxyMode.SIMPLE)
+            .generatedKeysProxyMode(ResultSetProxyMode.SIMPLE)
             .build();
 
     private DataSource hsql;
@@ -96,7 +96,7 @@ class JdbcProxiesTest {
     @Test
     void logicIsInvocationHandler() {
         Object connectionHandler = new ConnectionProxyHandler(mock(Connection.class), new net.ttddyy.dsproxy.ConnectionInfo(), this.config);
-        Object resultSetHandler = ResultSetProxyHandlerFactory.DEFAULT.create(mock(ResultSet.class), List.of(), false,
+        Object resultSetHandler = new SimpleResultSetProxyHandler(mock(ResultSet.class), List.of(), false,
                 new net.ttddyy.dsproxy.ConnectionInfo(), mock(Statement.class), this.config);
 
         assertThat(connectionHandler).isInstanceOf(InvocationHandler.class);

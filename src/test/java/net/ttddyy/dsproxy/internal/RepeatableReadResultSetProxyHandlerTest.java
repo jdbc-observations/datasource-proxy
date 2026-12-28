@@ -2,7 +2,6 @@ package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ResultSetProxyHandler;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.TestUtils;
@@ -351,8 +350,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     }
 
     private RepeatableReadResultSetProxyHandler createProxyHandler(ResultSet resultSet) {
-        RepeatableReadResultSetProxyHandlerFactory factory = new RepeatableReadResultSetProxyHandlerFactory();
-        return (RepeatableReadResultSetProxyHandler) factory.create(resultSet, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        return RepeatableReadResultSetProxyHandler.create(resultSet, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
     }
 
     private void consumeResultSetAndCallBeforeFirst(ResultSet resultSet, RepeatableReadResultSetProxyHandler resultSetProxyHandler) throws Throwable {
@@ -511,8 +509,7 @@ class RepeatableReadResultSetProxyHandlerTest {
         when(rs.getMetaData()).thenReturn(metaData);
         ConnectionInfo connectionInfo = new ConnectionInfo();
 
-        RepeatableReadResultSetProxyHandlerFactory factory = new RepeatableReadResultSetProxyHandlerFactory();
-        RepeatableReadResultSetProxyHandler handler = (RepeatableReadResultSetProxyHandler) factory.create(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
+        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, connectionInfo, mock(Statement.class), proxyConfig);
 
         Method method = ResultSet.class.getMethod("close");
         handler.invoke(null, method, new Object[]{});
@@ -589,8 +586,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void proxyConfig() throws Throwable {
         ResultSet rs = exampleResultSet();
         ProxyConfig proxyConfig = ProxyConfig.Builder.create().build();
-        RepeatableReadResultSetProxyHandlerFactory factory = new RepeatableReadResultSetProxyHandlerFactory();
-        RepeatableReadResultSetProxyHandler handler = (RepeatableReadResultSetProxyHandler) factory.create(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
+        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, null, mock(Statement.class), proxyConfig);
         Method method = ProxyJdbcObject.class.getMethod("getProxyConfig");
         Object result = handler.invoke(null, method, null);
         assertThat(result).isSameAs(proxyConfig);
@@ -600,7 +596,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void getStatementReturnsProxyStatement() throws Throwable {
         ResultSet rs = exampleResultSet();
         Statement proxyStatement = mock(Statement.class);
-        ResultSetProxyHandler handler = new RepeatableReadResultSetProxyHandlerFactory().create(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
+        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, new ConnectionInfo(), proxyStatement, ProxyConfig.Builder.create().build());
 
         Object result = handler.invoke(null, ResultSet.class.getMethod("getStatement"), null);
 
@@ -612,7 +608,7 @@ class RepeatableReadResultSetProxyHandlerTest {
     void getStatementPropagatesDriverException() throws Throwable {
         ResultSet rs = exampleResultSet();
         when(rs.getStatement()).thenThrow(new SQLException("closed"));
-        ResultSetProxyHandler handler = new RepeatableReadResultSetProxyHandlerFactory().create(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
+        RepeatableReadResultSetProxyHandler handler = RepeatableReadResultSetProxyHandler.create(rs, List.of(), false, new ConnectionInfo(), mock(Statement.class), ProxyConfig.Builder.create().build());
 
         assertThatThrownBy(() -> handler.invoke(null, ResultSet.class.getMethod("getStatement"), null))
                 .isInstanceOf(SQLException.class).hasMessage("closed");

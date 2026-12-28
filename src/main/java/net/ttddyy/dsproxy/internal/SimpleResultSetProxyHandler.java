@@ -1,8 +1,6 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyHandler;
-import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
 
 import org.jspecify.annotations.Nullable;
 
@@ -16,16 +14,15 @@ import java.sql.Statement;
 import java.util.List;
 
 /**
- * Default {@link ResultSetProxyHandler}: delegates every call to the actual {@link ResultSet} and fires
+ * Default {@link ResultSet} proxy handler: delegates every call to the actual {@link ResultSet} and fires
  * {@code eachResultRow} for each row read.
  *
- * <p>Usually created by {@link ResultSetProxyHandlerFactory#DEFAULT}; the constructor takes the same arguments as
- * {@link ResultSetProxyHandlerFactory#create}.
+ * <p>Created by {@link JdbcProxies} for {@link net.ttddyy.dsproxy.ResultSetProxyMode#SIMPLE}.
  *
  * @author Tadaya Tsuyukubo
  * @since 1.4.3
  */
-public class SimpleResultSetProxyHandler extends ProxyHandlerSupport implements ResultSetProxyHandler {
+public class SimpleResultSetProxyHandler extends ProxyHandlerSupport {
 
     private final ResultSet resultSet;
     private final List<QueryInfo> queries;

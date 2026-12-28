@@ -55,4 +55,16 @@ class ProxyConfigBuilderTest {
         assertThat(original.getInterceptors()).containsExactly(a, b);
         assertThat(ProxyConfig.Builder.from(original).build().getInterceptors()).containsExactly(a, b);
     }
+
+    @Test
+    void modesSurviveFrom() {
+        ProxyConfig original = ProxyConfig.Builder.create()
+                .resultSetProxyMode(ResultSetProxyMode.REPEATABLE_READ)
+                .generatedKeysProxyMode(ResultSetProxyMode.SIMPLE)
+                .build();
+        ProxyConfig copied = ProxyConfig.Builder.from(original).build();
+        assertThat(copied.getResultSetProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
+        assertThat(copied.getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.SIMPLE);
+        assertThat(ProxyConfig.Builder.create().build().getResultSetProxyMode()).isNull();
+    }
 }

@@ -2,7 +2,8 @@ package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
-import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
+import net.ttddyy.dsproxy.ResultSetProxyMode;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 
 import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionContext;
@@ -414,21 +415,24 @@ class StatementProxyHandlerMockTest {
     @Test
     void getGeneratedKeysBeforeExecutionGetsEmptyQueries() throws Throwable {
         Statement stat = mock(Statement.class);
-        when(stat.getGeneratedKeys()).thenReturn(mock(ResultSet.class));
+        ResultSet keys = mock(ResultSet.class);
+        when(keys.next()).thenReturn(true);
+        when(stat.getGeneratedKeys()).thenReturn(keys);
 
         List<List<QueryInfo>> receivedQueries = new ArrayList<>();
         List<Boolean> receivedFlags = new ArrayList<>();
-        ResultSetProxyHandlerFactory factory = (rs, queries, generatedKeys, ci, ps, pc) -> {
-            receivedQueries.add(queries);
-            receivedFlags.add(generatedKeys);
-            return ResultSetProxyHandlerFactory.DEFAULT.create(rs, queries, generatedKeys, ci, ps, pc);
-        };
 
         ConnectionInfo connectionInfo = new ConnectionInfo();
         connectionInfo.setDataSourceName(DS_NAME);
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
-                .listener(new ProxyDataSourceListener() { })
-                .generatedKeysProxyHandlerFactory(factory)
+                .listener(new ProxyDataSourceListener() {
+                    @Override
+                    public void eachResultRow(ResultRowContext context) {
+                        receivedQueries.add(context.getQueries());
+                        receivedFlags.add(context.isGeneratedKeys());
+                    }
+                })
+                .generatedKeysProxyMode(ResultSetProxyMode.SIMPLE)
                 .build();
         StatementProxyHandler handler = StatementProxyHandler.Builder.create()
                 .statement(stat, StatementType.STATEMENT)
@@ -436,7 +440,7 @@ class StatementProxyHandlerMockTest {
                 .proxyConfig(proxyConfig)
                 .build();
 
-        handler.invoke(null, Statement.class.getMethod("getGeneratedKeys"), new Object[]{});
+        ((ResultSet) handler.invoke(null, Statement.class.getMethod("getGeneratedKeys"), new Object[]{})).next();
 
         assertThat(receivedQueries).hasSize(1);
         assertThat(receivedQueries.get(0)).isEmpty();
@@ -454,8 +458,8 @@ class StatementProxyHandlerMockTest {
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener != null ? listener : new ProxyDataSourceListener() { })  // tests pass null for "no listener"
-                .resultSetProxyHandlerFactory(createResultSetProxy ? new SimpleResultSetProxyHandlerFactory() : null)
-                .generatedKeysProxyHandlerFactory(createGenerateKeysProxy ? new SimpleResultSetProxyHandlerFactory() : null)
+                .resultSetProxyMode(createResultSetProxy ? ResultSetProxyMode.SIMPLE : null)
+                .generatedKeysProxyMode(createGenerateKeysProxy ? ResultSetProxyMode.SIMPLE : null)
                 .build();
 
         return StatementProxyHandler.Builder.create()

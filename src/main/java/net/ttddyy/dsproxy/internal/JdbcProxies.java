@@ -4,11 +4,12 @@ import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.ResultSetProxyHandlerFactory;
+import net.ttddyy.dsproxy.ResultSetProxyMode;
 import net.ttddyy.dsproxy.StatementType;
 
 import javax.sql.DataSource;
 import java.io.Closeable;
+import java.lang.reflect.InvocationHandler;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -99,24 +100,26 @@ public final class JdbcProxies {
 
     public static ResultSet createResultSet(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo,
                                             Statement proxyStatement, ProxyConfig proxyConfig) {
-        ResultSetProxyHandlerFactory factory = Objects.requireNonNull(proxyConfig.getResultSetProxyHandlerFactory(),
+        ResultSetProxyMode mode = Objects.requireNonNull(proxyConfig.getResultSetProxyMode(),
                 "result set proxy is not enabled");
-        return createResultSet(factory, resultSet, queries, false, connectionInfo, proxyStatement, proxyConfig);
+        return createResultSet(mode, resultSet, queries, false, connectionInfo, proxyStatement, proxyConfig);
     }
 
     public static ResultSet createGeneratedKeys(ResultSet resultSet, List<QueryInfo> queries,
                                                 ConnectionInfo connectionInfo, Statement proxyStatement,
                                                 ProxyConfig proxyConfig) {
-        ResultSetProxyHandlerFactory factory = Objects.requireNonNull(proxyConfig.getGeneratedKeysProxyHandlerFactory(),
+        ResultSetProxyMode mode = Objects.requireNonNull(proxyConfig.getGeneratedKeysProxyMode(),
                 "generated keys proxy is not enabled");
-        return createResultSet(factory, resultSet, queries, true, connectionInfo, proxyStatement, proxyConfig);
+        return createResultSet(mode, resultSet, queries, true, connectionInfo, proxyStatement, proxyConfig);
     }
 
-    private static ResultSet createResultSet(ResultSetProxyHandlerFactory factory, ResultSet resultSet,
+    private static ResultSet createResultSet(ResultSetProxyMode mode, ResultSet resultSet,
                                              List<QueryInfo> queries, boolean generatedKeys,
                                              ConnectionInfo connectionInfo, Statement proxyStatement,
                                              ProxyConfig proxyConfig) {
-        var handler = factory.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
+        InvocationHandler handler = mode == ResultSetProxyMode.REPEATABLE_READ
+                ? RepeatableReadResultSetProxyHandler.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig)
+                : new SimpleResultSetProxyHandler(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
         return proxyConfig.getJdbcProxyFactory().createProxy(resultSet, handler, ResultSet.class,
                 ProxyJdbcObject.class);
     }

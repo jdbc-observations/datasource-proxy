@@ -1,5 +1,6 @@
 package net.ttddyy.dsproxy.internal;
 
+import net.ttddyy.dsproxy.ResultSetProxyMode;
 import net.ttddyy.dsproxy.ParameterSetOperation;
 import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
@@ -194,8 +195,8 @@ class StatementProxyHandlerForPreparedStatementMockTest {
 
         ProxyConfig proxyConfig = ProxyConfig.Builder.create()
                 .listener(listener != null ? listener : new ProxyDataSourceListener() { })  // tests pass null for "no listener"
-                .resultSetProxyHandlerFactory(createResultSetProxy ? new SimpleResultSetProxyHandlerFactory() : null)
-                .generatedKeysProxyHandlerFactory(createGenerateKeysProxy ? new SimpleResultSetProxyHandlerFactory() : null)
+                .resultSetProxyMode(createResultSetProxy ? ResultSetProxyMode.SIMPLE : null)
+                .generatedKeysProxyMode(createGenerateKeysProxy ? ResultSetProxyMode.SIMPLE : null)
                 .build();
 
         return StatementProxyHandler.Builder.create()

@@ -1,5 +1,7 @@
 package net.ttddyy.dsproxy;
 
+import net.ttddyy.dsproxy.listener.ProxyDataSourceListener;
+import net.ttddyy.dsproxy.listener.ResultRowContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -7,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Queries and the generated-keys flag reach {@link ResultSetProxyHandlerFactory}.
+ * Queries and the generated-keys flag reach the ResultSet proxy (observed through {@code eachResultRow}).
  */
 class ResultSetQueriesTest {
 
@@ -28,22 +29,13 @@ class ResultSetQueriesTest {
         }
     }
 
-    static class RecordingFactory implements ResultSetProxyHandlerFactory {
-        final List<Call> calls = new ArrayList<>();
-
+    private final List<Call> calls = new ArrayList<>();
+    private final ProxyDataSourceListener recorder = new ProxyDataSourceListener() {
         @Override
-        public ResultSetProxyHandler create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
-                                          ConnectionInfo connectionInfo, Statement proxyStatement, ProxyConfig proxyConfig) {
-            this.calls.add(new Call(queries, generatedKeys));
-            return DEFAULT.create(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig);
+        public void eachResultRow(ResultRowContext context) {
+            calls.add(new Call(context.getQueries(), context.isGeneratedKeys()));
         }
-
-        Call last() {
-            return this.calls.get(this.calls.size() - 1);
-        }
-    }
-
-    private final RecordingFactory factory = new RecordingFactory();
+    };
     private DataSource ds;
     private DataSource actual;
 
@@ -58,17 +50,21 @@ class ResultSetQueriesTest {
     }
 
     private ProxyDataSourceBuilder builder() {
-        return ProxyDataSourceBuilder.create(this.actual).proxyResultSet(this.factory).proxyGeneratedKeys(this.factory);
+        return ProxyDataSourceBuilder.create(this.actual).proxyResultSet().proxyGeneratedKeys().listener(this.recorder);
+    }
+
+    private Call last() {
+        return this.calls.get(this.calls.size() - 1);
     }
 
     @Test
     void executeQueryPassesItsQuery() throws Exception {
         this.ds = builder().build();
         try (Connection c = this.ds.getConnection(); Statement s = c.createStatement()) {
-            s.executeQuery("select * from emp");
+            s.executeQuery("select * from emp").next();
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly("select * from emp");
-        assertThat(this.factory.last().generatedKeys()).isFalse();
+        assertThat(last().queryStrings()).containsExactly("select * from emp");
+        assertThat(last().generatedKeys()).isFalse();
     }
 
     @Test
@@ -76,10 +72,10 @@ class ResultSetQueriesTest {
         this.ds = builder().build();
         try (Connection c = this.ds.getConnection(); Statement s = c.createStatement()) {
             s.execute("select * from emp");
-            s.getResultSet();
+            s.getResultSet().next();
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly("select * from emp");
-        assertThat(this.factory.last().generatedKeys()).isFalse();
+        assertThat(last().queryStrings()).containsExactly("select * from emp");
+        assertThat(last().generatedKeys()).isFalse();
     }
 
     @Test
@@ -88,10 +84,10 @@ class ResultSetQueriesTest {
         try (Connection c = this.ds.getConnection(); PreparedStatement ps = c.prepareStatement("select * from emp where id = ?")) {
             ps.setInt(1, 1);
             ps.execute();
-            ps.getResultSet();
+            ps.getResultSet().next();
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly("select * from emp where id = ?");
-        assertThat(this.factory.last().generatedKeys()).isFalse();
+        assertThat(last().queryStrings()).containsExactly("select * from emp where id = ?");
+        assertThat(last().generatedKeys()).isFalse();
     }
 
     @Test
@@ -100,9 +96,9 @@ class ResultSetQueriesTest {
         try (Connection c = this.ds.getConnection(); Statement s = c.createStatement()) {
             s.execute("select id from emp");
             s.execute("select name from emp");
-            s.getResultSet();
+            s.getResultSet().next();
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly("select name from emp");
+        assertThat(last().queryStrings()).containsExactly("select name from emp");
     }
 
     @Test
@@ -111,31 +107,32 @@ class ResultSetQueriesTest {
         try (Connection c = this.ds.getConnection();
              PreparedStatement ps = c.prepareStatement(INSERT, Statement.RETURN_GENERATED_KEYS)) {
             ps.executeUpdate();
-            ps.getGeneratedKeys();
+            ps.getGeneratedKeys().next();
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly(INSERT);
-        assertThat(this.factory.last().generatedKeys()).isTrue();
+        assertThat(last().queryStrings()).containsExactly(INSERT);
+        assertThat(last().generatedKeys()).isTrue();
     }
 
     @Test
     void autoRetrievedGeneratedKeysPassInsertAndFlag() throws Exception {
-        this.ds = builder().autoRetrieveGeneratedKeys(false, this.factory).build();
+        this.ds = builder().autoRetrieveGeneratedKeys(false).build();
         try (Connection c = this.ds.getConnection();
              PreparedStatement ps = c.prepareStatement(INSERT, Statement.RETURN_GENERATED_KEYS)) {
             ps.executeUpdate();
-            assertThat(this.factory.calls).hasSize(1);
+            ps.getGeneratedKeys().next();  // served from the auto-retrieved cache
+            assertThat(this.calls).hasSize(1);
         }
-        assertThat(this.factory.last().queryStrings()).containsExactly(INSERT);
-        assertThat(this.factory.last().generatedKeys()).isTrue();
+        assertThat(last().queryStrings()).containsExactly(INSERT);
+        assertThat(last().generatedKeys()).isTrue();
     }
 
     @Test
     void queriesListIsUnmodifiable() throws Exception {
         this.ds = builder().build();
         try (Connection c = this.ds.getConnection(); Statement s = c.createStatement()) {
-            s.executeQuery("select * from emp");
+            s.executeQuery("select * from emp").next();
         }
-        List<QueryInfo> queries = this.factory.last().queries();
+        List<QueryInfo> queries = last().queries();
         assertThatThrownBy(() -> queries.add(new QueryInfo("x"))).isInstanceOf(UnsupportedOperationException.class);
     }
 }

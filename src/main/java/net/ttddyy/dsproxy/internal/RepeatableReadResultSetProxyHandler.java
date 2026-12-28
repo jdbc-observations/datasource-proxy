@@ -1,7 +1,7 @@
 package net.ttddyy.dsproxy.internal;
 
 import net.ttddyy.dsproxy.ProxyConfig;
-import net.ttddyy.dsproxy.ResultSetProxyHandler;
+import net.ttddyy.dsproxy.DataSourceProxyException;
 
 import org.jspecify.annotations.Nullable;
 
@@ -12,11 +12,13 @@ import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,16 +29,17 @@ import static java.lang.Boolean.TRUE;
 import static java.lang.String.format;
 
 /**
- * {@link ResultSetProxyHandler} that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
+ * {@link java.sql.ResultSet} proxy handler that lets a {@link java.sql.ResultSet} be consumed more than once by caching the rows it
  * reads.
  *
- * <p>Usually created by {@link net.ttddyy.dsproxy.ResultSetProxyHandlerFactory#REPEATABLE_READ}; otherwise use {@link Builder}.
+ * <p>Created by {@link JdbcProxies} for {@link net.ttddyy.dsproxy.ResultSetProxyMode#REPEATABLE_READ} through
+ * {@link #create}; otherwise use {@link Builder}.
  *
  * @author Liam Williams
  * @author Réda Housni Alaoui
  * @since 1.4
  */
-public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport implements ResultSetProxyHandler {
+public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport {
 
     private static final Set<String> POSITION_METHODS = Set.of("getRow", "isBeforeFirst", "isAfterLast", "isFirst", "isLast");
 
@@ -135,6 +138,41 @@ public class RepeatableReadResultSetProxyHandler extends ProxyHandlerSupport imp
         public Builder columnCount(int columnCount) {
             this.columnCount = columnCount;
             return this;
+        }
+    }
+
+    /**
+     * Create a handler, reading the column labels from the result set's metadata.
+     *
+     * @since 2.0.0
+     */
+    public static RepeatableReadResultSetProxyHandler create(ResultSet resultSet, List<QueryInfo> queries, boolean generatedKeys,
+                                                             ConnectionInfo connectionInfo, Statement proxyStatement,
+                                                             ProxyConfig proxyConfig) {
+        Map<String, Integer> columnNameToIndex = columnNameToIndex(resultSet);
+        return Builder.create()
+                .resultSet(resultSet)
+                .queries(queries)
+                .generatedKeys(generatedKeys)
+                .connectionInfo(connectionInfo)
+                .proxyStatement(proxyStatement)
+                .proxyConfig(proxyConfig)
+                .columnNameToIndex(columnNameToIndex)
+                .columnCount(columnNameToIndex.size())
+                .build();
+    }
+
+    private static Map<String, Integer> columnNameToIndex(ResultSet resultSet) {
+        try {
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            Map<String, Integer> columnNameToIndex = new HashMap<>();
+            for (int i = 1; i <= columnCount; i++) {
+                columnNameToIndex.put(metaData.getColumnLabel(i).toUpperCase(), i);
+            }
+            return columnNameToIndex;
+        } catch (SQLException e) {
+            throw new DataSourceProxyException("Failed to obtain resultset metadata", e);
         }
     }
 
