@@ -4,7 +4,6 @@ import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 
 
-import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import org.jspecify.annotations.Nullable;
 
 import net.ttddyy.dsproxy.ConnectionInfo;
@@ -53,6 +52,11 @@ public class ConnectionProxyHandler extends ProxyHandlerSupport {
     @Override
     public @Nullable Object invoke(Object proxyConnection, Method method, @Nullable Object @Nullable [] args) throws Throwable {
         return proceedMethodExecution(this.proxyConfig, this.connection, this.connectionInfo, proxyConnection, method, args);
+    }
+
+    @Override
+    protected ProxyConfig proxyConfig() {
+        return this.proxyConfig;
     }
 
     @Override
@@ -105,7 +109,7 @@ public class ConnectionProxyHandler extends ProxyHandlerSupport {
         // Spring and Hibernate usually use prepareStatement to execute queries in batches.
         if ("createStatement".equals(methodName)) {
             // For regular statements, query transformation is handled by the statement handler.
-            return JdbcProxies.createStatement(castToNonNull((Statement) retVal),  // JDBC: never null
+            return JdbcProxies.createStatement(driverResult((Statement) retVal, method),
                     this.connectionInfo, proxyConnection, this.proxyConfig);
         } else if ("prepareStatement".equals(methodName)) {
             if (args.length > 0 && args[0] instanceof String query) {
@@ -113,12 +117,12 @@ public class ConnectionProxyHandler extends ProxyHandlerSupport {
                 //   prepareStatement(String,int), prepareStatement(String,int[]), prepareStatement(String,String[])
                 final boolean generateKey = GeneratedKeysUtils.isAutoGenerateEnabledParameters(args);
 
-                return JdbcProxies.createPreparedStatement(castToNonNull((PreparedStatement) retVal), query,
+                return JdbcProxies.createPreparedStatement(driverResult((PreparedStatement) retVal, method), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig, generateKey);
             }
         } else if ("prepareCall".equals(methodName)) {  // For stored procedure calls.
             if (args.length > 0 && args[0] instanceof String query) {
-                return JdbcProxies.createCallableStatement(castToNonNull((CallableStatement) retVal), query,
+                return JdbcProxies.createCallableStatement(driverResult((CallableStatement) retVal, method), query,
                         this.connectionInfo, proxyConnection, this.proxyConfig);
             }
         }

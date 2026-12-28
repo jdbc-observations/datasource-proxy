@@ -156,6 +156,11 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
     }
 
     @Override
+    protected ProxyConfig proxyConfig() {
+        return this.proxyConfig;
+    }
+
+    @Override
     protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
 
@@ -358,7 +363,7 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
 
             // create proxy for returned ResultSet
             if (isCreateGeneratedKeysProxy) {
-                retVal = JdbcProxies.createGeneratedKeys(castToNonNull((ResultSet) retVal),  // JDBC: never null
+                retVal = JdbcProxies.createGeneratedKeys(driverResult((ResultSet) retVal, method),
                         this.lastQueries, this.connectionInfo, (Statement) proxy, this.proxyConfig);
             } else if (isCreateResultSetProxy) {
                 retVal = JdbcProxies.createResultSet(castToNonNull((ResultSet) retVal),  // checked non-null above

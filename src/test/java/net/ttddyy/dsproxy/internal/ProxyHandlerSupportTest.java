@@ -185,6 +185,11 @@ class ProxyHandlerSupportTest {
         }
 
         @Override
+        protected ProxyConfig proxyConfig() {
+            return ProxyConfig.Builder.create().build();
+        }
+
+        @Override
         protected Object performProxyHandler(Object proxy, Method method, Object[] args, MethodExecutionContext methodContext) throws Throwable {
             return this.callback.invoke(proxy, method, args);
         }

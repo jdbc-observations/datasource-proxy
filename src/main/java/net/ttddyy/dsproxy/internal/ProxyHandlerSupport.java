@@ -83,8 +83,8 @@ public abstract class ProxyHandlerSupport implements InvocationHandler {
     protected @Nullable Object proceedExecution(Method method, Object target, @Nullable Object[] args,
                                                 MethodExecutionContext methodContext,
                                                 @Nullable QueryExecutionContext queryContext) throws Throwable {
-        ProxyConfig proxyConfig = Objects.requireNonNull(methodContext.getProxyConfig(), "proxyConfig");
-        List<JdbcInterceptor> interceptors = proxyConfig.getInterceptors();
+        // the proxy's own config: the context's proxyConfig is listener-mutable
+        List<JdbcInterceptor> interceptors = proxyConfig().getInterceptors();
         if (!interceptors.isEmpty()) {
             return new DefaultJdbcInvocation(interceptors, target, method, args, methodContext, queryContext).proceed();
         }
@@ -154,6 +154,20 @@ public abstract class ProxyHandlerSupport implements InvocationHandler {
         proxyConfig.getListener().eachResultRow(new ResultRowContext(proxy, rowNumber, queries, generatedKeys,
                 connectionInfo.getDataSourceName(), connectionInfo.getConnectionId(), proxyConfig));
     }
+
+    /**
+     * A JDBC result that is never {@code null} by contract; with interceptors registered, a {@code null} (returned by
+     * one of them) fails with a message naming the method. Without interceptors nothing is checked, as before.
+     */
+    protected <T> T driverResult(@Nullable T value, Method method) {
+        return proxyConfig().getInterceptors().isEmpty() ? Nulls.castToNonNull(value) : Nulls.requireNonNullResult(value, method);
+    }
+
+    /**
+     * @return this proxy's configuration; supplies the {@link JdbcInterceptor}s
+     * @since 2.0.0
+     */
+    protected abstract ProxyConfig proxyConfig();
 
     protected abstract @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args,
                                                 MethodExecutionContext methodContext) throws Throwable;

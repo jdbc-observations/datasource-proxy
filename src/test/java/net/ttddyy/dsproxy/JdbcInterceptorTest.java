@@ -269,4 +269,49 @@ class JdbcInterceptorTest {
         assertThat(this.calls).filteredOn(c -> c.equals("PreparedStatement.setString")).hasSize(1);
         assertThat(this.calls).doesNotContain("PreparedStatement.clearParameters");
     }
+
+    private static JdbcInterceptor returnNullFor(String methodName) {
+        return invocation -> methodName.equals(invocation.getMethod().getName()) ? null : invocation.proceed();
+    }
+
+    @Test
+    void nullConnectionFromInterceptorFailsClearly() {
+        DataSource ds = builder().interceptor(returnNullFor("getConnection")).build();
+        assertThatThrownBy(ds::getConnection).isInstanceOf(NullPointerException.class)
+                .hasMessage("DataSource.getConnection returned null; an interceptor must not return null for it");
+    }
+
+    @Test
+    void nullStatementFromInterceptorFailsClearly() throws Exception {
+        DataSource ds = builder().interceptor(returnNullFor("createStatement")).build();
+        try (Connection conn = ds.getConnection()) {
+            assertThatThrownBy(conn::createStatement).isInstanceOf(NullPointerException.class)
+                    .hasMessage("Connection.createStatement returned null; an interceptor must not return null for it");
+        }
+    }
+
+    @Test
+    void nullGeneratedKeysFromInterceptorFailsClearly() throws Exception {
+        DataSource ds = builder().proxyGeneratedKeys().interceptor(returnNullFor("getGeneratedKeys")).build();
+        try (Connection conn = ds.getConnection(); Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("insert into emp_with_auto_id (name) values ('x')", Statement.RETURN_GENERATED_KEYS);
+            assertThatThrownBy(stmt::getGeneratedKeys).isInstanceOf(NullPointerException.class)
+                    .hasMessage("Statement.getGeneratedKeys returned null; an interceptor must not return null for it");
+        }
+    }
+
+    @Test
+    void interceptorsComeFromProxyNotFromListenerContext() throws Exception {
+        ProxyDataSourceListener configClearer = new ProxyDataSourceListener() {
+            @Override
+            public void beforeMethod(MethodExecutionContext context) {
+                context.setProxyConfig(null);
+            }
+        };
+        DataSource ds = builder().listener(configClearer).interceptor(this.recorder).build();
+        try (Connection conn = ds.getConnection()) {
+            conn.getAutoCommit();
+        }
+        assertThat(this.calls).contains("DataSource.getConnection", "Connection.getAutoCommit");
+    }
 }

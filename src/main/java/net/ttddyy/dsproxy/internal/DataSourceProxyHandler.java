@@ -3,7 +3,6 @@ package net.ttddyy.dsproxy.internal;
 import net.ttddyy.dsproxy.JdbcProxyFactory;
 import net.ttddyy.dsproxy.ProxyConfig;
 
-import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 import org.jspecify.annotations.Nullable;
 
 
@@ -64,6 +63,11 @@ public class DataSourceProxyHandler extends ProxyHandlerSupport {
     }
 
     @Override
+    protected ProxyConfig proxyConfig() {
+        return this.proxyConfig;
+    }
+
+    @Override
     protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
@@ -73,7 +77,7 @@ public class DataSourceProxyHandler extends ProxyHandlerSupport {
         final Object retVal = proceedExecution(method, this.dataSource, args, methodContext, null);
 
         if ("getConnection".equals(methodName)) {
-            Connection conn = castToNonNull((Connection) retVal);  // JDBC: never null
+            Connection conn = driverResult((Connection) retVal, method);
             ConnectionInfo connectionInfo = JdbcProxies.newConnectionInfo(conn, this.proxyConfig);
 
             // Make ConnectionInfo available in the afterMethod() callback.

@@ -79,6 +79,11 @@ public final class ResultSetProxyHandler extends ProxyHandlerSupport {
     }
 
     @Override
+    protected ProxyConfig proxyConfig() {
+        return this.proxyConfig;
+    }
+
+    @Override
     protected @Nullable Object performProxyHandler(Object proxy, Method method, @Nullable Object[] args, MethodExecutionContext methodContext) throws Throwable {
         final String methodName = method.getName();
         if (isCommonMethod(methodName)) {
