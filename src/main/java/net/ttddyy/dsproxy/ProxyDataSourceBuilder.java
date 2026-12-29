@@ -68,13 +68,13 @@ public class ProxyDataSourceBuilder {
     private @Nullable JdbcProxyFactory jdbcProxyFactory;
     private @Nullable ConnectionIdManager connectionIdManager;
 
-    private @Nullable ResultSetProxyMode resultSetProxyMode;
+    private @Nullable ResultSetProxyModeSelector resultSetProxyMode;
 
     private boolean autoRetrieveGeneratedKeys;
     private @Nullable Boolean retrieveGeneratedKeysForBatchStatement;
     private @Nullable Boolean retrieveGeneratedKeysForBatchPreparedOrCallable;
     private boolean autoCloseGeneratedKeys;
-    private @Nullable ResultSetProxyMode generatedKeysProxyMode;
+    private @Nullable ResultSetProxyModeSelector generatedKeysProxyMode;
 
     public static ProxyDataSourceBuilder create() {
         return new ProxyDataSourceBuilder();
@@ -502,7 +502,18 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.3
      */
     public ProxyDataSourceBuilder proxyResultSet() {
-        this.resultSetProxyMode = ResultSetProxyMode.SIMPLE;
+        return proxyResultSet(ResultSetProxyMode.SIMPLE);
+    }
+
+    /**
+     * Enables result set proxying, with the kind of proxy chosen for each result set.
+     *
+     * @param modeSelector chooses the kind of proxy, for example by query
+     * @return builder
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder proxyResultSet(ResultSetProxyModeSelector modeSelector) {
+        this.resultSetProxyMode = modeSelector;
         return this;
     }
 
@@ -514,7 +525,18 @@ public class ProxyDataSourceBuilder {
      * @since 1.4.5
      */
     public ProxyDataSourceBuilder proxyGeneratedKeys() {
-        this.generatedKeysProxyMode = ResultSetProxyMode.SIMPLE;
+        return proxyGeneratedKeys(ResultSetProxyMode.SIMPLE);
+    }
+
+    /**
+     * Enables {@link java.sql.ResultSet} proxying for generated keys, with the kind of proxy chosen for each result set.
+     *
+     * @param modeSelector chooses the kind of proxy, for example by query
+     * @return builder
+     * @since 2.0.0
+     */
+    public ProxyDataSourceBuilder proxyGeneratedKeys(ResultSetProxyModeSelector modeSelector) {
+        this.generatedKeysProxyMode = modeSelector;
         return this;
     }
 

@@ -22,7 +22,7 @@ import java.util.List;
 public class ProxyConfig {
 
     private static class GeneratedKeysConfig {
-        private @Nullable ResultSetProxyMode proxyMode; // null if generated keys proxy is disabled
+        private @Nullable ResultSetProxyModeSelector proxyModeSelector; // null if generated keys proxy is disabled
         private boolean autoRetrieve;
         private boolean retrieveForBatchStatement = false;  // default false
         private boolean retrieveForBatchPreparedOrCallable = true;  // default true
@@ -36,7 +36,7 @@ public class ProxyConfig {
         private QueryTransformer queryTransformer = QueryTransformer.DEFAULT;
         private ParameterTransformer parameterTransformer = ParameterTransformer.DEFAULT;
         private JdbcProxyFactory jdbcProxyFactory = JdbcProxyFactory.DEFAULT;
-        private @Nullable ResultSetProxyMode resultSetProxyMode;  // null if resultset proxy is disabled
+        private @Nullable ResultSetProxyModeSelector resultSetProxyModeSelector;  // null if resultset proxy is disabled
         private ConnectionIdManager connectionIdManager = new DefaultConnectionIdManager();  // create instance every time
         private GeneratedKeysConfig generatedKeysConfig = new GeneratedKeysConfig();
         private boolean retrieveIsolationLevel;
@@ -54,9 +54,9 @@ public class ProxyConfig {
                     .queryTransformer(proxyConfig.queryTransformer)
                     .parameterTransformer(proxyConfig.parameterTransformer)
                     .jdbcProxyFactory(proxyConfig.jdbcProxyFactory)
-                    .resultSetProxyMode(proxyConfig.resultSetProxyMode)
+                    .resultSetProxyMode(proxyConfig.resultSetProxyModeSelector)
                     .connectionIdManager(proxyConfig.connectionIdManager)
-                    .generatedKeysProxyMode(proxyConfig.generatedKeysConfig.proxyMode)
+                    .generatedKeysProxyMode(proxyConfig.generatedKeysConfig.proxyModeSelector)
                     .autoRetrieveGeneratedKeys(proxyConfig.generatedKeysConfig.autoRetrieve)
                     .retrieveGeneratedKeysForBatchStatement(proxyConfig.generatedKeysConfig.retrieveForBatchStatement)
                     .retrieveGeneratedKeysForBatchPreparedOrCallable(proxyConfig.generatedKeysConfig.retrieveForBatchPreparedOrCallable)
@@ -73,12 +73,12 @@ public class ProxyConfig {
             proxyConfig.queryTransformer = this.queryTransformer;
             proxyConfig.parameterTransformer = this.parameterTransformer;
             proxyConfig.jdbcProxyFactory = this.jdbcProxyFactory;
-            proxyConfig.resultSetProxyMode = this.resultSetProxyMode;
+            proxyConfig.resultSetProxyModeSelector = this.resultSetProxyModeSelector;
             proxyConfig.connectionIdManager = this.connectionIdManager;
             proxyConfig.retrieveIsolationLevel = this.retrieveIsolationLevel;
 
             // generated keys
-            proxyConfig.generatedKeysConfig.proxyMode = this.generatedKeysConfig.proxyMode;
+            proxyConfig.generatedKeysConfig.proxyModeSelector = this.generatedKeysConfig.proxyModeSelector;
             proxyConfig.generatedKeysConfig.autoRetrieve = this.generatedKeysConfig.autoRetrieve;
             proxyConfig.generatedKeysConfig.autoClose = this.generatedKeysConfig.autoClose;
             proxyConfig.generatedKeysConfig.retrieveForBatchStatement = this.generatedKeysConfig.retrieveForBatchStatement;
@@ -133,12 +133,13 @@ public class ProxyConfig {
         }
 
         /**
-         * @param resultSetProxyMode kind of result set proxy; {@code null} disables result set proxying
+         * @param resultSetProxyMode kind of result set proxy: a {@link ResultSetProxyMode}, or a selector to choose it per
+         *                           query; {@code null} disables result set proxying
          * @return builder
          * @since 2.0.0
          */
-        public Builder resultSetProxyMode(@Nullable ResultSetProxyMode resultSetProxyMode) {
-            this.resultSetProxyMode = resultSetProxyMode;
+        public Builder resultSetProxyMode(@Nullable ResultSetProxyModeSelector resultSetProxyMode) {
+            this.resultSetProxyModeSelector = resultSetProxyMode;
             return this;
         }
 
@@ -163,12 +164,13 @@ public class ProxyConfig {
         }
 
         /**
-         * @param generatedKeysProxyMode kind of generated-keys proxy; {@code null} disables generated-keys proxying
+         * @param generatedKeysProxyMode kind of generated-keys proxy: a {@link ResultSetProxyMode}, or a selector to choose
+         *                               it per query; {@code null} disables generated-keys proxying
          * @return builder
          * @since 2.0.0
          */
-        public Builder generatedKeysProxyMode(@Nullable ResultSetProxyMode generatedKeysProxyMode) {
-            this.generatedKeysConfig.proxyMode = generatedKeysProxyMode;
+        public Builder generatedKeysProxyMode(@Nullable ResultSetProxyModeSelector generatedKeysProxyMode) {
+            this.generatedKeysConfig.proxyModeSelector = generatedKeysProxyMode;
             return this;
         }
 
@@ -197,7 +199,7 @@ public class ProxyConfig {
     private QueryTransformer queryTransformer;
     private ParameterTransformer parameterTransformer;
     private JdbcProxyFactory jdbcProxyFactory;
-    private @Nullable ResultSetProxyMode resultSetProxyMode;
+    private @Nullable ResultSetProxyModeSelector resultSetProxyModeSelector;
     private ConnectionIdManager connectionIdManager;
     private GeneratedKeysConfig generatedKeysConfig = new GeneratedKeysConfig();
     private boolean retrieveIsolationLevel;
@@ -239,28 +241,28 @@ public class ProxyConfig {
     }
 
     /**
-     * @return kind of result set proxy, or {@code null} when result set proxying is disabled
+     * @return selector of the result set proxy kind, or {@code null} when result set proxying is disabled
      * @since 2.0.0
      */
-    public @Nullable ResultSetProxyMode getResultSetProxyMode() {
-        return this.resultSetProxyMode;
+    public @Nullable ResultSetProxyModeSelector getResultSetProxyModeSelector() {
+        return this.resultSetProxyModeSelector;
     }
 
     /**
-     * @return {@code true} when a {@link ResultSetProxyMode} for {@link ResultSet} is specified
+     * @return {@code true} when a {@link ResultSetProxyModeSelector} for {@link ResultSet} is specified
      * @since 1.4.5
      */
     public boolean isResultSetProxyEnabled() {
-        return this.resultSetProxyMode != null;
+        return this.resultSetProxyModeSelector != null;
     }
 
 
     /**
-     * @return kind of generated-keys proxy, or {@code null} when generated-keys proxying is disabled
+     * @return selector of the generated-keys proxy kind, or {@code null} when generated-keys proxying is disabled
      * @since 2.0.0
      */
-    public @Nullable ResultSetProxyMode getGeneratedKeysProxyMode() {
-        return this.generatedKeysConfig.proxyMode;
+    public @Nullable ResultSetProxyModeSelector getGeneratedKeysProxyModeSelector() {
+        return this.generatedKeysConfig.proxyModeSelector;
     }
 
     /**
@@ -281,14 +283,14 @@ public class ProxyConfig {
     }
 
     /**
-     * Returns {@code true} when a proxy handler factory for generated keys is specified.
+     * Returns {@code true} when a proxy mode for generated keys is specified.
      *
-     * @return {@code true} when a {@link ResultSetProxyMode} for generated keys is specified
-     * @see ProxyConfig.Builder#generatedKeysProxyMode(ResultSetProxyMode)
+     * @return {@code true} when a {@link ResultSetProxyModeSelector} for generated keys is specified
+     * @see ProxyConfig.Builder#generatedKeysProxyMode(ResultSetProxyModeSelector)
      * @since 1.4.5
      */
     public boolean isGeneratedKeysProxyEnabled() {
-        return this.generatedKeysConfig.proxyMode != null;
+        return this.generatedKeysConfig.proxyModeSelector != null;
     }
 
     /**

@@ -263,10 +263,31 @@ builder
 Calls answered from the row cache (a second pass after `beforeFirst()`) do not reach the driver, so they do not fire
 `eachResultRow` again and are not seen by <<interceptors, interceptors>>.
 
+[[resultset-proxy-mode-per-query]]
+==== Choosing the proxy mode per query
+
+Repeatable read keeps the rows in memory and does not support scrolling. To use it only for some queries, pass a
+`ResultSetProxyModeSelector` to `proxyResultSet`. For example, to use it only for `INSERT ... RETURNING` (databases such
+as PostgreSQL return the generated values through a normal result set):
+
+```java
+Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
+builder
+  .proxyResultSet((queries, generatedKeys) -> {
+      boolean match = queries.stream().anyMatch(q -> q.getQuery() != null && returning.matcher(q.getQuery()).find());
+      return match ? ResultSetProxyMode.REPEATABLE_READ : ResultSetProxyMode.SIMPLE;
+  })
+  .build();
+```
+
+The selector is called once for each `ResultSet` proxy and must not return `null`. `proxyGeneratedKeys` takes a selector
+too, also in combination with `autoRetrieveGeneratedKeys`; there `queries` is empty when `getGeneratedKeys()` is called
+before any execution.
+
 [[using-a-custom-resultset-proxy]]
 ==== Custom ResultSet behavior
 
 There is no pluggable `ResultSet` proxy factory in 2.0. To observe rows, use `eachResultRow` (see above); to change
 what a `ResultSet` call returns or throws, register a <<interceptors, `JdbcInterceptor`>>, which also sees every
-`ResultSet` call that reaches the driver. The proxy mode (`proxyResultSet()` or `repeatableReadResultSet()`) applies to
-every result set of the data source.
+`ResultSet` call that reaches the driver. To choose between the built-in proxies, see
+<<resultset-proxy-mode-per-query>>.

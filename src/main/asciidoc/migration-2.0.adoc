@@ -60,8 +60,9 @@ names, except `ResultSetProxyLogic` and `ResultSetProxyLogicFactory` (see below)
 
 `ResultSetProxyLogic` and `ResultSetProxyLogicFactory` are removed; see <<migration-resultset>>. On `ProxyConfig`,
 `Builder.resultSetProxyLogicFactory(...)` and `generatedKeysProxyLogicFactory(...)` become `resultSetProxyMode(...)` and
-`generatedKeysProxyMode(...)` (`null` disables), and `getResultSetProxyLogicFactory()` and
-`getGeneratedKeysProxyLogicFactory()` become `getResultSetProxyMode()` and `getGeneratedKeysProxyMode()`.
+`generatedKeysProxyMode(...)` (a `ResultSetProxyMode` or a `ResultSetProxyModeSelector`; `null` disables), and `getResultSetProxyLogicFactory()` and
+`getGeneratedKeysProxyLogicFactory()` become `getResultSetProxyModeSelector()` and
+`getGeneratedKeysProxyModeSelector()`.
 
 New in 2.0 and placed by feature: query counting (`QueryCounter`, `QueryCountListener`, `DataSourceQueryCounter`,
 `QueryTypeDetector`) is in `net.ttddyy.dsproxy.count`; `CompositeProxyDataSourceListener` is in
@@ -367,6 +368,9 @@ The queries list is unmodifiable; it is empty when unknown (for example `getGene
 |===
 |1.x |2.0
 
+|custom `ResultSetProxyLogicFactory` that chooses between the built-in proxies
+|`proxyResultSet(selector)` / `proxyGeneratedKeys(selector)` with a `ResultSetProxyModeSelector`
+
 |custom `ResultSetProxyLogicFactory` / `ResultSetProxyLogic`
 |`eachResultRow` + `afterMethod`, or a `JdbcInterceptor`
 
@@ -422,9 +426,8 @@ cached objects without type conversion (for example, `getString` on an INT colum
 `SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay
 position. `eachResultRow` fires only while reading from the database, not on replay.
 
-*Repeatable read only for `INSERT ... RETURNING` (#114).* The proxy mode applies to every result set of a data source;
-choosing it per query is no longer possible. Use `repeatableReadResultSet()` for the data source, or proxy a separate
-data source for those statements.
+*Repeatable read only for `INSERT ... RETURNING` (#114).* Choose the proxy mode by query text with a
+`ResultSetProxyModeSelector`; see <<resultset-proxy-mode-per-query>>.
 
 [[migration-datasource-proxy]]
 === DataSource proxy

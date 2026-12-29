@@ -63,8 +63,18 @@ class ProxyConfigBuilderTest {
                 .generatedKeysProxyMode(ResultSetProxyMode.SIMPLE)
                 .build();
         ProxyConfig copied = ProxyConfig.Builder.from(original).build();
-        assertThat(copied.getResultSetProxyMode()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
-        assertThat(copied.getGeneratedKeysProxyMode()).isSameAs(ResultSetProxyMode.SIMPLE);
-        assertThat(ProxyConfig.Builder.create().build().getResultSetProxyMode()).isNull();
+        assertThat(copied.getResultSetProxyModeSelector()).isSameAs(ResultSetProxyMode.REPEATABLE_READ);
+        assertThat(copied.getGeneratedKeysProxyModeSelector()).isSameAs(ResultSetProxyMode.SIMPLE);
+        assertThat(ProxyConfig.Builder.create().build().getResultSetProxyModeSelector()).isNull();
+    }
+
+    @Test
+    void modeSelectorsSurviveFrom() {
+        ResultSetProxyModeSelector resultSet = (queries, generatedKeys) -> ResultSetProxyMode.SIMPLE;
+        ResultSetProxyModeSelector keys = (queries, generatedKeys) -> ResultSetProxyMode.REPEATABLE_READ;
+        ProxyConfig original = ProxyConfig.Builder.create().resultSetProxyMode(resultSet).generatedKeysProxyMode(keys).build();
+        ProxyConfig copied = ProxyConfig.Builder.from(original).build();
+        assertThat(copied.getResultSetProxyModeSelector()).isSameAs(resultSet);
+        assertThat(copied.getGeneratedKeysProxyModeSelector()).isSameAs(keys);
     }
 }

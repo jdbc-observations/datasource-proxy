@@ -5,6 +5,7 @@ import net.ttddyy.dsproxy.ProxyConfig;
 import net.ttddyy.dsproxy.ProxyJdbcObject;
 import net.ttddyy.dsproxy.QueryInfo;
 import net.ttddyy.dsproxy.ResultSetProxyMode;
+import net.ttddyy.dsproxy.ResultSetProxyModeSelector;
 import net.ttddyy.dsproxy.StatementType;
 
 import javax.sql.DataSource;
@@ -99,23 +100,25 @@ public final class JdbcProxies {
 
     public static ResultSet createResultSet(ResultSet resultSet, List<QueryInfo> queries, ConnectionInfo connectionInfo,
                                             Statement proxyStatement, ProxyConfig proxyConfig) {
-        ResultSetProxyMode mode = Objects.requireNonNull(proxyConfig.getResultSetProxyMode(),
+        ResultSetProxyModeSelector modeSelector = Objects.requireNonNull(proxyConfig.getResultSetProxyModeSelector(),
                 "result set proxy is not enabled");
-        return createResultSet(mode, resultSet, queries, false, connectionInfo, proxyStatement, proxyConfig);
+        return createResultSet(modeSelector, resultSet, queries, false, connectionInfo, proxyStatement, proxyConfig);
     }
 
     public static ResultSet createGeneratedKeys(ResultSet resultSet, List<QueryInfo> queries,
                                                 ConnectionInfo connectionInfo, Statement proxyStatement,
                                                 ProxyConfig proxyConfig) {
-        ResultSetProxyMode mode = Objects.requireNonNull(proxyConfig.getGeneratedKeysProxyMode(),
+        ResultSetProxyModeSelector modeSelector = Objects.requireNonNull(proxyConfig.getGeneratedKeysProxyModeSelector(),
                 "generated keys proxy is not enabled");
-        return createResultSet(mode, resultSet, queries, true, connectionInfo, proxyStatement, proxyConfig);
+        return createResultSet(modeSelector, resultSet, queries, true, connectionInfo, proxyStatement, proxyConfig);
     }
 
-    private static ResultSet createResultSet(ResultSetProxyMode mode, ResultSet resultSet,
+    private static ResultSet createResultSet(ResultSetProxyModeSelector modeSelector, ResultSet resultSet,
                                              List<QueryInfo> queries, boolean generatedKeys,
                                              ConnectionInfo connectionInfo, Statement proxyStatement,
                                              ProxyConfig proxyConfig) {
+        ResultSetProxyMode mode = Objects.requireNonNull(modeSelector.select(queries, generatedKeys),
+                "ResultSetProxyModeSelector returned null");
         ResultSetProxyHandler handler = ResultSetProxyHandler.create(mode, resultSet, queries, generatedKeys,
                 connectionInfo, proxyStatement, proxyConfig);
         return proxyConfig.getJdbcProxyFactory().createProxy(resultSet, handler, ResultSet.class,
