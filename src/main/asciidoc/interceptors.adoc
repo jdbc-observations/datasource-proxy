@@ -38,7 +38,7 @@ Not intercepted, because they do not reach the driver or are the proxy's own wor
 * `getGeneratedKeys()` served from the auto-retrieved cache;
 * repeatable-read replays (calls answered from the row cache after `beforeFirst()`);
 * the proxy's helper calls: auto-retrieving generated keys after an execution, re-applying parameters after a
-  `ParameterTransformer`, and the repeatable-read cache reading columns the application did not read.
+  `ParameterTransformer`, and the repeatable-read cache reading the original column values.
 
 Interceptors run only on proxied objects; registering one does not turn on `ResultSet` or generated-keys proxying.
 

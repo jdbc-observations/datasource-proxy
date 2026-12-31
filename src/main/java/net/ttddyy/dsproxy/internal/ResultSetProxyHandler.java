@@ -69,8 +69,9 @@ public final class ResultSetProxyHandler extends ProxyHandlerSupport {
 
     @Override
     public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
-        boolean replay = this.cache != null && this.cache.isConsumed();
+        int cachedRows = this.cache != null ? this.cache.rowCount() : 0;
         Object result = proceedMethodExecution(this.proxyConfig, this.resultSet, this.connectionInfo, proxy, method, args);
+        boolean replay = this.cache != null && this.cache.rowCount() == cachedRows;  // no new row from the driver
         // no row hook on replay; checks the method as called, not a beforeMethod replacement (intentional)
         if (!replay && "next".equals(method.getName()) && Boolean.TRUE.equals(result)) {
             fireEachResultRow(this.proxyConfig, (ResultSet) proxy, ++this.rowCount, this.queries, this.generatedKeys, this.connectionInfo);

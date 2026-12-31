@@ -412,8 +412,7 @@ generated keys), `getStatement()` returns the original.
 
 *CachedRowSet variant removed.* It copied the whole result eagerly at creation, ignored column labels on some drivers
 (HSQLDB, MySQL), and does not support `getObject(int, Class)`. When moving to repeatable-read, note that scrolling is not supported
-(`absolute`, `previous`, `last`, ... throw `SQLFeatureNotSupportedException`), and on replay values come back as the
-cached objects without type conversion (for example, `getString` on an INT column fails).
+(`absolute`, `previous`, `last`, ... throw `SQLFeatureNotSupportedException`).
 
 *Row counting (#85).* Use `ProxyDataSourceListener#eachResultRow` instead of counting `ResultSet#next` calls in
 `afterMethod`. It fires once per row read, only when `ResultSet` or generated-keys proxying is enabled.
@@ -424,10 +423,14 @@ cached objects without type conversion (for example, `getString` on an INT colum
 `getFetchSize`, `getWarnings`, ...), which previously threw `UnsupportedOperationException`. Unsupported cursor moves
 (`absolute`, `relative`, `previous`, `first`, `last`, `afterLast`) and the update/insert/delete methods now throw
 `SQLFeatureNotSupportedException`. `getRow`, `isBeforeFirst`, `isAfterLast`, `isFirst` and `isLast` follow the replay
-position. `eachResultRow` fires only while reading from the database, not on replay.
+position. `eachResultRow` fires only while reading from the database, not on replay. `beforeFirst()` no longer drops the
+rows that were not read yet, duplicate column labels work, and on replay a getter other than the first one converts the
+value (it failed with `ClassCastException`, or returned a value changed by the first getter, such as 0 for `NULL`); see
+<<repeatable-read-resultset>>.
 
 *Repeatable read only for `INSERT ... RETURNING` (#114).* Choose the proxy mode by query text with a
-`ResultSetProxyModeSelector`; see <<resultset-proxy-mode-per-query>>.
+`ResultSetProxyModeSelector`; see <<resultset-proxy-mode-per-query>>. To only see the generated values in a listener,
+`eachResultRow` is enough; see <<insert-returning>>.
 
 [[migration-datasource-proxy]]
 === DataSource proxy

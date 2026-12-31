@@ -261,14 +261,23 @@ builder
 ```
 
 Calls answered from the row cache (a second pass after `beforeFirst()`) do not reach the driver, so they do not fire
-`eachResultRow` again and are not seen by <<interceptors, interceptors>>.
+`eachResultRow` again and are not seen by <<interceptors, interceptors>>. `beforeFirst()` can be called at any row: the
+cached rows come first, then reading continues from the driver.
+
+On a second pass, the same getter returns the same value as before. Another getter converts the column's original value
+(for example, `getLong` after a listener called `getString`); a conversion that is not supported throws `SQLException`.
+Conversions can differ from the driver's in details, such as rounding or the offset of an `OffsetDateTime` read from a
+timestamp without time zone. Streams are read into memory, so they can be read again.
+
+NOTE: Before moving to the next row, the proxy reads each column that was not read with `getObject(column)` from the
+driver, and the text of date, time and boolean columns. Use this mode only where rows are read more than once.
 
 [[resultset-proxy-mode-per-query]]
 ==== Choosing the proxy mode per query
 
 Repeatable read keeps the rows in memory and does not support scrolling. To use it only for some queries, pass a
 `ResultSetProxyModeSelector` to `proxyResultSet`. For example, to use it only for `INSERT ... RETURNING` (databases such
-as PostgreSQL return the generated values through a normal result set):
+as PostgreSQL return the generated values through a normal result set; see also <<insert-returning>>):
 
 ```java
 Pattern returning = Pattern.compile("(?i)\\binsert\\b.*\\breturning\\b", Pattern.DOTALL);
@@ -283,6 +292,31 @@ builder
 The selector is called once for each `ResultSet` proxy and must not return `null`. `proxyGeneratedKeys` takes a selector
 too, also in combination with `autoRetrieveGeneratedKeys`; there `queries` is empty when `getGeneratedKeys()` is called
 before any execution.
+
+[[insert-returning]]
+==== Reading the rows of INSERT ... RETURNING
+
+To see the generated values in a listener, use `eachResultRow`. It is called when the application reads the row, so it
+does not need repeatable read:
+
+```java
+builder
+  .proxyResultSet()       // INSERT ... RETURNING in the query
+  .proxyGeneratedKeys()   // Statement#getGeneratedKeys()
+  .eachResultRow(ctx -> {
+      // ctx.getQueries() tells the query; read the columns from ctx.getProxyResultSet()
+  })
+  .build();
+```
+
+Enable both proxies when a framework runs the inserts. On PostgreSQL, Hibernate by default reads a generated id with
+`getGeneratedKeys()`, and uses `INSERT ... RETURNING` when the entity has other generated columns too.
+
+`afterQuery` gets the `ResultSet` only from `executeQuery()`. Frameworks may call `execute()` and then `getResultSet()`
+(Hibernate does for `INSERT ... RETURNING`); then `QueryExecutionContext#getResult()` is a `Boolean`. Do not call `getResultSet()` on
+`QueryExecutionContext#getStatement()`: it is the original statement, and reading its rows leaves none for the
+application. To read the rows before the application does, use repeatable read, read the result of `getResultSet` in
+`afterMethod`, and call `beforeFirst()` when done.
 
 [[using-a-custom-resultset-proxy]]
 ==== Custom ResultSet behavior
