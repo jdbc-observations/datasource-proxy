@@ -301,9 +301,11 @@ public class StatementProxyHandler extends ProxyHandlerSupport {
             queries.add(queryInfo);
         }
 
-        if ((proxyConfig.isResultSetProxyEnabled() || proxyConfig.isGeneratedKeysProxyEnabled())
-                && (isBatchExecution || StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName))) {
-            this.lastQueries = List.copyOf(queries);
+        if (isBatchExecution || StatementMethodNames.QUERY_EXEC_METHODS.contains(methodName)) {
+            this.generatedKeys = null;  // keys of the previous execution; the driver closes them
+            if (proxyConfig.isResultSetProxyEnabled() || proxyConfig.isGeneratedKeysProxyEnabled()) {
+                this.lastQueries = List.copyOf(queries);
+            }
         }
 
         final boolean isGetGeneratedKeysMethod = GET_GENERATED_KEYS_METHOD.equals(methodName);

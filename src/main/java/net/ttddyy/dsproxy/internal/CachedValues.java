@@ -2,6 +2,9 @@ package net.ttddyy.dsproxy.internal;
 
 import org.jspecify.annotations.Nullable;
 
+import javax.sql.rowset.serial.SerialBlob;
+import javax.sql.rowset.serial.SerialClob;
+import javax.sql.rowset.serial.SerialException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -115,10 +118,43 @@ final class CachedValues {
         } else if (target == Reader.class) {
             String text = toText(value);
             return text == null ? null : new StringReader(text);
+        } else if (target == Blob.class) {
+            byte[] bytes = toBytes(value);
+            return bytes == null ? null : new CachedBlob(bytes);
+        } else if (target == Clob.class) {
+            return value instanceof String text ? new CachedClob(text) : null;
         } else if (target == UUID.class) {
             return value instanceof String text ? UUID.fromString(text) : null;
         }
         return toDateTime(value, target, zone, instant);
+    }
+
+    /** {@link SerialBlob} fails for {@code getBytes(1, 0)} on an empty value; drivers do not. */
+    private static final class CachedBlob extends SerialBlob {
+        private static final long serialVersionUID = 1L;
+
+        private CachedBlob(byte[] bytes) throws SQLException {
+            super(bytes);
+        }
+
+        @Override
+        public byte[] getBytes(long pos, int length) throws SerialException {
+            return length == 0 ? new byte[0] : super.getBytes(pos, length);
+        }
+    }
+
+    /** {@link SerialClob} fails for {@code getSubString(1, 0)} on an empty value; drivers do not. */
+    private static final class CachedClob extends SerialClob {
+        private static final long serialVersionUID = 1L;
+
+        private CachedClob(String text) throws SQLException {
+            super(text.toCharArray());
+        }
+
+        @Override
+        public String getSubString(long pos, int length) throws SerialException {
+            return length == 0 ? "" : super.getSubString(pos, length);
+        }
     }
 
     private static @Nullable String toText(Object value) throws SQLException {

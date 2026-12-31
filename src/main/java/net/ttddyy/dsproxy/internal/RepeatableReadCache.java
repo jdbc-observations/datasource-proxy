@@ -1,6 +1,5 @@
 package net.ttddyy.dsproxy.internal;
 
-import net.ttddyy.dsproxy.DataSourceProxyException;
 import net.ttddyy.dsproxy.listener.MethodExecutionContext;
 
 import org.jspecify.annotations.Nullable;
@@ -10,14 +9,20 @@ import java.io.Reader;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.sql.Blob;
+import java.sql.Clob;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLXML;
 import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.time.ZoneId;
-import java.time.temporal.Temporal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -29,9 +34,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.SimpleTimeZone;
 import java.util.TimeZone;
+import java.util.UUID;
 
 import static java.lang.Boolean.TRUE;
 import static java.lang.String.format;
+import static net.ttddyy.dsproxy.internal.Nulls.castToNonNull;
 
 /**
  * Per-{@link ResultSet} row cache for {@link net.ttddyy.dsproxy.ResultSetProxyMode#REPEATABLE_READ}: lets a result
@@ -55,6 +62,13 @@ final class RepeatableReadCache {
             "insertRow", "refreshRow", "cancelRowUpdates", "moveToInsertRow", "moveToCurrentRow",
             "rowUpdated", "rowInserted", "rowDeleted", "deleteRow");
 
+    // their text is the value itself, or (byte[], LOBs) would copy a large value
+    private static final Set<Class<?>> TYPES_WITHOUT_DRIVER_TEXT = Set.of(
+            String.class, Integer.class, Long.class, Short.class, Byte.class, BigDecimal.class, BigInteger.class, UUID.class,
+            byte[].class, Blob.class, Clob.class, SQLXML.class);
+
+    private static final Set<Integer> BINARY_TYPES = Set.of(Types.BINARY, Types.VARBINARY, Types.LONGVARBINARY, Types.BLOB);
+
     private static final Object UNREAD = new Object();
 
     /** A getter call other than {@code getObject(column)}; {@code options} are the arguments after the column. */
@@ -62,7 +76,7 @@ final class RepeatableReadCache {
     }
 
     private static final class Row {
-        private final @Nullable Object[] values;  // original values, as getObject(column) returns them
+        private final @Nullable Object[] values;  // original values, as getObject(column) returns them; SQLException: unreadable
         private final Map<TypedRead, @Nullable Object> typedValues = new HashMap<>(4);
         private final @Nullable String[] texts;  // the driver's text of values that drivers format differently
         private final @Nullable Timestamp[] timestamps;  // for vendor timestamp types
@@ -78,7 +92,8 @@ final class RepeatableReadCache {
 
     private final ResultSet resultSet;
     private final Map<String, Integer> labelToIndex = new HashMap<>();
-    private final @Nullable Boolean[] instantColumns;  // see isInstantColumn
+    private @Nullable ResultSetMetaData metaData;  // null until first needed
+    private @Nullable Boolean @Nullable [] instantColumns;  // see isInstantColumn; one per column, null until the metadata is read
     private final List<Row> rows = new ArrayList<>();
 
     private int position = -1;  // index of the current row; -1: before first, rows.size(): after last
@@ -88,22 +103,24 @@ final class RepeatableReadCache {
     private boolean lastReadFromCache;
     private boolean wasNull;
 
-    private RepeatableReadCache(ResultSet resultSet) throws SQLException {
+    RepeatableReadCache(ResultSet resultSet) {
         this.resultSet = resultSet;
-        ResultSetMetaData metaData = resultSet.getMetaData();
-        int columnCount = metaData.getColumnCount();
-        this.instantColumns = new Boolean[columnCount];
-        for (int i = 1; i <= columnCount; i++) {
-            this.labelToIndex.putIfAbsent(metaData.getColumnLabel(i).toUpperCase(Locale.ROOT), i);  // JDBC: the first one wins
-        }
     }
 
-    static RepeatableReadCache from(ResultSet resultSet) {
-        try {
-            return new RepeatableReadCache(resultSet);
-        } catch (SQLException e) {
-            throw new DataSourceProxyException("Failed to obtain resultset metadata", e);
+    /**
+     * Read the metadata when first needed: some drivers return empty generated keys that have none (Oracle).
+     */
+    private @Nullable Boolean[] instantColumns() throws SQLException {
+        if (this.instantColumns == null) {
+            ResultSetMetaData metaData = this.resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            for (int i = 1; i <= columnCount; i++) {
+                this.labelToIndex.putIfAbsent(metaData.getColumnLabel(i).toUpperCase(Locale.ROOT), i);  // JDBC: the first one wins
+            }
+            this.metaData = metaData;
+            this.instantColumns = new Boolean[columnCount];
         }
+        return this.instantColumns;
     }
 
     /**
@@ -178,7 +195,7 @@ final class RepeatableReadCache {
         Object result = handler.proceedExecution(method, this.resultSet, args, methodContext, null);
         this.position = this.rows.size();
         if (TRUE.equals(result)) {
-            this.rows.add(new Row(this.instantColumns.length));
+            this.rows.add(new Row(instantColumns().length));
         } else {
             this.exhausted = true;
         }
@@ -214,15 +231,16 @@ final class RepeatableReadCache {
     }
 
     /**
-     * Read what cannot be derived from the original value: the driver's text of a date, time or boolean, and the
-     * {@link Timestamp} of a vendor type.
+     * Read what cannot be derived from the original value: the driver's text, unless it is known to be the value's own,
+     * and the {@link Timestamp} of a vendor type.
      */
-    private void readDriverForms(Row row, int column) {
+    private void readDriverForms(Row row, int column) throws SQLException {
         Object value = row.values[column - 1];
-        boolean vendorTimestamp = value != null && value.getClass().getName().startsWith("oracle.sql.TIMESTAMP");
-        if (!vendorTimestamp && !(value instanceof Boolean || value instanceof java.util.Date || value instanceof Temporal)) {
+        readOtherForms(row, column, value);
+        if (value == null || value instanceof SQLException || !isTextInBytes(column, value) && TYPES_WITHOUT_DRIVER_TEXT.stream().anyMatch(type -> type.isInstance(value))) {
             return;
         }
+        boolean vendorTimestamp = isVendorTimestamp(value);
         try {
             row.texts[column - 1] = this.resultSet.getString(column);
             if (vendorTimestamp) {
@@ -232,15 +250,53 @@ final class RepeatableReadCache {
             // converted from the original value instead
         }
         Object timestamp = vendorTimestamp ? row.timestamps[column - 1] : value;
-        if (this.instantColumns[column - 1] == null && timestamp instanceof Timestamp) {
-            this.instantColumns[column - 1] = isInstantColumn(column, (Timestamp) timestamp);
+        @Nullable Boolean[] instantColumns = instantColumns();
+        if (instantColumns[column - 1] == null && timestamp instanceof Timestamp t && !isInfinite(t)) {
+            instantColumns[column - 1] = isInstantColumn(column, t);
         }
     }
 
-    private @Nullable Object readOriginalValue(Row row, int column) throws SQLException {
+    /**
+     * Read the forms that Hibernate reads and that only the driver can create.
+     */
+    private void readOtherForms(Row row, int column, @Nullable Object value) {
+        try {
+            if (value instanceof UUID) {
+                row.typedValues.putIfAbsent(new TypedRead(column, "getBytes", List.of()), this.resultSet.getBytes(column));
+            } else if (value instanceof Long && "oid".equals(castToNonNull(this.metaData).getColumnTypeName(column))) {
+                // PostgreSQL large object: the value is its id
+                row.typedValues.putIfAbsent(new TypedRead(column, "getBlob", List.of()), this.resultSet.getBlob(column));
+                row.typedValues.putIfAbsent(new TypedRead(column, "getClob", List.of()), this.resultSet.getClob(column));
+            } else if (value != null && isVendorTimestamp(value)) {
+                for (Class<?> type : List.of(OffsetDateTime.class, OffsetTime.class)) {  // a Timestamp has no offset
+                    row.typedValues.putIfAbsent(new TypedRead(column, "getObject", List.of(type)), this.resultSet.getObject(column, type));
+                }
+            }
+        } catch (SQLException ex) {
+            // converted from the original value instead, or fails when read
+        }
+    }
+
+    private static boolean isVendorTimestamp(Object value) {
+        String typeName = value.getClass().getName();
+        return typeName.startsWith("oracle.sql.TIMESTAMP") || typeName.equals("microsoft.sql.DateTimeOffset");
+    }
+
+    /** Whether the bytes are not a binary column's, so that the driver has a text for them (H2 JSON, MySQL BIT). */
+    private boolean isTextInBytes(int column, Object value) throws SQLException {
+        return value instanceof byte[] && !BINARY_TYPES.contains(castToNonNull(this.metaData).getColumnType(column));
+    }
+
+    private @Nullable Object readOriginalValue(Row row, int column) {
         try {
             return CachedValues.toCache(this.resultSet.getObject(column));
         } catch (SQLException ex) {
+            // getObject() rejects some values that have a text (MySQL zero dates, PostgreSQL money)
+            try {
+                return this.resultSet.getString(column);
+            } catch (SQLException ignored) {
+                // continue below
+            }
             // some drivers read a column only once: use what the application read
             // shortcut: getInt() etc. on NULL then replays as 0, not NULL; check wasNull() after the first read if such a driver needs it
             for (Map.Entry<TypedRead, @Nullable Object> read : row.typedValues.entrySet()) {
@@ -248,8 +304,13 @@ final class RepeatableReadCache {
                     return read.getValue();
                 }
             }
-            throw ex;
+            return ex;  // fails when the column is read, not here: the application may not use it
         }
+    }
+
+    /** PostgreSQL's 'infinity': a Calendar does not change it in any column. */
+    private static boolean isInfinite(Timestamp timestamp) {
+        return Math.abs(timestamp.getTime()) > 1L << 60;
     }
 
     /**
@@ -305,16 +366,20 @@ final class RepeatableReadCache {
             return value == null ? null : CachedValues.convert(value, target, null, false);
         }
 
+        if (original instanceof SQLException failure) {
+            throw new SQLException(format("The driver could not read column %d", column), failure);
+        }
         this.wasNull = original == null;
         if (original == null) {
             return method.getReturnType().isPrimitive() ? CachedValues.convert(0, target, null, false) : null;
         }
-        boolean text = target == String.class || target == Reader.class || target == InputStream.class;
+        boolean text = target == String.class || target == Reader.class || target == InputStream.class && !(original instanceof byte[]);
         Object driverForm = text ? row.texts[column - 1] : target.isInstance(original) ? null : row.timestamps[column - 1];
         Object source = driverForm != null ? driverForm : original;
         Object option = args.length > 1 ? args[1] : null;
         ZoneId zone = option instanceof Calendar calendar ? calendar.getTimeZone().toZoneId() : null;
-        Object value = CachedValues.convert(source, target, zone, TRUE.equals(this.instantColumns[column - 1]));
+        boolean instant = TRUE.equals(instantColumns()[column - 1]) || source instanceof Timestamp t && isInfinite(t);
+        Object value = CachedValues.convert(source, target, zone, instant);
         return option instanceof Integer scale && value instanceof BigDecimal number ? number.setScale(scale, RoundingMode.HALF_UP) : value;
     }
 
@@ -340,11 +405,28 @@ final class RepeatableReadCache {
         if (lookup instanceof Integer index) {
             return index;
         }
+        instantColumns();  // fills labelToIndex
         String label = (String) lookup;
-        Integer index = this.labelToIndex.get(label.toUpperCase(Locale.ROOT));
+        String key = label.toUpperCase(Locale.ROOT);
+        Integer index = this.labelToIndex.get(key);
         if (index == null) {
-            throw new SQLException(format("Unknown column name '%s'", label));
+            index = findColumn(label);
+            this.labelToIndex.put(key, index);
         }
         return index;
+    }
+
+    /** Some drivers accept more than labels, such as the column's name (H2, HSQLDB) or {@code table.label} (MySQL). */
+    private int findColumn(String label) throws SQLException {
+        SQLException cause = null;
+        try {
+            int index = this.resultSet.findColumn(label);
+            if (index > 0) {
+                return index;
+            }
+        } catch (SQLException ex) {
+            cause = ex;
+        }
+        throw new SQLException(format("Unknown column name '%s'", label), cause);
     }
 }

@@ -620,7 +620,7 @@ class ResultSetProxyHandlerRepeatableReadTest {
     void requiresProxyStatement() throws Exception {
         ResultSet rs = exampleResultSet();
         assertThatThrownBy(() -> new ResultSetProxyHandler(rs, List.of(), false, new ConnectionInfo(),
-                null, ProxyConfig.Builder.create().build(), RepeatableReadCache.from(rs)))
+                null, ProxyConfig.Builder.create().build(), new RepeatableReadCache(rs)))
                 .isInstanceOf(NullPointerException.class).hasMessageContaining("proxyStatement");
     }
 

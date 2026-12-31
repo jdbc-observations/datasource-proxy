@@ -203,8 +203,16 @@ builder
   .autoRetrieveGeneratedKeysWithRepeatableReadProxy(false)
   // or, without auto-retrieval
   //   .repeatableReadGeneratedKeys()
+  .afterQuery(ctx -> {
+      ResultSet keys = ctx.getGeneratedKeys();  // null when no keys were retrieved
+      // ... read the keys, then:
+      // keys.beforeFirst();
+  })
   .build();
 ```
+
+NOTE: The application gets the same `ResultSet` from `getGeneratedKeys()`. A listener that reads it must call
+`beforeFirst()` when done and must not close it; otherwise the application sees no keys.
 
 
 === Proxying ResultSet
@@ -266,11 +274,32 @@ cached rows come first, then reading continues from the driver.
 
 On a second pass, the same getter returns the same value as before. Another getter converts the column's original value
 (for example, `getLong` after a listener called `getString`); a conversion that is not supported throws `SQLException`.
-Conversions can differ from the driver's in details, such as rounding or the offset of an `OffsetDateTime` read from a
-timestamp without time zone. Streams are read into memory, so they can be read again.
+Streams are read into memory, so they can be read again.
 
 NOTE: Before moving to the next row, the proxy reads each column that was not read with `getObject(column)` from the
-driver, and the text of date, time and boolean columns. Use this mode only where rows are read more than once.
+driver, and also the text of most types other than strings, integers, decimals and binary. Use this mode only where rows
+are read more than once.
+
+Limitations:
+
+* *Another getter on the second pass.* The getters that Hibernate and jOOQ use work after a listener read the rows with
+  `getObject` or `getString`. For other code, let the listener use the getters the application uses. Otherwise:
+** Binary values (`byte[]`, for example `bytea` and `RAW`) are not converted to text or numbers, and `getArray` and
+   `getSQLXML` work only when the original value is of that type: `SQLException`.
+** Time with time zone and `OffsetTime` are not converted: `SQLException`, or the offset is lost.
+** Details can differ from the driver without an exception: rounding (`getInt` of `3.75`, `getDouble` of a single-precision
+   column), the scale of a `BigDecimal`, the offset of an `OffsetDateTime` or `ZonedDateTime`, and the local date-time of a
+   timestamp with time zone. An `OffsetDateTime` read from a timestamp without time zone uses the JVM's default zone, while
+   PostgreSQL uses UTC: a different instant.
+* *Values that the driver cannot read* with `getObject` (for example MySQL zero dates) do not fail `next()`: the driver's
+  text is kept, or else reading the column on the second pass throws `SQLException`.
+* *`Blob`, `Clob`, `Array` and `SQLXML`* are kept as the driver's objects. A listener must not call `free()` on them.
+* *The first pass reads from the driver*, also when the same column of a row is read twice before `beforeFirst()`.
+* *Scrolling and updates* (`absolute`, `previous`, `last`, `updateXxx`, `insertRow`, ...) throw
+  `SQLFeatureNotSupportedException`. In Hibernate, this concerns `scroll()` with another mode than
+  `ScrollMode.FORWARD_ONLY`; use <<resultset-proxy-mode-per-query>> to exclude such queries.
+* *Each `getResultSet()` call creates a new proxy* with an empty cache. As JDBC says, call it once per result.
+* A `ResultSet` that comes from a column, an `Array` or an output parameter (`REF CURSOR`) is not proxied.
 
 [[resultset-proxy-mode-per-query]]
 ==== Choosing the proxy mode per query
@@ -310,13 +339,30 @@ builder
 ```
 
 Enable both proxies when a framework runs the inserts. On PostgreSQL, Hibernate by default reads a generated id with
-`getGeneratedKeys()`, and uses `INSERT ... RETURNING` when the entity has other generated columns too.
+`getGeneratedKeys()`, and uses `INSERT ... RETURNING` when the entity has other generated columns too. jOOQ's
+`returning()` uses `INSERT ... RETURNING` on PostgreSQL, and `getGeneratedKeys()` on MySQL and HSQLDB.
+
+`UPDATE`/`DELETE ... RETURNING` and SQL Server's `OUTPUT` clause return rows in the same way; extend the pattern in
+<<resultset-proxy-mode-per-query>> when you choose the mode by query.
+
+On PostgreSQL, where the rows of a query with a `RETURNING` clause go depends on how the statement was prepared:
+
+|===
+|Call |Prepared without generated keys |Prepared with `RETURN_GENERATED_KEYS` or column names
+
+|`executeQuery()` |returned `ResultSet` |the driver throws
+|`execute()` |`getResultSet()` |`getGeneratedKeys()`; `getResultSet()` is `null`
+|`executeUpdate()` |the driver throws |`getGeneratedKeys()`
+|`executeBatch()` |no rows |`getGeneratedKeys()`, the rows of the whole batch
+|===
+
+Rows from `getGeneratedKeys()` need `proxyGeneratedKeys()`, and have `ctx.isGeneratedKeys()` `true`.
 
 `afterQuery` gets the `ResultSet` only from `executeQuery()`. Frameworks may call `execute()` and then `getResultSet()`
 (Hibernate does for `INSERT ... RETURNING`); then `QueryExecutionContext#getResult()` is a `Boolean`. Do not call `getResultSet()` on
 `QueryExecutionContext#getStatement()`: it is the original statement, and reading its rows leaves none for the
 application. To read the rows before the application does, use repeatable read, read the result of `getResultSet` in
-`afterMethod`, and call `beforeFirst()` when done.
+`afterMethod`, and call `beforeFirst()` when done (do not close it).
 
 [[using-a-custom-resultset-proxy]]
 ==== Custom ResultSet behavior

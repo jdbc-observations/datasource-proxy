@@ -57,13 +57,12 @@ public final class ResultSetProxyHandler extends ProxyHandlerSupport {
     }
 
     /**
-     * Create a handler for the given mode; {@link ResultSetProxyMode#REPEATABLE_READ} reads the column labels from the
-     * result set's metadata.
+     * Create a handler for the given mode.
      */
     public static ResultSetProxyHandler create(ResultSetProxyMode mode, ResultSet resultSet, List<QueryInfo> queries,
                                                boolean generatedKeys, ConnectionInfo connectionInfo,
                                                Statement proxyStatement, ProxyConfig proxyConfig) {
-        RepeatableReadCache cache = mode == ResultSetProxyMode.REPEATABLE_READ ? RepeatableReadCache.from(resultSet) : null;
+        RepeatableReadCache cache = mode == ResultSetProxyMode.REPEATABLE_READ ? new RepeatableReadCache(resultSet) : null;
         return new ResultSetProxyHandler(resultSet, queries, generatedKeys, connectionInfo, proxyStatement, proxyConfig, cache);
     }
 

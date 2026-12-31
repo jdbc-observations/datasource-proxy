@@ -7,6 +7,7 @@
  */
 module net.ttddyy.dsproxy {
     requires transitive java.sql;      // java.sql and javax.sql types are in the API
+    requires java.sql.rowset;          // SerialBlob, SerialClob
     requires transitive org.jspecify;  // nullness annotations on the API
 
     exports net.ttddyy.dsproxy;
